@@ -1,5 +1,7 @@
 # docs/diseno.md: estándar de interfaz comprobable
 
+> **Desde el 5 dic 2026 (GRL-838)**, lo común de uso de todas las apps está en `docs/guia.md` y manda sobre las reglas de uso de este documento (alturas, fechas, panel de detalle, formularios, avisos y tablas). Este documento queda como la **identidad por defecto** de las apps nuevas: paleta Carbón, fondos, Lexend, escala y vetos comprobables (§6, que automatiza `bun run comprobar:estilo`). Cada app conserva la suya en su `docs/diseno.md`.
+
 *Gonzalo Román, versión del 17/10/2026; paleta Carbón del 21/10/2026. Para customer-hub, landing-gonzalo-rom-n, carloscanal y los repos nuevos.*
 
 **Cómo se usa.** Cada regla se contesta con sí o no leyendo el código. Cuando lleva un `rg`, el resultado correcto es **cero líneas**, salvo que diga «revisar» (cada línea se mira a mano) u otra cosa. No hay capturas ni visto bueno visual en cada PR: se aprueba si todo da «sí». Si una regla no aplica (la landing no tiene listas), se marca «no aplica» y se explica en una línea.

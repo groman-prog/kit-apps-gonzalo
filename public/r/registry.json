@@ -337,7 +337,7 @@
       "name": "reglas-agentes",
       "type": "registry:item",
       "title": "Reglas para agentes",
-      "description": "Instrucciones del kit y la guía de diseño para quien lo instala.",
+      "description": "Instrucciones del kit, la guía común de uso y la identidad por defecto para quien lo instala.",
       "files": [
         {
           "path": "plantillas/AGENTS.consumidor.md",
@@ -348,6 +348,11 @@
           "path": "docs/diseno.md",
           "type": "registry:file",
           "target": "~/docs/diseno.md"
+        },
+        {
+          "path": "docs/guia.md",
+          "type": "registry:file",
+          "target": "~/docs/guia.md"
         }
       ]
     },
