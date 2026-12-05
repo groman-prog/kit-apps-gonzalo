@@ -1,7 +1,7 @@
 // Carga y guarda lo que la persona cambia en una tabla (TA31). Pinta al instante con la copia local y después
 // manda lo que hay en el almacén de la app. Guarda medio segundo después del último cambio.
 import { useCallback, useEffect, useRef, useState } from "react"
-import { hayCambiosColumnas, hayCambiosVista } from "./logica.js"
+import { VISTA_VACIA, hayCambiosColumnas, hayCambiosVista, type EstadoVista } from "./logica.js"
 import {
   PREFERENCIA_VACIA,
   almacenNavegador,
@@ -21,18 +21,21 @@ export function usePreferenciaTabla({
   idTabla,
   ids,
   ocultasFabrica,
+  vistaFabrica = VISTA_VACIA,
   almacen = almacenNavegador,
   alFallar,
 }: {
   idTabla: string
   ids: readonly string[]
   ocultasFabrica: readonly string[]
+  /** Vista de partida y a la que vuelve «Restablecer vista». */
+  vistaFabrica?: EstadoVista
   almacen?: AlmacenPreferencias
   alFallar?: (error: unknown) => void
 }): [PreferenciaTabla, (cambio: (p: PreferenciaTabla) => PreferenciaTabla) => void] {
   const clave = clavePreferencia(idTabla)
-  const fabrica: PreferenciaTabla = { ...PREFERENCIA_VACIA, columnas: { ...PREFERENCIA_VACIA.columnas, ocultas: [...ocultasFabrica] } }
-  const [pref, setPref] = useState<PreferenciaTabla>(fabrica)
+  const vistaTexto = JSON.stringify(vistaFabrica)
+  const [pref, setPref] = useState<PreferenciaTabla>(() => ({ vista: vistaFabrica, columnas: { ...PREFERENCIA_VACIA.columnas, ocultas: [...ocultasFabrica] } }))
   const usuario = useRef<string | null>(null)
   const listo = useRef(false)
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -43,10 +46,13 @@ export function usePreferenciaTabla({
   const conFabrica = useCallback(
     (valor: unknown): PreferenciaTabla => {
       const p = leerPreferencia(valor, idsTexto.split("|"))
-      const tieneColumnas = typeof valor === "object" && valor !== null && "columnas" in valor
-      return tieneColumnas ? p : { ...p, columnas: { ...p.columnas, ocultas: ocultasTexto ? ocultasTexto.split("|") : [] } }
+      const tiene = (k: string) => typeof valor === "object" && valor !== null && k in valor
+      return {
+        vista: tiene("vista") ? p.vista : (JSON.parse(vistaTexto) as EstadoVista),
+        columnas: tiene("columnas") ? p.columnas : { ...p.columnas, ocultas: ocultasTexto ? ocultasTexto.split("|") : [] },
+      }
     },
-    [idsTexto, ocultasTexto],
+    [idsTexto, ocultasTexto, vistaTexto],
   )
 
   useEffect(() => {
@@ -82,7 +88,7 @@ export function usePreferenciaTabla({
         pendiente.current = () => {
           pendiente.current = null
           const aGuardar = preferenciaParaGuardar(nueva)
-          const vacia = !hayCambiosVista(aGuardar.vista) && !hayCambiosColumnas(aGuardar.columnas, idsTexto.split("|"), ocultasTexto ? ocultasTexto.split("|") : [])
+          const vacia = !hayCambiosVista(aGuardar.vista, JSON.parse(vistaTexto) as EstadoVista) && !hayCambiosColumnas(aGuardar.columnas, idsTexto.split("|"), ocultasTexto ? ocultasTexto.split("|") : [])
           escribirLocal(claveLocal(clave, usuario.current), vacia ? null : aGuardar)
           const hecho = vacia && almacen.borrar ? almacen.borrar(clave) : almacen.guardar(clave, vacia ? null : aGuardar)
           hecho.catch((error) => alFallar?.(error))
@@ -91,7 +97,7 @@ export function usePreferenciaTabla({
         return nueva
       })
     },
-    [almacen, clave, idsTexto, ocultasTexto, alFallar],
+    [almacen, clave, idsTexto, ocultasTexto, vistaTexto, alFallar],
   )
 
   // Al salir de la pantalla, lo que faltaba por guardar se guarda ya.

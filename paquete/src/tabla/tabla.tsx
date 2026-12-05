@@ -37,7 +37,6 @@ import {
   COLUMNAS_VACIAS,
   MAX_FIJAS,
   MAX_ORDEN,
-  VISTA_VACIA,
   agruparFilas,
   alternarFija,
   aplicarVista,
@@ -50,6 +49,7 @@ import {
   filtrosActivos,
   hayCambiosColumnas,
   hayCambiosVista,
+  vistaDeFabrica,
   idsEnOrden,
   limitarAncho,
   llevarColumna,
@@ -60,6 +60,7 @@ import {
   textoFiltro,
   type ColumnaLogica,
   type Direccion,
+  type EstadoVista,
   type FiltroColumna,
   type ValorCelda,
 } from "./logica.js"
@@ -112,6 +113,8 @@ export type TablaProps<F> = {
   alto?: "pantalla" | "ajustado"
   /** Si falla al guardar las preferencias (no se ve en pantalla: la app puede avisar). */
   alFallarPreferencias?: (error: unknown) => void
+  /** Cómo se ve la tabla la primera vez y al pulsar «Restablecer vista» (por ejemplo, agrupada por estado). */
+  vistaInicial?: Partial<EstadoVista>
 }
 
 const ANCHO_TIPO: Record<ColumnaLogica<unknown>["tipo"], number> = { texto: 200, numero: 96, importe: 120, fecha: 104, lista: 140 }
@@ -135,10 +138,12 @@ export function formatoCelda(tipo: ColumnaLogica<unknown>["tipo"], v: ValorCelda
 const tipoExcel = (tipo: ColumnaLogica<unknown>["tipo"]): TipoExcel => (tipo === "lista" ? "texto" : tipo)
 
 export function Tabla<F>(props: TablaProps<F>) {
-  const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias } = props
+  const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial } = props
+  const textoVistaInicial = JSON.stringify(vistaInicial ?? {})
+  const fabricaVista = useMemo(() => vistaDeFabrica(JSON.parse(textoVistaInicial) as Partial<EstadoVista>), [textoVistaInicial])
   const ids = useMemo(() => columnas.map((c) => c.id), [columnas])
   const ocultasFabrica = useMemo(() => columnas.filter((c) => c.oculta).map((c) => c.id), [columnas])
-  const [pref, cambiarPref] = usePreferenciaTabla({ idTabla: id, ids, ocultasFabrica, almacen, alFallar: alFallarPreferencias })
+  const [pref, cambiarPref] = usePreferenciaTabla({ idTabla: id, ids, ocultasFabrica, vistaFabrica: fabricaVista, almacen, alFallar: alFallarPreferencias })
   const { vista, columnas: estadoCol } = pref
   const cambiarVista = useCallback((f: (v: typeof vista) => typeof vista) => cambiarPref((p) => ({ ...p, vista: f(p.vista) })), [cambiarPref])
   const cambiarColumnas = useCallback((f: (c: typeof estadoCol) => typeof estadoCol) => cambiarPref((p) => ({ ...p, columnas: f(p.columnas) })), [cambiarPref])
@@ -314,7 +319,7 @@ export function Tabla<F>(props: TablaProps<F>) {
   const anchoTotal = pintadas.reduce((s, p) => s + anchoDe(p.columna), 0)
   const numColumnas = pintadas.length + 1
   const idBuscar = useId()
-  const cambiosVista = hayCambiosVista(vista)
+  const cambiosVista = hayCambiosVista(vista, fabricaVista)
   const cambiosColumnas = hayCambiosColumnas(estadoCol, ids, ocultasFabrica)
   const primeraTotal = pintadas.findIndex((p) => p.columna.total)
 
@@ -643,7 +648,7 @@ export function Tabla<F>(props: TablaProps<F>) {
             </button>
           ) : null}
           {cambiosVista ? (
-            <button type="button" className="ml-auto h-7 rounded-md px-1.5 text-muted-foreground hover:text-foreground hover:underline" onClick={() => cambiarVista(() => VISTA_VACIA)}>
+            <button type="button" className="ml-auto h-7 rounded-md px-1.5 text-muted-foreground hover:text-foreground hover:underline" onClick={() => cambiarVista(() => fabricaVista)}>
               Restablecer vista
             </button>
           ) : null}

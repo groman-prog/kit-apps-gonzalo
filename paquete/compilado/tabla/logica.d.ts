@@ -134,7 +134,10 @@ export declare function moverColumna(idsFabrica: readonly string[], estado: Esta
 export declare function llevarColumna(idsFabrica: readonly string[], estado: EstadoColumnas, id: string, destino: string, lado: "antes" | "despues"): string[];
 /** Fija o suelta una columna (la primera no se suelta; como mucho, tres fijas). */
 export declare function alternarFija(idsFabrica: readonly string[], estado: EstadoColumnas, id: string): string[];
-export declare function hayCambiosVista(v: EstadoVista): boolean;
+/** Vista de fábrica de una tabla: la vacía, con lo que la app quiera de partida (por ejemplo, agrupada por estado). */
+export declare function vistaDeFabrica(parcial?: Partial<EstadoVista>): EstadoVista;
+/** ¿La vista es distinta de la de fábrica? */
+export declare function hayCambiosVista(v: EstadoVista, fabrica?: EstadoVista): boolean;
 export declare function hayCambiosColumnas(c: EstadoColumnas, idsFabrica: readonly string[], ocultasFabrica?: readonly string[]): boolean;
 /** Resumen de un filtro para su chip: «contiene «ana»», «desde el 01/11/2026», «entre 1.000 y 5.000», «Abierta, Cerrada». */
 export declare function textoFiltro(f: FiltroColumna): string;

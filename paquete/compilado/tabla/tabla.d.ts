@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { type ColumnaLogica, type ValorCelda } from "./logica.js";
+import { type ColumnaLogica, type EstadoVista, type ValorCelda } from "./logica.js";
 import type { AlmacenPreferencias } from "./preferencias.js";
 export type ColumnaTabla<F> = ColumnaLogica<F> & {
     /** Lo que se pinta en la celda. Si falta, el texto de la celda con el formato del tipo. */
@@ -49,6 +49,8 @@ export type TablaProps<F> = {
     alto?: "pantalla" | "ajustado";
     /** Si falla al guardar las preferencias (no se ve en pantalla: la app puede avisar). */
     alFallarPreferencias?: (error: unknown) => void;
+    /** Cómo se ve la tabla la primera vez y al pulsar «Restablecer vista» (por ejemplo, agrupada por estado). */
+    vistaInicial?: Partial<EstadoVista>;
 };
 /** Texto de una celda según su tipo, con números y fechas en español de España. */
 export declare function formatoCelda(tipo: ColumnaLogica<unknown>["tipo"], v: ValorCelda): string;

@@ -363,8 +363,25 @@ export function alternarFija(idsFabrica: readonly string[], estado: EstadoColumn
   return actuales.length >= MAX_FIJAS ? estado.fijas : [...estado.fijas.filter((x) => x !== id), id]
 }
 
-export function hayCambiosVista(v: EstadoVista): boolean {
-  return v.orden.length > 0 || Object.values(v.filtros).some(filtroActivo) || v.busqueda.trim() !== "" || v.grupo !== null || v.plegados.length > 0
+/** Vista de fábrica de una tabla: la vacía, con lo que la app quiera de partida (por ejemplo, agrupada por estado). */
+export function vistaDeFabrica(parcial?: Partial<EstadoVista>): EstadoVista {
+  return { ...VISTA_VACIA, ...parcial }
+}
+
+const huellaVista = (v: EstadoVista) =>
+  JSON.stringify([
+    v.orden,
+    Object.entries(v.filtros)
+      .filter(([, f]) => filtroActivo(f))
+      .sort(([a], [b]) => a.localeCompare(b)),
+    v.busqueda.trim(),
+    v.grupo,
+    [...v.plegados].sort(),
+  ])
+
+/** ¿La vista es distinta de la de fábrica? */
+export function hayCambiosVista(v: EstadoVista, fabrica: EstadoVista = VISTA_VACIA): boolean {
+  return huellaVista(v) !== huellaVista(fabrica)
 }
 
 export function hayCambiosColumnas(c: EstadoColumnas, idsFabrica: readonly string[], ocultasFabrica: readonly string[] = []): boolean {

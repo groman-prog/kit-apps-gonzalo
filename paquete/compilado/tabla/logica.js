@@ -292,8 +292,22 @@ export function alternarFija(idsFabrica, estado, id) {
         return estado.fijas.filter((x) => x !== id);
     return actuales.length >= MAX_FIJAS ? estado.fijas : [...estado.fijas.filter((x) => x !== id), id];
 }
-export function hayCambiosVista(v) {
-    return v.orden.length > 0 || Object.values(v.filtros).some(filtroActivo) || v.busqueda.trim() !== "" || v.grupo !== null || v.plegados.length > 0;
+/** Vista de fábrica de una tabla: la vacía, con lo que la app quiera de partida (por ejemplo, agrupada por estado). */
+export function vistaDeFabrica(parcial) {
+    return { ...VISTA_VACIA, ...parcial };
+}
+const huellaVista = (v) => JSON.stringify([
+    v.orden,
+    Object.entries(v.filtros)
+        .filter(([, f]) => filtroActivo(f))
+        .sort(([a], [b]) => a.localeCompare(b)),
+    v.busqueda.trim(),
+    v.grupo,
+    [...v.plegados].sort(),
+]);
+/** ¿La vista es distinta de la de fábrica? */
+export function hayCambiosVista(v, fabrica = VISTA_VACIA) {
+    return huellaVista(v) !== huellaVista(fabrica);
 }
 export function hayCambiosColumnas(c, idsFabrica, ocultasFabrica = []) {
     const ordenDistinto = idsEnOrden(idsFabrica, c.orden).some((id, i) => id !== idsFabrica[i]);

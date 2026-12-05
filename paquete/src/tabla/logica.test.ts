@@ -10,6 +10,7 @@ import {
   cumpleBusqueda,
   hayCambiosColumnas,
   hayCambiosVista,
+  vistaDeFabrica,
   idsEnOrden,
   llevarColumna,
   moverColumna,
@@ -128,6 +129,10 @@ describe("columnas (TA13, TA25, TA26, TA30)", () => {
   it("solo hay algo que restablecer si se ha cambiado", () => {
     expect(hayCambiosVista(VISTA_VACIA)).toBe(false)
     expect(hayCambiosVista({ ...VISTA_VACIA, grupo: "estado" })).toBe(true)
+    const fabrica = vistaDeFabrica({ grupo: "estado", plegados: ["Validada"] })
+    expect(hayCambiosVista({ ...fabrica, plegados: ["Validada"] }, fabrica)).toBe(false)
+    expect(hayCambiosVista({ ...fabrica, grupo: null }, fabrica)).toBe(true)
+    expect(hayCambiosVista({ ...fabrica, filtros: { obra: { tipo: "texto", texto: "" } } }, fabrica)).toBe(false)
     expect(hayCambiosColumnas(COLUMNAS_VACIAS, ids)).toBe(false)
     expect(hayCambiosColumnas({ ...COLUMNAS_VACIAS, orden: ids }, ids)).toBe(false)
     expect(hayCambiosColumnas({ ...COLUMNAS_VACIAS, ocultas: ["fecha"] }, ids, ["fecha"])).toBe(false)
