@@ -193,6 +193,9 @@ export function Tabla(props) {
     });
     // Teclado en las filas (TA19): arriba y abajo mueven, Intro abre.
     const teclaFila = (e, fila) => {
+        // Solo la fila: las teclas de un campo dentro de una celda (un desplegable, una casilla) son de ese campo.
+        if (e.target !== e.currentTarget)
+            return;
         if (e.key === "Enter" && alPulsarFila) {
             e.preventDefault();
             alPulsarFila(fila);
