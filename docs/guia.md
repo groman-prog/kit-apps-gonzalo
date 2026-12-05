@@ -18,7 +18,7 @@ Parte 1 es la guía. El anexo A trae cada regla con detalle, para quien construy
 
 Manda sobre lo demás: la pantalla enseña datos, no explicaciones.
 
-- **Densa por defecto:** filas y controles de 32 px en escritorio (ES2, ES3). Sin selector de densidad.
+- **Densa por defecto:** filas de 32 px en todas partes y controles de 32 px en escritorio (ES2, ES3). Sin selector de densidad.
 - **PR8. El texto justo:** sin subtítulos que repiten el título, sin párrafos de explicación y sin «Aquí puedes…». La ayuda, solo donde la gente se equivoca, y en una línea.
 - **PR8. Un botón principal por pantalla.** Lo que se usa poco va en un menú «…».
 - **Sin repetir:** la unidad va en la cabecera de la columna, no en cada celda. Nada se dice dos veces en la misma pantalla.
@@ -27,9 +27,9 @@ Manda sobre lo demás: la pantalla enseña datos, no explicaciones.
 
 ## 1. Medidas
 
-- **ES2 / MO2. Filas.** Tablas, 32 px; listas, 40 px; en el móvil, 44 px.
+- **ES2 / MO2. Filas de 32 px en todas partes:** tablas y listas, en escritorio y en el móvil (Gonzalo, 5 dic 2026). En el móvil, la fila entera es la zona que se pulsa.
 - **ES3. Botones y campos en escritorio:** 32 px. Barra superior: 48 px.
-- **MO1 / BO5 / FO7. Todo lo que se pulsa en el móvil:** al menos 44 × 44 px (botones, campos y filas).
+- **MO1 / BO5 / FO7. Todo lo que se pulsa en el móvil:** al menos 44 × 44 px (botones y campos). Las filas, 32 px (MO2).
 - **TI2. Letra.** Cuatro tamaños como máximo, y nunca menos de 12 px. Cada app elige los suyos. En el móvil, los campos de texto van a 16 px, porque si no el iPhone amplía la pantalla al escribir.
 - **ES1. Espacios** en múltiplos de 4 px; margen de página de 24 px.
 - **ES9. Formularios:** como mucho 672 px de ancho.
@@ -89,8 +89,8 @@ Toda tabla hace lo mismo que la de Compras de Core Arrebola, con Airtable como r
 
 **Aspecto:**
 
-- **TA1. Cada columna tiene un ancho de fábrica**, alineado como en Linear, y la persona lo cambia. Una línea por fila en escritorio.
-- **MO3. En el móvil**, la página no se desplaza de lado: se desplaza la tabla. Una lista puede pasar a tarjetas de dos líneas.
+- **TA1. Cada columna tiene un ancho de fábrica**, alineado como en Linear, y la persona lo cambia. Una línea por fila.
+- **MO3. En el móvil**, la página no se desplaza de lado: se desplaza la tabla. Una línea por fila; lo que no cabe se quita por orden de prioridad y va al detalle (TA21).
 - **ES6. Sin líneas entre filas.** Se agrupa con espacio, no con rayas ni separadores.
 - **ST1. Estados**, en este orden: cargando (un esqueleto quieto, sin ruedas girando), error, vacío y contenido.
 - **ST4 / ST5. Vacío.** Un texto que dice qué hacer, con dibujo solo si la marca lo trae. Si está vacío por un filtro: «Quitar filtros».
@@ -127,11 +127,11 @@ Su identidad está en su `docs/diseno.md` y no cambia con esta guía:
 
 | Tema | Antes | Queda |
 | --- | --- | --- |
-| Altura de fila | 32, 36, 40 o 44 px, según el documento | Tabla 32, lista 40, móvil 44 |
+| Altura de fila | 32, 36, 40 o 44 px, según el documento | 32 px en todas partes, también en el móvil |
 | Ancho de columna | Fijo (TA1) o ensanchable (TA15) en la misma guía | Ancho de fábrica que la persona cambia, y se guarda por usuario |
 | Qué hace una tabla | Compras lo hace todo; el resto de tablas, casi nada | Todas, lo de Compras más agrupar y ordenar por varias columnas |
 | Unidad en una tabla | En la cabecera o en cada celda | En la cabecera |
-| Lo que se pulsa en el móvil | 32, 40, 44 o 48 px | 44 px (Apple; nivel alto de WCAG) |
+| Lo que se pulsa en el móvil | 32, 40, 44 o 48 px | Botones y campos, 44 px (Apple); filas, 32 px |
 | Botones en escritorio | 28 o 32 px | 32 px |
 | Tamaños de letra | Cuatro escalas distintas, tres solo en Control Center | Máximo 4, mínimo 12, cada app los suyos; campos a 16 px en el móvil |
 | Verde | Prohibido en una guía y usado en dos apps | Solo para «hecho» o «correcto», si la app lo usa |
@@ -143,7 +143,7 @@ Su identidad está en su `docs/diseno.md` y no cambia con esta guía:
 | Fechas | «el 14/10», o «Hoy, 09:40» | «Hoy, 09:40» y «21 oct» en actividad; «14/10» en tablas densas |
 | Título del vacío | Con o sin punto | Sin punto |
 | Dibujo en el vacío | Obligatorio, o solo si lo hay | Solo si la marca lo trae |
-| Una o dos líneas por fila | Una, o dos en el móvil | Una en escritorio; dos permitidas en el móvil |
+| Una o dos líneas por fila | Una, o dos en el móvil | Una, también en el móvil |
 | Separadores | Prohibidos en una guía, usados en otra | Sin separadores: se agrupa con espacio |
 | Atajos de una tecla | Libres, o con modificador | Con modificador o desactivables (WCAG) |
 | Punto medio | Prohibido, pero usado en Control Center | Prohibido en la interfaz |
@@ -203,7 +203,7 @@ Para quien construye y para la revisión de PR. Cada regla se contesta con sí o
 ## A3. Espaciado y densidad
 
 - ES1 Base de 4 px. Valores permitidos: 4, 8, 12, 16, 24, 32, 48. Sin valores sueltos tipo 5, 10 o 14.
-- ES2 [G] Un elemento es una fila baja en una sola línea: 32 px (`h-8`) en tablas y 40 px en listas, en escritorio; 44 px en el móvil (MO2). Una sola línea y sin huecos: sin subfilas, sin filas vacías, sin bloques en blanco entre elementos.
+- ES2 [G] Un elemento es una fila baja de 32 px (`h-8`), en tablas y listas, en escritorio y en el móvil (MO2), en una sola línea y sin huecos: sin subfilas, sin filas vacías, sin bloques en blanco entre elementos.
 - ES3 [G][C] Controles en escritorio de 32 px de alto (botón, campo, selector, chip). Barra superior de 48 px. Una sola altura de fila por tabla.
 - ES4 Entre columnas, 16 px como mínimo en escritorio y 8 px en móvil.
 - ES5 Proximidad: 8 px entre elementos del mismo grupo, 16 a 24 px entre grupos. Margen lateral de la página: 24 px en escritorio y 16 px en móvil [M].
@@ -316,7 +316,7 @@ Para quien construye y para la revisión de PR. Cada regla se contesta con sí o
 ## A10. Móvil a 390 px
 
 - MO1 [G] Objetivo táctil de 44 x 44 px o más (el área pulsable, aunque el icono mida 16 px) en botones, campos, selectores, pestañas, chips y enlaces sueltos. Entre objetivos, 8 px como mínimo.
-- MO2 [G] Filas de tabla y de lista a 390 px: 44 px. La fila entera es el objetivo. Los controles dentro de la fila miden 44 x 44 px como mínimo y no se solapan. Una lista puede pasar a tarjetas de dos líneas.
+- MO2 [G] Excepción en tablas y listas (Gonzalo, 5 dic 2026): la fila sigue en 32 px a 390 px. La fila entera es el objetivo (390 de ancho y 32 de alto, cumple [W 2.5.8]). Los controles dentro de la fila miden 32 de alto y 40 de ancho como mínimo y no se solapan. Fuera de tablas y listas rige MO1.
 - MO3 [W 1.4.10] Sin desplazamiento horizontal de la página (`scrollWidth` de 390 o menos). Solo una tabla de datos puede desplazarse dentro de su contenedor.
 - MO4 Margen lateral de 16 px. Ningún texto toca el borde de la pantalla.
 - MO5 La columna de texto principal mide 110 px o más a 390 px. Si no cabe, se quitan columnas según TA21.
@@ -348,7 +348,7 @@ Para quien construye y para la revisión de PR. Cada regla se contesta con sí o
 - [ ] Textos en español de España, con tuteo, botones con verbo y objeto, sin punto medio, sin exclamaciones ni emojis (BO2, TI13).
 - [ ] Cifras con `tabular-nums`, a la derecha, formato `es-ES` y negativos con «−» (TI5 a TI9).
 - [ ] Fechas «Hoy, 09:40», «21 oct» o «14/10» en tablas, y ausentes «Sin dato» o «No aplica», nunca «—» (TI10, TI11).
-- [ ] Filas de 32 px (tabla) o 40 px (lista) en una línea, sin huecos, sin líneas entre filas ni guías verticales (ES2, ES6, TA8).
+- [ ] Filas de 32 px en una línea, también en el móvil, sin huecos, sin líneas entre filas ni guías verticales (ES2, ES6, TA8).
 - [ ] Ancho de fábrica y misma rejilla en cabecera, grupo, fila e hija (TA1).
 - [ ] La tabla ordena (también por varias columnas), filtra, busca, agrupa, fija, reordena, oculta columnas, suma al pie, exporta a Excel, carga por partes y lo guarda por usuario (TA13, TA15, TA20, TA22 a TA31).
 - [ ] Sangría de 20 px por nivel, chevron de 16 px y hueco en las filas sin hijos (TA7, TA8).
@@ -364,5 +364,5 @@ Para quien construye y para la revisión de PR. Cada regla se contesta con sí o
 - [ ] Éxito, aviso y error con icono y texto, y el color nunca es la única señal (ST6, CO3).
 - [ ] Iconos con rol, nombre, tooltip por foco y contraste 3:1 (IC3 a IC5).
 - [ ] Contraste 4,5:1 en texto y 3:1 en componentes, medido sobre hover y selección (CO1, CO2).
-- [ ] A 390 px: objetivos y filas de 44 px, sin scroll horizontal de página, texto principal de 110 px o más (MO1 a MO5).
+- [ ] A 390 px: botones y campos de 44 px, filas de 32, sin scroll horizontal de página, texto principal de 110 px o más (MO1 a MO5).
 - [ ] Foco visible de 2 px que no queda tapado, todo con teclado y `axe-core` a cero (AC2, AC3, AC11).
