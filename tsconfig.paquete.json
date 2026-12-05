@@ -12,5 +12,6 @@
     "rootDir": "paquete/src",
     "outDir": "paquete/compilado"
   },
-  "include": ["paquete/src"]
+  "include": ["paquete/src"],
+  "exclude": ["paquete/src/**/*.test.ts"]
 }

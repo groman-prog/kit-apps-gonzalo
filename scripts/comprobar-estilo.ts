@@ -154,7 +154,7 @@ function caminar(directorio: string, salida: string[], htmlSolo: boolean) {
 
 export function archivosPorDefecto(raiz = process.cwd()) {
   const archivos: string[] = []
-  for (const dir of ["registry", "src"]) {
+  for (const dir of ["registry", "src", "paquete/src"]) {
     const ruta = join(raiz, dir)
     try {
       if (statSync(ruta).isDirectory()) caminar(ruta, archivos, false)

@@ -8,6 +8,10 @@
       "types": "./paquete/compilado/prueba-kit.d.ts",
       "import": "./paquete/compilado/prueba-kit.js"
     },
+    "./tabla": {
+      "types": "./paquete/compilado/tabla/index.d.ts",
+      "import": "./paquete/compilado/tabla/index.js"
+    },
     "./public/*": "./public/*",
     "./package.json": "./package.json"
   },
