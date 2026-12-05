@@ -1,7 +1,7 @@
 # Base común: controles automáticos (GRL-827)
 
 Los controles que comprueban que las cuatro apps siguen la Base. Viven aquí, en el kit, y cada app los
-descarga con la etiqueta `v1` desde su archivo `.github/workflows/base-comun.yml`
+descarga de la rama `main` desde su archivo `.github/workflows/base-comun.yml`
 (plantilla: `plantillas/base/base-comun.yml`). Corren en cada PR, en cada cambio que llega a `main`,
 también los de Lovable, y cada día.
 
@@ -35,7 +35,8 @@ Si una app necesita algo distinto, Gonzalo lo aprueba y se apunta en `base.excep
 
 ## Cambiar un control
 
-- Se cambia aquí, con PR y CI en verde, y se mueve la etiqueta `v1`: llega solo a las cuatro apps.
+- Se cambia aquí, con PR y CI en verde: en cuanto llega a `main`, llega solo a las cuatro apps.
+- Por qué `main` y no una etiqueta: desde el entorno de Claude no se pueden subir etiquetas, y una etiqueta que se mueve obligaría a Gonzalo a moverla en cada cambio.
 - El bloque BASE se cambia en `base/bloque-base.md` y en las cuatro apps a la vez; si sube de versión (`v2`), también en el conocimiento del workspace de Lovable.
-- Un cambio que rompería las apps (otra forma del archivo de cada app) va con una etiqueta nueva (`v2`) y se pega de nuevo.
+- Un cambio que obliga a cambiar el archivo de cada app (otro paso, otro permiso) necesita que Gonzalo lo pegue de nuevo en las cuatro.
 - Las reglas de la tabla, el formulario, el formato y la IA se añadirán cuando existan esas piezas del kit.

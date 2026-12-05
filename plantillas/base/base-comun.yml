@@ -1,8 +1,8 @@
 name: Base común
 
 # GRL-827 y GRL-821. Igual en las cuatro apps; se pega a mano una vez, en .github/workflows/base-comun.yml.
-# Los controles viven en el kit (groman-prog/kit-apps-gonzalo, etiqueta v1): este archivo solo los descarga
-# y los ejecuta. Si un control cambia en el kit, llega solo a las cuatro apps.
+# Los controles viven en el kit (groman-prog/kit-apps-gonzalo, rama main): este archivo solo los descarga
+# y los ejecuta. Si un control cambia en el kit (siempre con PR y CI en verde), llega solo a las cuatro apps.
 # Corre en cada PR, en cada cambio que llega a main (también los que hace Lovable directamente) y cada día.
 # Si la pasada diaria sale en rojo, GitHub avisa por correo a quien pegó este archivo.
 on:
@@ -26,11 +26,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Descargar los controles del kit (v1)
+      - name: Descargar los controles del kit
         uses: actions/checkout@v4
         with:
           repository: groman-prog/kit-apps-gonzalo
-          ref: v1
+          ref: main
           path: .kit-base
           persist-credentials: false
       - name: Instalar Bun
