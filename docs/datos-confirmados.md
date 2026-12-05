@@ -22,3 +22,4 @@ Las líneas de los apartados de abajo vienen ya confirmadas de `AGENTS.md` y del
 - `rg` puede no estar instalado en el entorno de Claude Code: usa `git grep -n` o `grep -rn`. Un test o un guion que busque texto no puede depender de `rg`. (2 nov 2026, repaso de Lovi)
 - El primer arranque del servidor de desarrollo o de pruebas puede tardar más de 2 minutos: espera hasta 4 o reintenta una vez. (2 nov 2026, repaso de Lovi)
 - Si la página hace scroll dentro de un contenedor, la captura de página completa sale cortada: usa un viewport alto o captura el contenedor. (2 nov 2026, repaso de Lovi)
+- En el entorno de nube de Claude, el Playwright del kit pide una versión de Chromium que no está instalada: se pasa con una configuración local (sin subir) que lanza `/opt/pw-browsers/chromium`. (5 dic 2026, comprobado tres veces)

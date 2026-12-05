@@ -64,6 +64,7 @@ import {
   type ValorCelda,
 } from "./logica.js"
 import type { AlmacenPreferencias } from "./preferencias.js"
+import { formatoFecha, formatoImporte, formatoNumero } from "../formato.js"
 import { usePreferenciaTabla } from "./use-preferencia-tabla.js"
 
 export type ColumnaTabla<F> = ColumnaLogica<F> & {
@@ -120,21 +121,12 @@ const ANCHO_ESTRECHO = 640
 
 const alineaDerecha = (tipo: ColumnaLogica<unknown>["tipo"]) => tipo === "numero" || tipo === "importe" || tipo === "fecha"
 
-const formatoNumero = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2, useGrouping: true })
-const formatoImporte = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", minimumFractionDigits: 2, useGrouping: true })
-const formatoFecha = new Intl.DateTimeFormat("es-ES", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Madrid" })
-
-const conMenos = (t: string) => t.replace("-", "−")
-
 /** Texto de una celda según su tipo, con números y fechas en español de España. */
 export function formatoCelda(tipo: ColumnaLogica<unknown>["tipo"], v: ValorCelda): string {
   if (v === null || v === undefined || v === "") return ""
-  if (tipo === "numero" && typeof v === "number") return conMenos(formatoNumero.format(v))
-  if (tipo === "importe" && typeof v === "number") return conMenos(formatoImporte.format(v))
-  if (tipo === "fecha" && typeof v === "string") {
-    const d = new Date(v.length <= 10 ? `${v}T12:00:00Z` : v)
-    return Number.isNaN(d.getTime()) ? v : formatoFecha.format(d)
-  }
+  if (tipo === "numero" && typeof v === "number") return formatoNumero(v)
+  if (tipo === "importe" && typeof v === "number") return formatoImporte(v)
+  if (tipo === "fecha" && typeof v === "string") return formatoFecha(v) || v
   if (Array.isArray(v)) return v.join(", ")
   if (typeof v === "boolean") return v ? "Sí" : "No"
   return String(v)
@@ -571,7 +563,7 @@ export function Tabla<F>(props: TablaProps<F>) {
         <label htmlFor={idBuscar} className="sr-only">
           Buscar en {titulo.toLowerCase()}
         </label>
-        <div className="relative min-w-0 flex-1 sm:max-w-64">
+        <div className="relative min-w-24 flex-1 sm:max-w-64">
           <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-muted-foreground">
             <IconoBuscar />
           </span>
@@ -622,7 +614,7 @@ export function Tabla<F>(props: TablaProps<F>) {
         >
           <IconoColumnas />
           <span className={menuEstrecho ? "sr-only" : ""}>Columnas</span>
-          <span className="text-muted-foreground tabular-nums">
+          <span className={menuEstrecho ? "sr-only" : "text-muted-foreground tabular-nums"}>
             {visiblesUsuario.length}/{columnas.length}
           </span>
         </button>

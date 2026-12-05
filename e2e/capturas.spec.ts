@@ -25,6 +25,14 @@ test.describe("capturas de la demo", () => {
     await captura(page, info, "tabla-desplazada")
   })
 
+  test("formulario", async ({ page }, info) => {
+    await page.goto("/formulario")
+    await page.getByRole("textbox", { name: "Nombre" }).fill("Nave Ejemplo")
+    await page.getByRole("button", { name: "Crear obra" }).click()
+    await expect(page.getByText("Escribe la fecha de inicio")).toBeVisible()
+    await captura(page, info, "formulario")
+  })
+
   test("lista", async ({ page }, info) => {
     await page.goto("/tareas")
     await esperarLista(page)

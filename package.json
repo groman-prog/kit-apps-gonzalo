@@ -12,6 +12,10 @@
       "types": "./paquete/compilado/tabla/index.d.ts",
       "import": "./paquete/compilado/tabla/index.js"
     },
+    "./formulario": {
+      "types": "./paquete/compilado/formulario/index.d.ts",
+      "import": "./paquete/compilado/formulario/index.js"
+    },
     "./public/*": "./public/*",
     "./package.json": "./package.json"
   },

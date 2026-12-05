@@ -40,11 +40,12 @@ describe("paquete del kit (GRL-825)", () => {
     expect(paquete.exports["./public/*"]).toBe("./public/*")
   })
 
-  it("expone la tabla común con sus tipos (GRL-837)", () => {
-    expect(paquete.exports["./tabla"]).toEqual({
-      types: "./paquete/compilado/tabla/index.d.ts",
-      import: "./paquete/compilado/tabla/index.js",
-    })
+  it("expone la tabla y el formulario comunes con sus tipos (GRL-837)", () => {
+    for (const pieza of ["tabla", "formulario"])
+      expect(paquete.exports[`./${pieza}`]).toEqual({
+        types: `./paquete/compilado/${pieza}/index.d.ts`,
+        import: `./paquete/compilado/${pieza}/index.js`,
+      })
   })
 
   it("la tabla compilada se pinta en el servidor, con cabecera y total", () => {

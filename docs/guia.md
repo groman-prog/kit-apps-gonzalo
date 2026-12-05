@@ -62,6 +62,7 @@ Manda sobre lo demás: la pantalla enseña datos, no explicaciones.
 - **FO8. El botón cambia:** «Guardar», «Guardando…» y «Guardado». Si te vas con cambios sin guardar: «Tienes cambios sin guardar».
 - **FO5. Se comprueba al salir del campo y al enviar**, no mientras escribes. Si hay errores, el cursor va al primero.
 - **BO4. Mientras envía**, el botón mantiene su texto y se desactiva. Un botón desactivado dice por qué.
+- **Pieza común:** el formulario del kit (`kit-apps-gonzalo/formulario`: `useFormulario`, `Campo`, `BotonGuardar` y el aviso de cambios sin guardar), con fechas e importes escritos igual en todas las apps (GRL-837).
 
 ## 5. Tablas y listas
 
@@ -80,6 +81,8 @@ Toda tabla hace lo mismo que la de Compras de Core Arrebola, con Airtable como r
 - **TA27. Totales al pie:** suma o media donde tenga sentido, solo de lo filtrado.
 - **TA28. Exportar a Excel** lo que se ve, con sus filtros y su orden.
 - **TA29. Cargar por partes:** una tabla larga no trae todas las filas de golpe.
+- **TA5. Las cabeceras no se van al desplazar** (Gonzalo, 5 dic 2026): la de la pantalla (título y botones), la de la tabla y la de cada grupo se quedan arriba, y los totales abajo, en escritorio y en el móvil.
+- **Pieza común:** la tabla del kit (`kit-apps-gonzalo/tabla`, con `CabeceraPantalla`) hace todo lo de esta lista (GRL-837).
 - **TA30. Volver a lo de fábrica:** «Restablecer columnas» (anchos, visibles, fijas y orden), al pie del menú «Columnas»; «Restablecer vista» (orden, filtros, búsqueda, grupos y filas abiertas), junto a los filtros. Solo salen si hay algo cambiado.
 
 **Si la tabla lo necesita:**
@@ -218,7 +221,7 @@ Para quien construye y para la revisión de PR. Cada regla se contesta con sí o
 - TA2 Orden fijo: expansor, código, icono de estado, texto principal, etiquetas, cifras, fecha, acciones. Una celda vacía conserva su hueco.
 - TA3 [C] Texto y etiquetas a la izquierda. Números, importes y fechas a la derecha, con la cabecera alineada igual.
 - TA4 Un dato por celda y por columna. Prohibido «Venta 2.380 Compra 1.480» en una celda.
-- TA5 [C] Cabecera de tabla y de grupo en fondo gris suave, pegajosas, opacas (no se ve la fila que pasa por debajo) y apiladas (`top` = alto de la cabecera de encima).
+- TA5 [C] Cabecera de tabla y de grupo en fondo gris suave, pegajosas, opacas (no se ve la fila que pasa por debajo) y apiladas (`top` = alto de la cabecera de encima). La cabecera de la pantalla también se queda arriba, y la fila de totales, abajo (TA27); en escritorio y en el móvil (Gonzalo, 5 dic 2026).
 - TA6 [G] La jerarquía va en la misma tabla: los hijos debajo del padre, con las mismas columnas. Sin tablas ni paneles anidados. Máximo 3 niveles.
 - TA7 [G] La jerarquía se marca solo con la sangría y los chevrones: 20 px por nivel, medidos sobre el primer elemento visible de la fila (chevron, icono o texto), iguales en todos los niveles y definidos en un solo sitio (`PASO_NIVEL`).
 - TA8 [G] Chevron de 16 px a la izquierda. Las filas sin hijos llevan un hueco del ancho del chevron para que los iconos del mismo nivel queden alineados. Sin líneas verticales, sin puntos y sin conectores.
