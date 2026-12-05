@@ -69,6 +69,12 @@ export function PaginaTabla() {
           idFila={(f) => f.id}
           seleccionada={seleccionada}
           alPulsarFila={(f) => setSeleccionada(f.id)}
+          acciones={
+            <select aria-label="Encargado" className="h-8 rounded-md border border-input bg-background px-2 text-sm max-sm:h-11 max-sm:w-full">
+              <option>Todos los encargados</option>
+              <option>Encargada Uno</option>
+            </select>
+          }
         />
       </div>
     </Cascaron>

@@ -29,6 +29,14 @@ test("la cabecera de la pantalla, la de la tabla y los totales no se van al desp
   expect(ancho).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0)
 })
 
+test("lo que añade la app a la barra cabe, también en el móvil", async ({ page }) => {
+  await abrir(page)
+  const acciones = await tabla(page).locator("[data-kit='tabla-acciones']").boundingBox()
+  const ancho = page.viewportSize()?.width ?? 0
+  expect((acciones?.x ?? 0) + (acciones?.width ?? 0)).toBeLessThanOrEqual(ancho)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho)
+})
+
 test("las filas miden 32 px, también en el móvil", async ({ page }) => {
   await abrir(page)
   const caja = await cuerpo(page).first().boundingBox()

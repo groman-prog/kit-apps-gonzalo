@@ -563,8 +563,9 @@ export function Tabla<F>(props: TablaProps<F>) {
 
   return (
     <section aria-label={titulo} data-kit="tabla" data-tabla={id} className="flex min-w-0 flex-col gap-2">
-      {/* Barra en una línea (compacta): buscar, filtros, orden, grupos, columnas y exportar. */}
-      <div className="flex min-w-0 items-center gap-1.5">
+      {/* Barra en una línea (compacta): buscar, filtros, orden, grupos, columnas y exportar. En el móvil, lo que
+          añade la app (acciones) baja a una segunda línea para que nada se salga. */}
+      <div className="flex min-w-0 items-center gap-1.5 max-sm:flex-wrap">
         <label htmlFor={idBuscar} className="sr-only">
           Buscar en {titulo.toLowerCase()}
         </label>
@@ -627,7 +628,7 @@ export function Tabla<F>(props: TablaProps<F>) {
           <IconoExportar />
           <span className={menuEstrecho ? "sr-only" : ""}>Exportar</span>
         </button>
-        {acciones ? <div className="ml-auto flex shrink-0 items-center gap-1.5">{acciones}</div> : null}
+        {acciones ? <div data-kit="tabla-acciones" className="ml-auto flex shrink-0 items-center gap-1.5 max-sm:ml-0 max-sm:w-full">{acciones}</div> : null}
       </div>
 
       {activos.length > 0 || cambiosVista ? (
