@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "declaration": true,
+    "types": [],
+    "skipLibCheck": true,
+    "strict": true,
+    "rootDir": "paquete/src",
+    "outDir": "paquete/compilado"
+  },
+  "include": ["paquete/src"]
+}
