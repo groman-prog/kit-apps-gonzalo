@@ -5,6 +5,8 @@ descarga de la rama `main` desde su archivo `.github/workflows/base-comun.yml`
 (plantilla: `plantillas/base/base-comun.yml`). Corren en cada PR, en cada cambio que llega a `main`,
 también los de Lovable, y cada día.
 
+Son dos controles con nombre fijo, «Sigue la Base» y «Seguridad». El panel «Estado de las apps» de Control Center los lee por su nombre: no se cambian sin cambiar también el panel.
+
 | Paso | Qué comprueba |
 | --- | --- |
 | Sigue la Base | `scripts/base-comprobar.ts`: el bloque BASE de `AGENTS.md` es el vigente (`base/bloque-base.md`) y no hay `alert`, `confirm` ni `prompt` en `src`. |
