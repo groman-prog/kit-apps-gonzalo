@@ -16,6 +16,7 @@ bun run lint && bun run comprobar:estilo && bun run typecheck && bun run test &&
 
 ## Flujo
 - Rama propia y PR contra main. Nunca push a main ni --force. No fusiones tú.
+- Excepción (Gonzalo, 5 dic 2026): en el proyecto «Base común de las apps» (P-GRL-16) de Linear, Claude fusiona sus PR del kit con el CI en verde y les pone la etiqueta de versión (`vX.Y.Z`).
 - Un PR se aprueba cuando la CI y los tests están en verde y cumple docs/diseno.md. No hay revisión visual por PR (la de Monipenny fue única, en el primer PR).
 - PR corto: qué cambia y criterios cumplidos.
 
