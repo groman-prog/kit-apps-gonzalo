@@ -1,0 +1,80 @@
+<!-- BASE:BEGIN v1. Igual en las cuatro apps. No se cambia en una sola: se cambia en todas a la vez. -->
+## Base común
+
+### El encargo
+- Llega en un issue de GitHub o en una tarea de Linear con código GRL. Sin código o sin entenderlo, para y pregunta. Si choca con una decisión o una norma, para y pregunta en la PR.
+- Lo que no está en el encargo, en docs/decisiones.md ni en este archivo no se construye. Si falta algo, haz el resto y escribe «Falta:» en la PR.
+- Antes de empezar, lee docs/decisiones.md, la guía de diseño y docs/datos-confirmados.md si existen. Al acabar, actualiza docs/datos-confirmados.md en la misma PR: solo lo comprobado tres veces, con la fecha en cada línea. Si no existe, no lo crees.
+
+### Rama y PR
+- Rama con el prefijo del agente (claude/, codex/, cursor/) o la que te dé el entorno. Antes, mira si ya hay una PR para ese código GRL.
+- Parte de main al día y con el historial completo (git fetch --unshallow si el clon es superficial). Nunca push a main, ni --force, ni rebase, amend o squash de lo ya subido: main se sincroniza con Lovable. Si main avanza, tráelo con un merge. (Lovi puede subir a main solo documentación.)
+- Trabajo en tandas por pantalla: lo que toca la misma pantalla va en una sola PR.
+- PR en borrador, con el código GRL en el título y sin mencionar a nadie.
+- Descripción, en este orden: «Fixes GRL-…», «Closes #N» si hay issue, «Toca zona delicada: …» si aplica, «Revisión: …», ## Ficha, ## Prueba, ## Revisión automática y «Lo que me costó:» (nunca vacía; si nada, «nada»).
+- «Revisión: solo autorrevisión» si es de nivel 0 (textos, estilos, documentos o lo que no se ve) y no toca dinero, el fichaje, el acceso ni la base. Si no, «Revisión: ciclo completo de Claude».
+- Sube pronto y tras cada paso importante. Nunca termines sin rama ni PR: si no da tiempo, PR en borrador con lo que haya y «Falta:».
+- Todo en español de España: commits, PR, comentarios, documentos e interfaz.
+- La «regla 7» es el protocolo del flujo de apps: ## Prueba, ## Revisión automática, «Lo que me costó» y zonas delicadas.
+
+### Pruebas
+- Mientras trabajas, solo las pruebas de lo que tocas (bunx vitest run ruta). Al final, una vez: bun run test, bun run build, bun run lint y npm run comprobar si existe. Nunca bun test suelto.
+- Si cambia algo visible, capturas a 390 y 1440 de ancho con datos inventados. Si la página hace scroll dentro de un contenedor, usa un viewport alto.
+- Revisión automática: segunda pasada sobre git diff origin/main...HEAD contra este archivo, la guía de diseño y el encargo.
+- Si eres Claude, deja además en la PR un comentario «Autorrevisión de Claude: …» con lo que has comprobado.
+- Lo que no puedas ejecutar (tsc, e2e, pantallas con sesión) dilo en ## Prueba y no lo busques más. El primer arranque del servidor puede tardar hasta 4 minutos.
+- Si el lint ya fallaba en main, dilo en ## Prueba y no lo arregles en esa PR.
+
+### Código
+- Lógica en src/lib como funciones puras con test. Los componentes solo la usan.
+- Hooks antes de cualquier return temprano.
+- Sin alert, confirm ni prompt: AlertDialog o Dialog. Avisos emergentes solo para errores o para lo que no se ve.
+- Fechas: ISO en la base. En pantalla, cortas y en español (date-fns/locale/es).
+- No pases el formateador a archivos enteros. En un archivo de más de 1.000 líneas, cambio mínimo y propón trocearlo aparte.
+- Busca por nombre o por texto con git grep -n, no por número de línea (rg puede no estar). Un test que busque texto no puede depender de rg.
+- Es TanStack Start: no hay index.html y el <head> está en src/routes/__root.tsx.
+- Si la maqueta y el texto aprobado no coinciden, usa el texto aprobado y dilo en la PR.
+
+### Zonas delicadas (avísalo con «Toca zona delicada: …»)
+- Acceso, roles y permisos. Políticas de la base (RLS, GRANT, SECURITY DEFINER). Migraciones. Secretos y .github/workflows/. Correos o mensajes a personas. Configuración de Lovable (vite.config.ts, src/router.tsx, src/start.ts, src/server.ts, .lovable/). Datos personales.
+- Solo lectura, porque los genera Lovable: src/integrations/supabase/, src/routeTree.gen.ts y drizzle/.
+- Ningún secreto ni dato real en el repo, en la PR, en Linear ni en Tana.
+- A .github/workflows/ no se puede subir: deja el parche en la tarea y dilo en «Falta:».
+
+### Base de datos
+- Cada cambio, con una migración en supabase/migrations/:
+  - nombre con la fecha y la hora delante, como las que ya hay en la carpeta;
+  - SQL que se puede repetir sin romper nada;
+  - su deshacer en supabase/deshacer/;
+  - copia previa de las definiciones en supabase/copias-previas/, y de las filas, dentro de la base, en el esquema copias (nunca en el repo).
+- Pruébala en una base desechable con scripts/probar-migraciones.sh.
+- Nunca escribas en drizzle/migrations/: ahí deja Lovable la migración oficial. Úsala como referencia del esquema real.
+- Antes de escribir en una tabla, mira sus políticas: sin política, un update cambia cero filas y no da error.
+- Si una tabla nueva no tiene tipos, tipa a mano y dilo en la PR.
+
+### Quién publica
+- Los agentes de GitHub dejan la PR en borrador y la tarea en «In review». Nunca publican, ni tocan la base, los secretos o el acceso.
+- Claude, en el Proyecto de Gonzalo, hace el ciclo entero:
+  1. CI en verde y autorrevisión.
+  2. Fusión con squash fijando la cabeza revisada (--match-head-commit, nunca --admin), tras traer main con un merge.
+  3. Migraciones aditivas, con copia previa y deshacer. Se aplican con query_database y se verifican leyendo; las que quitan algo, después de publicar y con sí.
+  4. Publicación (una a la vez: antes, mira que no haya un «Claude · PUBLICANDO» de menos de 20 minutos sin cerrar).
+  5. Comprobación en producción con curl: 200, data-commit-sha y textos nuevos.
+  6. Tarea a «Done» solo cuando está publicada.
+  7. Informe en Linear: «Claude · PUBLICADO», «Claude · EN REVISIÓN» o «Claude · FALLO». Si algo sale mal, para, escribe «Claude · FALLO» y avisa a Gonzalo.
+- Necesita el sí literal de Gonzalo:
+  - acceso, roles y permisos;
+  - SQL que borra o reescribe datos;
+  - dinero;
+  - un cambio visible sin capturas;
+  - mensajes a usuarios;
+  - publicar con el CI en rojo.
+- Nunca se escribe en producción para probar ni se inicia sesión en ella.
+- Lovi ya no revisa estas PR: lee el informe y repasa a las 18:30.
+
+### Linear
+- Las tareas están en el equipo GRL, en el proyecto de cada app. Llevan la etiqueta del agente («Claude» o «codex»). Si escribes con la cuenta de Gonzalo, empieza cada comentario por el nombre del agente («Claude:», «Codex:»).
+- PR en borrador: «In Progress». PR abierta: «In review». Fusionada no es publicada: «Done» solo cuando está publicada y comprobada.
+- Encargo directo de Gonzalo sin tarea: búscala y, si no existe, créala antes de tocar nada (objetivo, lo que se ve al terminar y proyecto de la app). Claude pregunta las dudas en la conversación; los agentes de GitHub, en la tarea.
+- Al terminar: trae main con un merge, repite tests y build, sube la rama, pasa la tarea a «In review» y deja un comentario «terminado» con el enlace a la PR y «Lo que me costó:».
+<!-- BASE:END -->
