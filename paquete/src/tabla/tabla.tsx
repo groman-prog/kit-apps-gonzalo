@@ -660,6 +660,7 @@ export function Tabla<F>(props: TablaProps<F>) {
 
       <div
         ref={caja}
+        data-kit="tabla-scroll"
         className="relative min-h-0 overflow-auto rounded-md border border-border bg-background"
         style={{ maxHeight: altoMax ?? undefined, scrollPaddingTop: ALTO_FILA * (grupos ? 2 : 1), scrollPaddingLeft: Object.values(izquierdas).length ? anchoTotalFijas(pintadas, anchoDe) : undefined }}
         aria-busy={cargando || undefined}

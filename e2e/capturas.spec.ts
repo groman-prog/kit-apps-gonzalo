@@ -17,6 +17,14 @@ test.describe("capturas de la demo", () => {
     await mkdir("capturas", { recursive: true })
   })
 
+  test("tabla", async ({ page }, info) => {
+    await page.goto("/tabla")
+    await expect(page.locator("[data-kit='tabla'] tbody tr[data-fila]").first()).toBeVisible()
+    await captura(page, info, "tabla")
+    await page.locator("[data-kit='tabla-scroll']").evaluate((el) => el.scrollTo({ top: 1500 }))
+    await captura(page, info, "tabla-desplazada")
+  })
+
   test("lista", async ({ page }, info) => {
     await page.goto("/tareas")
     await esperarLista(page)
