@@ -1,12 +1,20 @@
 {
   "name": "kit-apps-gonzalo",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "exports": {
     "./prueba": {
       "types": "./paquete/compilado/prueba-kit.d.ts",
       "import": "./paquete/compilado/prueba-kit.js"
+    },
+    "./tabla": {
+      "types": "./paquete/compilado/tabla/index.d.ts",
+      "import": "./paquete/compilado/tabla/index.js"
+    },
+    "./formulario": {
+      "types": "./paquete/compilado/formulario/index.d.ts",
+      "import": "./paquete/compilado/formulario/index.js"
     },
     "./public/*": "./public/*",
     "./package.json": "./package.json"

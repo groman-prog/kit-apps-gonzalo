@@ -40,6 +40,7 @@ export default tseslint.config(
       "playwright-report/**",
       "test-results/**",
       "scripts/__fixtures__/**",
+      "paquete/compilado/**",
     ],
   },
   js.configs.recommended,

@@ -17,6 +17,22 @@ test.describe("capturas de la demo", () => {
     await mkdir("capturas", { recursive: true })
   })
 
+  test("tabla", async ({ page }, info) => {
+    await page.goto("/tabla")
+    await expect(page.locator("[data-kit='tabla'] tbody tr[data-fila]").first()).toBeVisible()
+    await captura(page, info, "tabla")
+    await page.locator("[data-kit='tabla-scroll']").evaluate((el) => el.scrollTo({ top: 1500 }))
+    await captura(page, info, "tabla-desplazada")
+  })
+
+  test("formulario", async ({ page }, info) => {
+    await page.goto("/formulario")
+    await page.getByRole("textbox", { name: "Nombre" }).fill("Nave Ejemplo")
+    await page.getByRole("button", { name: "Crear obra" }).click()
+    await expect(page.getByText("Escribe la fecha de inicio")).toBeVisible()
+    await captura(page, info, "formulario")
+  })
+
   test("lista", async ({ page }, info) => {
     await page.goto("/tareas")
     await esperarLista(page)

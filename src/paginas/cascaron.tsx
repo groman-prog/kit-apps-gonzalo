@@ -34,6 +34,8 @@ export function Cascaron({
           activa: pathname.startsWith("/tareas"),
         },
         { etiqueta: "Componentes", href: "/componentes", activa: pathname === "/componentes" },
+        { etiqueta: "Tabla", href: "/tabla", activa: pathname === "/tabla" },
+        { etiqueta: "Formulario", href: "/formulario", activa: pathname === "/formulario" },
       ]}
       ajustes={{ etiqueta: "Ajustes", href: "/ajustes", activa: pathname === "/ajustes" }}
       migas={migas}
