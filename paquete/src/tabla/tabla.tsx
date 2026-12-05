@@ -566,7 +566,9 @@ export function Tabla<F>(props: TablaProps<F>) {
   const menuEstrecho = anchoCaja > 0 && anchoCaja < ANCHO_ESTRECHO
 
   return (
-    <section aria-label={titulo} data-kit="tabla" data-tabla={id} className="flex min-w-0 flex-col gap-2">
+    // «isolate»: las capas de las celdas fijas (z-20 y z-30) quedan dentro de la tabla y nunca tapan la cabecera
+    // de la app al bajar. Los desplegables salen en un portal, así que no les afecta.
+    <section aria-label={titulo} data-kit="tabla" data-tabla={id} className="isolate flex min-w-0 flex-col gap-2">
       {/* Barra en una línea (compacta): buscar, filtros, orden, grupos, columnas y exportar. En el móvil, lo que
           añade la app (acciones) baja a una segunda línea para que nada se salga. */}
       <div className="flex min-w-0 items-center gap-1.5 max-sm:flex-wrap">
