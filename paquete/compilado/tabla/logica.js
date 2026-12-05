@@ -175,10 +175,11 @@ export function opcionesDeColumna(columna, filas) {
 export const esAgrupable = (c) => c.agrupable ?? (c.tipo === "lista" || c.tipo === "texto");
 /**
  * Agrupa las filas (ya filtradas y ordenadas) por el texto de una columna. Los grupos van en el orden de la lista
- * declarada o de la A a la Z, con «Sin dato» al final; dentro de cada grupo se conserva el orden. Los grupos vacíos
- * no existen.
+ * declarada; si no hay lista y las filas vienen ordenadas por esa columna (`ordenada`), en ese mismo orden (así las
+ * fechas salen por fecha y no por su texto); si no, de la A a la Z. «Sin dato», siempre al final. Dentro de cada grupo
+ * se conserva el orden. Los grupos vacíos no existen.
  */
-export function agruparFilas(filas, columna) {
+export function agruparFilas(filas, columna, ordenada = false) {
     const mapa = new Map();
     for (const fila of filas) {
         const v = columna.valor(fila);
@@ -198,6 +199,9 @@ export function agruparFilas(filas, columna) {
         const pb = posicion(b);
         if (pa !== -1 || pb !== -1)
             return (pa === -1 ? Infinity : pa) - (pb === -1 ? Infinity : pb);
+        // El Map conserva el orden de llegada y sort es estable: con las filas ya ordenadas, basta con no reordenar.
+        if (ordenada)
+            return 0;
         return comparadorTexto.compare(a, b);
     });
     return claves.map((clave) => ({ clave, filas: mapa.get(clave) }));

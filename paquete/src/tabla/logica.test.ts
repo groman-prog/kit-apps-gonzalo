@@ -96,6 +96,25 @@ describe("agrupar y totales (TA20, TA27)", () => {
     const g = agruparFilas(filas, { id: "f", titulo: "F", tipo: "texto", valor: (f) => f.fecha })
     expect(g.at(-1)?.clave).toBe("Sin dato")
   })
+  it("grupos en el orden de las filas si vienen ordenadas por esa columna (fechas por fecha, no por su texto)", () => {
+    type D = { dia: string | null }
+    // Ordenadas por día, de la más reciente a la más antigua.
+    const dias: D[] = [{ dia: "2026-12-01" }, { dia: "2026-11-30" }, { dia: null }, { dia: "2026-11-30" }]
+    const columna: ColumnaLogica<D> = {
+      id: "dia",
+      titulo: "Día",
+      tipo: "fecha",
+      valor: (d) => d.dia,
+      texto: (d) => (d.dia === "2026-12-01" ? "mar 1/12" : "lun 30/11"),
+    }
+    expect(agruparFilas(dias, columna, true).map((g) => `${g.clave}:${g.filas.length}`)).toEqual([
+      "mar 1/12:1",
+      "lun 30/11:2",
+      "Sin dato:1",
+    ])
+    // Sin ordenar por esa columna, de la A a la Z por su texto.
+    expect(agruparFilas(dias, columna).map((g) => g.clave)).toEqual(["lun 30/11", "mar 1/12", "Sin dato"])
+  })
   it("suma y media de lo dado, sin contar vacíos", () => {
     expect(calcularTotales(filas, col)).toEqual({ horas: 20, importe: 45.125 })
     expect(calcularTotales([filas[1]], col).horas).toBeNull()

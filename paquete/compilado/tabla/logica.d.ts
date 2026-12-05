@@ -107,10 +107,11 @@ export type Grupo<F> = {
 export declare const esAgrupable: <F>(c: ColumnaLogica<F>) => boolean;
 /**
  * Agrupa las filas (ya filtradas y ordenadas) por el texto de una columna. Los grupos van en el orden de la lista
- * declarada o de la A a la Z, con «Sin dato» al final; dentro de cada grupo se conserva el orden. Los grupos vacíos
- * no existen.
+ * declarada; si no hay lista y las filas vienen ordenadas por esa columna (`ordenada`), en ese mismo orden (así las
+ * fechas salen por fecha y no por su texto); si no, de la A a la Z. «Sin dato», siempre al final. Dentro de cada grupo
+ * se conserva el orden. Los grupos vacíos no existen.
  */
-export declare function agruparFilas<F>(filas: readonly F[], columna: ColumnaLogica<F>): Grupo<F>[];
+export declare function agruparFilas<F>(filas: readonly F[], columna: ColumnaLogica<F>, ordenada?: boolean): Grupo<F>[];
 /** Totales de las columnas que lo piden, de las filas dadas. Una columna sin números da null. */
 export declare function calcularTotales<F>(filas: readonly F[], columnas: readonly ColumnaLogica<F>[]): Record<string, number | null>;
 export declare const limitarAncho: (px: number) => number;
