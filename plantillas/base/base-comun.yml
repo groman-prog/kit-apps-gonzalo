@@ -1,0 +1,48 @@
+name: Base común
+
+# GRL-827 y GRL-821. Igual en las cuatro apps; se pega a mano una vez, en .github/workflows/base-comun.yml.
+# Los controles viven en el kit (groman-prog/kit-apps-gonzalo, etiqueta v1): este archivo solo los descarga
+# y los ejecuta. Si un control cambia en el kit, llega solo a las cuatro apps.
+# Corre en cada PR, en cada cambio que llega a main (también los que hace Lovable directamente) y cada día.
+# Si la pasada diaria sale en rojo, GitHub avisa por correo a quien pegó este archivo.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  base:
+    name: Base común
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Descargar la app con todo su historial
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Descargar los controles del kit (v1)
+        uses: actions/checkout@v4
+        with:
+          repository: groman-prog/kit-apps-gonzalo
+          ref: v1
+          path: .kit-base
+          persist-credentials: false
+      - name: Instalar Bun
+        run: |
+          for i in 1 2 3; do npm install -g bun@1.4.2 && break; echo "Reintento $i"; sleep 15; done
+          bun --version
+      - name: Sigue la Base
+        if: ${{ !cancelled() }}
+        run: bun .kit-base/scripts/base-comprobar.ts .
+      - name: Claves olvidadas
+        if: ${{ !cancelled() }}
+        run: bash .kit-base/base/claves.sh
+      - name: Piezas de terceros con fallos conocidos
+        if: ${{ !cancelled() }}
+        run: bash .kit-base/base/piezas.sh

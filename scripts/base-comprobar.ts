@@ -1,0 +1,267 @@
+// «base comprobar» (GRL-827): comprueba que una app sigue la Base común.
+// Lo ejecuta el archivo «Base común» de cada app en cada PR, en cada cambio que llega a main
+// (también los que hace Lovable directamente) y una vez al día:
+//   bun .kit-base/scripts/base-comprobar.ts <carpeta de la app>
+// Sale con 1 si algo no cumple y no tiene una excepción vigente.
+//
+// Reglas de esta primera pasada:
+// - bloque-base: el bloque BASE de AGENTS.md es el vigente del kit (base/bloque-base.md), letra a letra.
+// - sin-dialogos-del-navegador: nada de alert, confirm ni prompt en src (la Base pide AlertDialog o Dialog).
+// - excepciones: base.excepciones.json bien escrito y sin excepciones caducadas.
+// Las reglas de la tabla, el formulario, el formato y la IA llegarán con esas piezas del kit.
+import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { join, relative } from "node:path"
+
+export type Hallazgo = { regla: string; archivo: string; linea: number; motivo: string }
+
+export type Excepcion = {
+  regla: string
+  archivo: string
+  motivo: string
+  aprobada_por: string
+  caduca: string
+}
+
+export const REGLAS = {
+  "bloque-base": "El bloque BASE de AGENTS.md es el vigente, igual en las cuatro apps.",
+  "sin-dialogos-del-navegador": "Sin alert, confirm ni prompt: AlertDialog o Dialog.",
+  excepciones: "base.excepciones.json bien escrito y sin excepciones caducadas.",
+} as const
+
+/** Reglas que admiten excepción (la de las excepciones, no). */
+const REGLAS_CON_EXCEPCION = new Set(["bloque-base", "sin-dialogos-del-navegador"])
+
+export const ARCHIVO_EXCEPCIONES = "base.excepciones.json"
+
+const INICIO = /^<!-- BASE:BEGIN (v\d+)\b/
+const FIN = /^<!-- BASE:END -->/
+
+function bloque(texto: string): { lineas: string[]; desde: number; version: string | null }[] {
+  const lineas = texto.split(/\r?\n/)
+  const bloques: { lineas: string[]; desde: number; version: string | null }[] = []
+  for (let i = 0; i < lineas.length; i++) {
+    const m = INICIO.exec(lineas[i])
+    if (!m) continue
+    const fin = lineas.findIndex((l, j) => j > i && FIN.test(l))
+    bloques.push({
+      lineas: lineas.slice(i, fin === -1 ? lineas.length : fin + 1),
+      desde: i + 1,
+      version: fin === -1 ? null : m[1],
+    })
+  }
+  return bloques
+}
+
+/** Compara el bloque BASE de AGENTS.md con el vigente del kit. */
+export function comprobarBloque(agentes: string | null, vigente: string): Hallazgo[] {
+  const fallo = (linea: number, motivo: string): Hallazgo[] => [
+    { regla: "bloque-base", archivo: "AGENTS.md", linea, motivo },
+  ]
+  if (agentes === null) return fallo(0, "No hay AGENTS.md.")
+  const [canon] = bloque(vigente)
+  if (!canon?.version) throw new Error("El bloque vigente del kit no tiene la forma esperada.")
+  const bloques = bloque(agentes)
+  if (bloques.length === 0) return fallo(0, `No tiene el bloque BASE (vigente: ${canon.version}).`)
+  if (bloques.length > 1) return fallo(bloques[1].desde, "Tiene más de un bloque BASE.")
+  const [app] = bloques
+  if (!app.version) return fallo(app.desde, "El bloque BASE no se cierra con <!-- BASE:END -->.")
+  if (app.version !== canon.version) {
+    return fallo(app.desde, `La Base de esta app es la ${app.version} y la vigente es la ${canon.version}.`)
+  }
+  const largo = Math.max(app.lineas.length, canon.lineas.length)
+  for (let i = 0; i < largo; i++) {
+    if (app.lineas[i] !== canon.lineas[i]) {
+      return fallo(
+        app.desde + i,
+        "El bloque BASE no es igual al vigente. Se cambia en el kit y en las cuatro apps a la vez, nunca en una sola.",
+      )
+    }
+  }
+  return []
+}
+
+// alert(…), confirm(…) o prompt(…) sueltos o con window. / globalThis. delante; no x.confirm(…) ni confirmar(…).
+const RE_DIALOGO = /(?<![\w$.])(?:(?:window|globalThis)\.)?(alert|confirm|prompt)\s*\(/
+
+function sinTextos(linea: string): string {
+  return linea
+    .replace(/"(?:[^"\\]|\\.)*"/g, '""')
+    .replace(/'(?:[^'\\]|\\.)*'/g, "''")
+    .replace(/`(?:[^`\\]|\\.)*`/g, "``")
+    .replace(/\/\/.*$/, "")
+}
+
+/** alert, confirm y prompt del navegador en un archivo de código. */
+export function dialogosEnTexto(archivo: string, texto: string): Hallazgo[] {
+  const hallazgos: Hallazgo[] = []
+  texto.split(/\r?\n/).forEach((linea, i) => {
+    const limpia = linea.trimStart()
+    if (limpia.startsWith("//") || limpia.startsWith("*") || limpia.startsWith("/*")) return
+    const m = RE_DIALOGO.exec(sinTextos(linea))
+    if (m) {
+      hallazgos.push({
+        regla: "sin-dialogos-del-navegador",
+        archivo,
+        linea: i + 1,
+        motivo: `Usa ${m[1]}() del navegador. La Base pide AlertDialog o Dialog.`,
+      })
+    }
+  })
+  return hallazgos
+}
+
+export function esGenerado(texto: string): boolean {
+  const cabecera = texto.split(/\r?\n/, 8).join("\n")
+  return /automatically generated|generado automáticamente/i.test(cabecera)
+}
+
+const EXTENSIONES_CODIGO = /\.(?:ts|tsx|js|jsx|mjs|cjs)$/
+const ES_PRUEBA = /(?:\.test\.|\.spec\.|(?:^|\/)(?:test|tests|__tests__)\/)/
+
+/** Archivos de código de src, sin pruebas. Rutas relativas a la app, con «/». */
+export function archivosDeCodigo(raiz: string): string[] {
+  const src = join(raiz, "src")
+  if (!existsSync(src)) return []
+  const archivos: string[] = []
+  const recorrer = (dir: string) => {
+    for (const entrada of readdirSync(dir, { withFileTypes: true })) {
+      if (entrada.name === "node_modules" || entrada.name.startsWith(".")) continue
+      const ruta = join(dir, entrada.name)
+      if (entrada.isDirectory()) recorrer(ruta)
+      else if (EXTENSIONES_CODIGO.test(entrada.name)) {
+        const rel = relative(raiz, ruta).replaceAll("\\", "/")
+        if (!ES_PRUEBA.test(rel)) archivos.push(rel)
+      }
+    }
+  }
+  recorrer(src)
+  return archivos.sort()
+}
+
+const FECHA = /^\d{4}-\d{2}-\d{2}$/
+
+function esFecha(texto: string): boolean {
+  if (!FECHA.test(texto)) return false
+  const d = new Date(`${texto}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === texto
+}
+
+/** Lee base.excepciones.json. Sin archivo, no hay excepciones. */
+export function leerExcepciones(
+  texto: string | null,
+  hoy: string,
+): { excepciones: Excepcion[]; hallazgos: Hallazgo[] } {
+  const fallo = (motivo: string): Hallazgo => ({
+    regla: "excepciones",
+    archivo: ARCHIVO_EXCEPCIONES,
+    linea: 0,
+    motivo,
+  })
+  if (texto === null) return { excepciones: [], hallazgos: [] }
+  let datos: unknown
+  try {
+    datos = JSON.parse(texto)
+  } catch {
+    return { excepciones: [], hallazgos: [fallo("No es un JSON válido.")] }
+  }
+  const lista = (datos as { excepciones?: unknown } | null)?.excepciones
+  if (!Array.isArray(lista)) {
+    return { excepciones: [], hallazgos: [fallo('Debe ser { "excepciones": [ … ] }.')] }
+  }
+  const excepciones: Excepcion[] = []
+  const hallazgos: Hallazgo[] = []
+  lista.forEach((e: Record<string, unknown> | null, i) => {
+    const n = `La excepción ${i + 1}`
+    const texto = (campo: string) => (typeof e?.[campo] === "string" ? (e[campo] as string).trim() : "")
+    const faltan = ["regla", "archivo", "motivo", "aprobada_por", "caduca"].filter((c) => !texto(c))
+    if (faltan.length > 0) {
+      hallazgos.push(fallo(`${n} no tiene: ${faltan.join(", ")}.`))
+      return
+    }
+    const ex: Excepcion = {
+      regla: texto("regla"),
+      archivo: texto("archivo"),
+      motivo: texto("motivo"),
+      aprobada_por: texto("aprobada_por"),
+      caduca: texto("caduca"),
+    }
+    if (!REGLAS_CON_EXCEPCION.has(ex.regla)) {
+      hallazgos.push(fallo(`${n} es de una regla que no existe o no admite excepción: ${ex.regla}.`))
+      return
+    }
+    if (!esFecha(ex.caduca)) {
+      hallazgos.push(fallo(`${n} tiene una fecha de caducidad que no es AAAA-MM-DD: ${ex.caduca}.`))
+      return
+    }
+    if (ex.caduca < hoy) {
+      hallazgos.push(
+        fallo(`La excepción de ${ex.regla} en ${ex.archivo} caducó el ${ex.caduca}: arréglalo o pide a Gonzalo otra fecha.`),
+      )
+      return
+    }
+    excepciones.push(ex)
+  })
+  return { excepciones, hallazgos }
+}
+
+/** Aparta los hallazgos que tienen una excepción vigente para su regla y su archivo. */
+export function aplicarExcepciones(
+  hallazgos: Hallazgo[],
+  excepciones: Excepcion[],
+): { quedan: Hallazgo[]; apartados: Hallazgo[]; sinUso: Excepcion[] } {
+  const cubre = (e: Excepcion, h: Hallazgo) => e.regla === h.regla && e.archivo === h.archivo
+  return {
+    quedan: hallazgos.filter((h) => !excepciones.some((e) => cubre(e, h))),
+    apartados: hallazgos.filter((h) => excepciones.some((e) => cubre(e, h))),
+    sinUso: excepciones.filter((e) => !hallazgos.some((h) => cubre(e, h))),
+  }
+}
+
+function leer(ruta: string): string | null {
+  return existsSync(ruta) ? readFileSync(ruta, "utf8") : null
+}
+
+export function comprobarApp(
+  raiz: string,
+  vigente: string,
+  hoy: string,
+): { hallazgos: Hallazgo[]; apartados: Hallazgo[]; sinUso: Excepcion[] } {
+  const encontrados = [...comprobarBloque(leer(join(raiz, "AGENTS.md")), vigente)]
+  for (const archivo of archivosDeCodigo(raiz)) {
+    const texto = readFileSync(join(raiz, archivo), "utf8")
+    if (!esGenerado(texto)) encontrados.push(...dialogosEnTexto(archivo, texto))
+  }
+  const leidas = leerExcepciones(leer(join(raiz, ARCHIVO_EXCEPCIONES)), hoy)
+  const { quedan, apartados, sinUso } = aplicarExcepciones(encontrados, leidas.excepciones)
+  return { hallazgos: [...leidas.hallazgos, ...quedan], apartados, sinUso }
+}
+
+/** La fecha de hoy en Madrid, AAAA-MM-DD. */
+export function hoyEnMadrid(ahora = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(ahora)
+}
+
+function donde(h: Hallazgo): string {
+  return h.linea > 0 ? `${h.archivo}:${h.linea}` : h.archivo
+}
+
+const esCli = Boolean((import.meta as ImportMeta & { main?: boolean }).main)
+if (esCli) {
+  const raiz = process.argv[2] ?? "."
+  const vigente = readFileSync(new URL("../base/bloque-base.md", import.meta.url), "utf8")
+  const { hallazgos, apartados, sinUso } = comprobarApp(raiz, vigente, hoyEnMadrid())
+  for (const h of apartados) console.log(`Con excepción  ${donde(h)}  [${h.regla}] ${h.motivo}`)
+  for (const e of sinUso) {
+    console.log(`Aviso  ${ARCHIVO_EXCEPCIONES}: la excepción de ${e.regla} en ${e.archivo} ya no hace falta. Puedes quitarla.`)
+  }
+  if (hallazgos.length === 0) {
+    console.log("Base común: todo en orden.")
+    process.exit(0)
+  }
+  for (const h of hallazgos) console.log(`${donde(h)}  [${h.regla}] ${h.motivo}`)
+  console.log(
+    `\n${hallazgos.length} cosa(s) no siguen la Base. Arréglalas o, si Gonzalo lo aprueba, apunta una excepción con fecha de caducidad en ${ARCHIVO_EXCEPCIONES}:\n` +
+      '{ "excepciones": [ { "regla": "…", "archivo": "src/…", "motivo": "…", "aprobada_por": "Gonzalo, AAAA-MM-DD", "caduca": "AAAA-MM-DD" } ] }',
+  )
+  process.exit(1)
+}
