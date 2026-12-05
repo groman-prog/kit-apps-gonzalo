@@ -202,7 +202,11 @@ export function Tabla<F>(props: TablaProps<F>) {
 
   const resultado = useMemo(() => aplicarVista(filas, columnas, vista, visiblesUsuario), [filas, columnas, vista, visiblesUsuario])
   const columnaGrupo = vista.grupo ? columnas.find((c) => c.id === vista.grupo && esAgrupable(c)) : undefined
-  const grupos = useMemo(() => (columnaGrupo ? agruparFilas(resultado, columnaGrupo) : null), [resultado, columnaGrupo])
+  const grupoOrdenado = columnaGrupo ? vista.orden.some((o) => o.id === columnaGrupo.id) : false
+  const grupos = useMemo(
+    () => (columnaGrupo ? agruparFilas(resultado, columnaGrupo, grupoOrdenado) : null),
+    [resultado, columnaGrupo, grupoOrdenado],
+  )
   const totales = useMemo(() => calcularTotales(resultado, columnas), [resultado, columnas])
   const hayTotales = columnas.some((c) => c.total)
   const activos = filtrosActivos(vista, columnas)
