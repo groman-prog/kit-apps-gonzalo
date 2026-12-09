@@ -1,0 +1,11 @@
+{
+  "comunes": [
+    {
+      "archivo": "docs/guia.md",
+      "origen": "docs/guia.md",
+      "anteriores": ["f0fe3e2ba21fd4ad1c61902486908a600386815bbb0b602ca51733bc6b70d874"]
+    },
+    { "archivo": ".gitleaks.toml", "origen": "base/comunes/gitleaks.toml", "anteriores": [] },
+    { "archivo": ".github/dependabot.yml", "origen": "base/comunes/dependabot.yml", "anteriores": [] }
+  ]
+}

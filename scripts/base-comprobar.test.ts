@@ -14,6 +14,7 @@ import {
   hoyEnMadrid,
   leerExcepciones,
 } from "./base-comprobar"
+import { manifiestoDelKit } from "./base-comunes"
 
 const VIGENTE = readFileSync(join(process.cwd(), "base/bloque-base.md"), "utf8")
 const ANTERIOR = readFileSync(join(process.cwd(), "base/bloque-base-anterior.md"), "utf8")
@@ -22,6 +23,11 @@ const HOY = "2026-12-05"
 function agentes(bloque = VIGENTE) {
   return `# App de ejemplo\n\nAlgo propio.\n\n${bloque}\n## Lo propio de la app\n`
 }
+
+/** Los archivos comunes del kit (GRL-929), tal cual: una app al día los tiene iguales. */
+const COMUNES = Object.fromEntries(
+  manifiestoDelKit(process.cwd()).map((c) => [c.archivo, readFileSync(join(process.cwd(), c.origen), "utf8")]),
+)
 
 function app(archivos: Record<string, string>) {
   const raiz = mkdtempSync(join(tmpdir(), "base-"))
@@ -84,7 +90,7 @@ describe("base comprobar: la versión anterior, con plazo (GRL-928)", () => {
   })
 
   it("comprobarApp devuelve el aviso; desde la línea de órdenes, verde o rojo según el plazo", () => {
-    const raiz = app({ "AGENTS.md": agentes(ANTERIOR), "src/a.tsx": "export const a = 1\n" })
+    const raiz = app({ ...COMUNES, "AGENTS.md": agentes(ANTERIOR), "src/a.tsx": "export const a = 1\n" })
     const r = comprobarApp(raiz, VIGENTE, "2026-12-09", { texto: ANTERIOR, hasta: "2026-12-31" })
     expect(r.hallazgos).toEqual([])
     expect(r.avisos).toEqual([expect.stringContaining("Aviso  AGENTS.md  [bloque-base] La Base de esta app es la v1")])
@@ -208,7 +214,7 @@ describe("base comprobar: una app entera (GRL-827)", () => {
   })
 
   it("desde la línea de órdenes: 0 si todo en orden, 1 si no", () => {
-    const limpia = app({ "AGENTS.md": agentes(), "src/a.tsx": "export const a = 1\n" })
+    const limpia = app({ ...COMUNES, "AGENTS.md": agentes(), "src/a.tsx": "export const a = 1\n" })
     const ok = spawnSync("bun", ["scripts/base-comprobar.ts", limpia], { encoding: "utf8" })
     expect(ok.status, ok.stdout + ok.stderr).toBe(0)
     expect(ok.stdout).toContain("Base común: todo en orden.")
