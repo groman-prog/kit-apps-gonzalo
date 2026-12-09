@@ -1,4 +1,4 @@
-<!-- BASE:BEGIN v1. Igual en las cuatro apps. No se cambia en una sola: se cambia en todas a la vez. -->
+<!-- BASE:BEGIN v2. Igual en las cuatro apps. No se cambia en una sola: se cambia en todas a la vez. -->
 ## Base común
 
 ### El encargo
@@ -52,24 +52,35 @@
 - Antes de escribir en una tabla, mira sus políticas: sin política, un update cambia cero filas y no da error.
 - Si una tabla nueva no tiene tipos, tipa a mano y dilo en la PR.
 
+### Qué necesita el sí de Gonzalo (hoja aprobada el 9 dic 2026)
+- Necesita su sí literal antes de hacerlo:
+  - quién entra y qué puede hacer: acceso, papeles, permisos y la forma de entrar o de invitar;
+  - borrar o cambiar datos que ya existen (añadir datos nuevos no cuenta);
+  - dinero: precios, costes, importes, facturas, liquidaciones y las cuentas que los calculan;
+  - mensajes a personas: correos, avisos o respuestas que le llegan a un usuario o a un cliente;
+  - claves y secretos: crearlos, cambiarlos o darles un uso nuevo;
+  - datos reales donde hoy solo hay datos de ejemplo;
+  - publicar un cambio visible sin capturas, o publicar con el CI en rojo;
+  - empezar algo no aprobado: una etapa nueva, una función que nadie ha pedido o un servicio de fuera que cueste dinero;
+  - lo propio de cada app, que está en su parte de este archivo.
+- No necesita su sí; se hace y se cuenta en el informe: textos, estilos y documentos; cambios visibles con capturas a 390 y 1440; arreglar fallos y poner al día piezas con fallos de seguridad; añadir a la base sin tocar lo que ya hay, con copia previa y deshacer (también una tabla nueva con sus permisos, si no cambia lo que alguien ya podía ver o hacer); pruebas y controles nuevos; fusionar con el CI en verde; mirar producción solo leyendo; mover tareas y escribir informes en Linear; apuntar y cerrar líneas en «Pendiente de ti» de Control Center.
+- Nunca, aunque parezca cómodo: escribir en producción para probar o iniciar sesión en ella; editar o borrar nada en las fuentes externas del cliente; dejar claves o datos reales en el repo, la PR, Linear o Tana; saltarse o apagar una prueba para que salga en verde.
+- Cómo se pregunta:
+  - Las dudas que no impiden seguir se guardan y llegan juntas, en un solo mensaje, cada una con la recomendación. Mientras, se sigue con el resto.
+  - Lo que necesita su sí: se para solo esa parte, se apunta en «Pendiente de ti» como «decidir», con sus opciones y la recomendada, y se sigue con lo demás.
+  - Un sí vale para lo que se preguntó, no para lo siguiente que se le parezca. Si no está claro si algo necesita su sí, se trata como si lo necesitara.
+  - Lo que Gonzalo conteste en «Pendiente de ti» vale como su sí, igual que en la conversación, siempre que diga claramente qué aprueba.
+
 ### Quién publica
 - Los agentes de GitHub dejan la PR en borrador y la tarea en «In review». Nunca publican, ni tocan la base, los secretos o el acceso.
-- Claude, en el Proyecto de Gonzalo, hace el ciclo entero:
+- Claude, en el Proyecto de Gonzalo, hace el ciclo entero y publica sin preguntar lo que no necesita el sí de Gonzalo; lo que lo necesita espera a su sí:
   1. CI en verde y autorrevisión.
   2. Fusión con squash fijando la cabeza revisada (--match-head-commit, nunca --admin), tras traer main con un merge.
   3. Migraciones aditivas, con copia previa y deshacer. Se aplican con query_database y se verifican leyendo; las que quitan algo, después de publicar y con sí.
-  4. Publicación (una a la vez: antes, mira que no haya un «Claude · PUBLICANDO» de menos de 20 minutos sin cerrar).
+  4. Publicación con el conector de Lovable (una a la vez: antes, mira que no haya un «Claude · PUBLICANDO» de menos de 20 minutos sin cerrar).
   5. Comprobación en producción con curl: 200, data-commit-sha y textos nuevos.
   6. Tarea a «Done» solo cuando está publicada.
   7. Informe en Linear: «Claude · PUBLICADO», «Claude · EN REVISIÓN» o «Claude · FALLO». Si algo sale mal, para, escribe «Claude · FALLO» y avisa a Gonzalo.
-- Necesita el sí literal de Gonzalo:
-  - acceso, roles y permisos;
-  - SQL que borra o reescribe datos;
-  - dinero;
-  - un cambio visible sin capturas;
-  - mensajes a usuarios;
-  - publicar con el CI en rojo.
-- Nunca se escribe en producción para probar ni se inicia sesión en ella.
 - Lovi ya no revisa estas PR: lee el informe y repasa a las 18:30.
 
 ### Linear
