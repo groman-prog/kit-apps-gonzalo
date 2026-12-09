@@ -1,0 +1,3 @@
+# La autenticación es el secreto CONTROL_CENTER_WRITE_SECRET (Bearer), no una sesión de Supabase.
+[functions.escribir-reporte-control-center]
+verify_jwt = false

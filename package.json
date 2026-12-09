@@ -16,6 +16,10 @@
       "types": "./paquete/compilado/fallos/index.d.ts",
       "import": "./paquete/compilado/fallos/index.js"
     },
+    "./reportes": {
+      "types": "./paquete/compilado/reportes/index.d.ts",
+      "import": "./paquete/compilado/reportes/index.js"
+    },
     "./tabla": {
       "types": "./paquete/compilado/tabla/index.d.ts",
       "import": "./paquete/compilado/tabla/index.js"

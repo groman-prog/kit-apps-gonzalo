@@ -78,3 +78,18 @@ export function leerFecha(texto: string): string | null {
   const salida = `${a}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`
   return partes(salida) ? salida : null
 }
+
+/** «Hoy, 09:40», «Ayer, 17:12», «21 oct» o «21 oct 2025», en la hora de quien mira: para cuándo pasó algo (GRL-931). */
+export function formatoMomento(iso: string | null | undefined, ahora = new Date()): string {
+  if (!iso) return ""
+  const f = new Date(iso)
+  if (Number.isNaN(f.getTime())) return ""
+  const mismoDia = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+  const hora = `${String(f.getHours()).padStart(2, "0")}:${String(f.getMinutes()).padStart(2, "0")}`
+  const ayer = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - 1)
+  if (mismoDia(f, ahora)) return `Hoy, ${hora}`
+  if (mismoDia(f, ayer)) return `Ayer, ${hora}`
+  const base = `${f.getDate()} ${MESES_CORTOS[f.getMonth()]}`
+  return f.getFullYear() === ahora.getFullYear() ? base : `${base} ${f.getFullYear()}`
+}

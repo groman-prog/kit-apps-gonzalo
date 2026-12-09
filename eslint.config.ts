@@ -43,6 +43,8 @@ export default tseslint.config(
       "paquete/compilado/**",
       // Archivos que se copian a las apps (base/comunes.json): se comprueban allí, con sus rutas @/.
       "base/comunes/**",
+      // El molde de apps nuevas (GRL-931) es una app aparte: se comprueba con su propio lint al aplicarlo.
+      "plantillas/molde/**",
     ],
   },
   js.configs.recommended,

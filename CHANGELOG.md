@@ -21,6 +21,10 @@ Reglas:
 
 - GRL-945: el manual pasa a Control Center (botón «Manual»); `docs/manual.md` queda como aviso. Se ve: no. En las apps: nada.
 
+- GRL-931 (en curso): `kit-apps-gonzalo/reportes` (lógica y consultas de «Reportar un problema», desde la versión de
+  CSE), `formatoMomento` («Hoy, 09:40») y el molde de apps nuevas en `plantillas/molde/`. Se ve: no. En las apps: nada
+  (las de hoy lo adoptan cuando haya que tocarlas).
+
 ## 0.5.0 (9 dic 2026, commit a674429; última línea de lo común en 6827be2)
 
 - GRL-929: entrada `kit-apps-gonzalo/fallos` con la captura de fallos de pantalla y de servidor. Los tres
