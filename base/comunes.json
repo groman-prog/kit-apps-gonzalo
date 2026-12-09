@@ -6,9 +6,9 @@
     {"archivo": "src/lib/fallos.ts", "origen": "base/comunes/fallos/fallos.ts", "anteriores": ["cb081f99a541d9d4a62046ca1101a30f16bd75b7c818ec23bb4a3242aeb29d43"]},
     {"archivo": "src/lib/fallos-captura.ts", "origen": "base/comunes/fallos/fallos-captura.ts", "anteriores": ["a65eb3c9b4451664d58f853b8cc7f25e757afa66ff7d891e229551881b89f865"]},
     {"archivo": "src/lib/fallos.server.ts", "origen": "base/comunes/fallos/fallos.server.ts", "anteriores": ["3423e00681af9ccab2485378b62e4ba87529af174f9739d43712a83a713dba86", "2d17e844c8ca538c0094bec88822774bd524ac5e0f48d4563140b0863e8050b1"]},
-    {"archivo": ".claude/skills/publicar/SKILL.md", "origen": "base/comunes/skills/publicar/SKILL.md", "anteriores": [], "nuevo": true},
-    {"archivo": ".claude/skills/capturas-de-pantalla/SKILL.md", "origen": "base/comunes/skills/capturas-de-pantalla/SKILL.md", "anteriores": [], "nuevo": true},
-    {"archivo": ".claude/skills/base-de-datos/SKILL.md", "origen": "base/comunes/skills/base-de-datos/SKILL.md", "anteriores": [], "nuevo": true},
-    {"archivo": ".claude/skills/tanda/SKILL.md", "origen": "base/comunes/skills/tanda/SKILL.md", "anteriores": [], "nuevo": true}
+    {"archivo": ".claude/skills/publicar/SKILL.md", "origen": "base/comunes/skills/publicar/SKILL.md", "anteriores": []},
+    {"archivo": ".claude/skills/capturas-de-pantalla/SKILL.md", "origen": "base/comunes/skills/capturas-de-pantalla/SKILL.md", "anteriores": []},
+    {"archivo": ".claude/skills/base-de-datos/SKILL.md", "origen": "base/comunes/skills/base-de-datos/SKILL.md", "anteriores": []},
+    {"archivo": ".claude/skills/tanda/SKILL.md", "origen": "base/comunes/skills/tanda/SKILL.md", "anteriores": []}
   ]
 }
