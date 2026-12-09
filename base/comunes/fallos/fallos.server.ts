@@ -4,4 +4,6 @@ import { crearApuntadorServidor, type ClienteFallos } from "kit-apps-gonzalo/fal
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-export const apuntarFalloServidor = crearApuntadorServidor(supabaseAdmin as unknown as ClienteFallos);
+export const apuntarFalloServidor = crearApuntadorServidor(
+  supabaseAdmin as unknown as ClienteFallos,
+);
