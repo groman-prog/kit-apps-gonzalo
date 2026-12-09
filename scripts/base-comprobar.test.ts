@@ -13,6 +13,7 @@ import {
   esGenerado,
   hoyEnMadrid,
   leerExcepciones,
+  sesionDeMentiraEnTexto,
 } from "./base-comprobar"
 import { manifiestoDelKit } from "./base-comunes"
 
@@ -236,5 +237,25 @@ describe("base comprobar: una app entera (GRL-827)", () => {
       const r = spawnSync("bash", ["-n", guion], { encoding: "utf8" })
       expect(r.status, r.stderr).toBe(0)
     }
+  })
+})
+
+describe("base comprobar: la sesión de mentira no entra en la app (GRL-929)", () => {
+  it("importarla desde src da rojo; un texto que la nombra, no", () => {
+    expect(sesionDeMentiraEnTexto("src/a.ts", 'import { entrarConSesionDeMentira } from "kit-apps-gonzalo/e2e"')).toHaveLength(1)
+    expect(sesionDeMentiraEnTexto("src/a.ts", "const m = await import('kit-apps-gonzalo/e2e')")).toHaveLength(1)
+    expect(sesionDeMentiraEnTexto("src/a.ts", 'import { Tabla } from "kit-apps-gonzalo/tabla"')).toEqual([])
+    expect(sesionDeMentiraEnTexto("src/a.ts", '// la de kit-apps-gonzalo/e2e solo en pruebas')).toEqual([])
+  })
+
+  it("en una app entera: src cuenta, e2e no", () => {
+    const raiz = app({
+      ...COMUNES,
+      "AGENTS.md": agentes(),
+      "src/lib/x.ts": 'export { capturar } from "kit-apps-gonzalo/e2e"\n',
+      "e2e/comprobar.spec.ts": 'import { entrarConSesionDeMentira } from "kit-apps-gonzalo/e2e"\n',
+    })
+    const r = comprobarApp(raiz, VIGENTE, HOY)
+    expect(r.hallazgos.filter((h) => h.regla === "sin-sesion-de-mentira").map((h) => h.archivo)).toEqual(["src/lib/x.ts"])
   })
 })
