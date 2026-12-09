@@ -1,0 +1,292 @@
+import { describe, expect, it, vi } from "vitest"
+
+import {
+  CABECERA_INSTRUCCIONES,
+  componerSistema,
+  configEfectiva,
+  costeMicros,
+  crearAgentes,
+  definirAgente,
+  ErrorPasarela,
+  leerConfig,
+  llamarPasarela,
+  puedeEjecutar,
+  type ClienteAgentes,
+  type Herramienta,
+} from "./index"
+
+const herramienta: Herramienta = {
+  type: "function",
+  function: { name: "proponer", description: "Propone", parameters: { type: "object" } },
+}
+
+const porDefecto = { modelo: "modelo/barato", autonomia: "propone" as const, tiempoMs: 60_000 }
+
+function fila(cambios: Record<string, unknown> = {}) {
+  return {
+    clave: "prueba-clasificar",
+    activo: true,
+    modelo: "modelo/otro",
+    instrucciones: "",
+    version: 3,
+    autonomia: "propone",
+    tope_gasto_dia_micros: null,
+    tope_tiempo_ms: null,
+    precio_entrada_micros_millon: "1000000",
+    precio_salida_micros_millon: 4_000_000,
+    ...cambios,
+  }
+}
+
+describe("leerConfig y configEfectiva", () => {
+  it("lee la fila, con bigint como texto", () => {
+    const c = leerConfig(fila())
+    expect(c?.version).toBe(3)
+    expect(c?.precio).toEqual({ entradaMicrosMillon: 1_000_000, salidaMicrosMillon: 4_000_000 })
+  })
+  it("una fila sin clave o sin interruptor no vale", () => {
+    expect(leerConfig({ activo: true })).toBeNull()
+    expect(leerConfig({ clave: "x" })).toBeNull()
+    expect(leerConfig(null)).toBeNull()
+  })
+  it("sin fila, encendido y como hoy", () => {
+    expect(configEfectiva(null, porDefecto, ["propone"])).toMatchObject({
+      activo: true,
+      modelo: "modelo/barato",
+      instrucciones: "",
+      version: 0,
+      autonomia: "propone",
+      tiempoMs: 60_000,
+    })
+  })
+  it("una autonomía que el código no soporta no se usa", () => {
+    const c = configEfectiva(leerConfig(fila({ autonomia: "actua" })), porDefecto, ["propone"])
+    expect(c.autonomia).toBe("propone")
+  })
+  it("el tope de tiempo se queda entre 1 s y 5 min", () => {
+    expect(configEfectiva(leerConfig(fila({ tope_tiempo_ms: 900_000 })), porDefecto, ["propone"]).tiempoMs).toBe(
+      300_000,
+    )
+  })
+})
+
+describe("puedeEjecutar", () => {
+  it("apagado o en el tope: no", () => {
+    expect(puedeEjecutar({ activo: false, topeGastoDiaMicros: null }, 0)).toEqual({ ok: false, motivo: "apagado" })
+    expect(puedeEjecutar({ activo: true, topeGastoDiaMicros: 100 }, 100)).toEqual({ ok: false, motivo: "tope_gasto" })
+    expect(puedeEjecutar({ activo: true, topeGastoDiaMicros: 0 }, 0)).toEqual({ ok: false, motivo: "tope_gasto" })
+  })
+  it("sin tope o por debajo: sí", () => {
+    expect(puedeEjecutar({ activo: true, topeGastoDiaMicros: null }, 10 ** 9)).toEqual({ ok: true })
+    expect(puedeEjecutar({ activo: true, topeGastoDiaMicros: 100 }, 99)).toEqual({ ok: true })
+  })
+})
+
+describe("componerSistema y costeMicros", () => {
+  it("sin instrucciones, el texto es exactamente el del agente", () => {
+    expect(componerSistema({ base: "Base.", instrucciones: "  \n" })).toBe("Base.")
+  })
+  it("las instrucciones van debajo, con su cabecera", () => {
+    expect(componerSistema({ base: "Base.", instrucciones: " Ojo. " })).toBe(`Base.\n\n${CABECERA_INSTRUCCIONES}\nOjo.`)
+  })
+  it("coste en micros, redondeado hacia arriba; sin precio o sin uso, null", () => {
+    const precio = { entradaMicrosMillon: 1_000_000, salidaMicrosMillon: 4_000_000 }
+    expect(costeMicros({ entrada: 1000, salida: 500 }, precio)).toBe(3000)
+    expect(costeMicros({ entrada: 1, salida: 0 }, precio)).toBe(1)
+    expect(costeMicros({ entrada: 1000, salida: null }, precio)).toBeNull()
+    expect(costeMicros({ entrada: 1000, salida: 500 }, null)).toBeNull()
+  })
+})
+
+function respuestaIA(argumentos: unknown, estado = 200) {
+  return new Response(
+    JSON.stringify({
+      model: "modelo/devuelto",
+      choices: [{ message: { tool_calls: [{ function: { name: "proponer", arguments: JSON.stringify(argumentos) } }] } }],
+      usage: { prompt_tokens: 1000, completion_tokens: 500 },
+    }),
+    { status: estado },
+  )
+}
+
+describe("llamarPasarela", () => {
+  const base = { modelo: "m", sistema: "s", mensaje: "u", herramienta, tiempoMs: 1000 }
+  it("sin clave no llama", async () => {
+    const buscar = vi.fn()
+    await expect(llamarPasarela({ ...base, clave: undefined, buscar })).rejects.toMatchObject({ motivo: "sin_clave" })
+    expect(buscar).not.toHaveBeenCalled()
+  })
+  it("lee los argumentos de la herramienta y el uso", async () => {
+    const buscar = vi.fn(async () => respuestaIA({ a: 1 }))
+    const r = await llamarPasarela({ ...base, clave: "k", buscar })
+    expect(r).toEqual({ datos: { a: 1 }, modelo: "modelo/devuelto", uso: { entrada: 1000, salida: 500 } })
+    const cuerpo = JSON.parse(String((buscar.mock.calls[0] as unknown as [string, RequestInit])[1].body))
+    expect(cuerpo.tool_choice).toEqual({ type: "function", function: { name: "proponer" } })
+  })
+  it("429, 402 y formato con su mensaje", async () => {
+    await expect(
+      llamarPasarela({ ...base, clave: "k", buscar: async () => new Response("", { status: 429 }) }),
+    ).rejects.toMatchObject({ motivo: "saturada" })
+    await expect(
+      llamarPasarela({ ...base, clave: "k", buscar: async () => new Response("", { status: 402 }) }),
+    ).rejects.toMatchObject({ motivo: "sin_saldo" })
+    await expect(
+      llamarPasarela({ ...base, clave: "k", buscar: async () => new Response("no es json") }),
+    ).rejects.toBeInstanceOf(ErrorPasarela)
+  })
+})
+
+/** Cliente de mentira: guarda lo que se inserta y contesta lo que se le diga. */
+function cliente(p: { config?: unknown; gasto?: number; errorInsert?: string } = {}) {
+  const insertados: { tabla: string; fila: Record<string, unknown> }[] = []
+  const rpc = vi.fn(async () => ({ data: p.gasto ?? 0, error: null }))
+  const admin: ClienteAgentes = {
+    from: (tabla) => ({
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: p.config ?? null, error: null }) }) }),
+      insert: (f) => ({
+        select: () => ({
+          single: async () => {
+            if (p.errorInsert) return { data: null, error: { message: p.errorInsert } }
+            insertados.push({ tabla, fila: f })
+            return { data: { id: `id-${insertados.length}` }, error: null }
+          },
+        }),
+      }),
+    }),
+    rpc,
+  }
+  return { admin, insertados, rpc }
+}
+
+const agente = definirAgente<{ texto: string; secreto: string }, { eleccion: string }>({
+  clave: "prueba-clasificar",
+  tipo: "clasificar",
+  nombre: "Prueba",
+  queHace: "Clasifica",
+  base: "Eres un clasificador.",
+  herramienta,
+  mensaje: (e) => e.texto,
+  validar: (datos) => {
+    const d = datos as { eleccion?: unknown }
+    if (typeof d.eleccion !== "string") throw new Error("Falta la elección.")
+    return { eleccion: d.eleccion }
+  },
+  rastro: { entrada: (e) => ({ texto: e.texto }) },
+  autonomias: ["propone"],
+  porDefecto,
+})
+
+describe("crearAgentes", () => {
+  it("apagado: no llama al modelo y deja la ejecución parada", async () => {
+    const { admin, insertados } = cliente({ config: fila({ activo: false }) })
+    const buscar = vi.fn()
+    const r = await crearAgentes({ admin, clavePasarela: () => "k", buscar }).ejecutar(agente, {
+      texto: "t",
+      secreto: "x",
+    })
+    expect(r).toMatchObject({ estado: "parada", motivo: "apagado", ejecucionId: "id-1" })
+    expect(buscar).not.toHaveBeenCalled()
+    expect(insertados[0]?.fila).toMatchObject({ estado: "parada", agente: "prueba-clasificar", origen: "tarea" })
+  })
+  it("en el tope de gasto: no llama al modelo", async () => {
+    const { admin, rpc } = cliente({ config: fila({ tope_gasto_dia_micros: 5000 }), gasto: 5000 })
+    const buscar = vi.fn()
+    const r = await crearAgentes({ admin, clavePasarela: () => "k", buscar }).ejecutar(agente, {
+      texto: "t",
+      secreto: "x",
+    })
+    expect(r).toMatchObject({ estado: "parada", motivo: "tope_gasto" })
+    expect(rpc).toHaveBeenCalledWith("agente_gasto_hoy", { _clave: "prueba-clasificar" })
+    expect(buscar).not.toHaveBeenCalled()
+  })
+  it("bien: valida, apunta coste y versión, y quita del rastro lo que la app no quiere guardar", async () => {
+    const { admin, insertados, rpc } = cliente({ config: fila({ instrucciones: "Ojo." }) })
+    const buscar = vi.fn(async () => respuestaIA({ eleccion: "A" }))
+    let t = 0
+    const r = await crearAgentes({ admin, clavePasarela: () => "k", buscar, ahora: () => (t += 250) }).ejecutar(
+      agente,
+      { texto: "t", secreto: "x" },
+      { usuarioId: "u-1" },
+    )
+    expect(r).toEqual({ estado: "ok", salida: { eleccion: "A" }, autonomia: "propone", modelo: "modelo/devuelto", ejecucionId: "id-1" })
+    expect(rpc).not.toHaveBeenCalled()
+    const cuerpo = JSON.parse(String((buscar.mock.calls[0] as unknown as [string, RequestInit])[1].body))
+    expect(cuerpo.model).toBe("modelo/otro")
+    expect(cuerpo.messages[0].content).toBe(`Eres un clasificador.\n\n${CABECERA_INSTRUCCIONES}\nOjo.`)
+    expect(insertados[0]?.fila).toEqual({
+      agente: "prueba-clasificar",
+      tipo: "clasificar",
+      modelo: "modelo/devuelto",
+      version: 3,
+      origen: "persona",
+      entrada: { texto: "t" },
+      creado_por: "u-1",
+      tokens_entrada: 1000,
+      tokens_salida: 500,
+      coste_micros: 3000,
+      duracion_ms: 250,
+      estado: "ok",
+      salida: { eleccion: "A" },
+      error: null,
+    })
+  })
+  it("sin configuración: el texto de sistema es el de hoy y el modelo el de la app", async () => {
+    const { admin } = cliente()
+    const buscar = vi.fn(async () => respuestaIA({ eleccion: "A" }))
+    await crearAgentes({ admin, clavePasarela: () => "k", buscar }).ejecutar(agente, { texto: "t", secreto: "x" })
+    const cuerpo = JSON.parse(String((buscar.mock.calls[0] as unknown as [string, RequestInit])[1].body))
+    expect(cuerpo.model).toBe("modelo/barato")
+    expect(cuerpo.messages[0].content).toBe("Eres un clasificador.")
+  })
+  it("respuesta que no pasa la comprobación: no_valida con su mensaje", async () => {
+    const { admin, insertados } = cliente()
+    const buscar = vi.fn(async () => respuestaIA({ otra: 1 }))
+    const r = await crearAgentes({ admin, clavePasarela: () => "k", buscar }).ejecutar(agente, { texto: "t", secreto: "x" })
+    expect(r).toMatchObject({ estado: "no_valida", mensaje: "Falta la elección." })
+    expect(insertados[0]?.fila).toMatchObject({ estado: "no_valida", salida: null, coste_micros: null })
+  })
+  it("error de la pasarela: fallo con su mensaje", async () => {
+    const { admin, insertados } = cliente()
+    const r = await crearAgentes({
+      admin,
+      clavePasarela: () => "k",
+      buscar: async () => new Response("", { status: 402 }),
+    }).ejecutar(agente, { texto: "t", secreto: "x" })
+    expect(r).toMatchObject({ estado: "fallo", mensaje: "Se han acabado los créditos de IA del espacio de Lovable." })
+    expect(insertados[0]?.fila).toMatchObject({ estado: "fallo" })
+  })
+  it("si no queda rastro, el trabajo sigue sin id", async () => {
+    const { admin } = cliente({ errorInsert: "no existe la tabla" })
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const r = await crearAgentes({
+      admin,
+      clavePasarela: () => "k",
+      buscar: async () => respuestaIA({ eleccion: "B" }),
+    }).ejecutar(agente, { texto: "t", secreto: "x" })
+    expect(r).toMatchObject({ estado: "ok", ejecucionId: null })
+    aviso.mockRestore()
+  })
+  it("registrarDecision apunta quién y lanza si no queda", async () => {
+    const bien = cliente()
+    await crearAgentes({ admin: bien.admin, clavePasarela: () => "k" }).registrarDecision(
+      "e-1",
+      { aceptadas: 2 },
+      { tipo: "persona", usuarioId: "u-1" },
+    )
+    expect(bien.insertados[0]).toEqual({
+      tabla: "agente_decision",
+      fila: { ejecucion_id: "e-1", decision: { aceptadas: 2 }, quien: "persona", creado_por: "u-1" },
+    })
+    const mal = cliente({ errorInsert: "permiso" })
+    await expect(
+      crearAgentes({ admin: mal.admin, clavePasarela: () => "k" }).registrarDecision("e-1", {}, { tipo: "agente" }),
+    ).rejects.toThrow("No ha quedado el rastro")
+  })
+})
+
+describe("definirAgente", () => {
+  it("rechaza claves raras y autonomías por defecto que no soporta", () => {
+    expect(() => definirAgente({ ...agente, clave: "Con Espacios" })).toThrow()
+    expect(() => definirAgente({ ...agente, autonomias: ["actua"] })).toThrow()
+  })
+})

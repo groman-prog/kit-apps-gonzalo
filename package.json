@@ -1,7 +1,7 @@
 {
   "name": "kit-apps-gonzalo",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.7.0",
   "type": "module",
   "exports": {
     "./prueba": {
@@ -31,6 +31,10 @@
     "./formulario": {
       "types": "./paquete/compilado/formulario/index.d.ts",
       "import": "./paquete/compilado/formulario/index.js"
+    },
+    "./agentes": {
+      "types": "./paquete/compilado/agentes/index.d.ts",
+      "import": "./paquete/compilado/agentes/index.js"
     },
     "./public/*": "./public/*",
     "./package.json": "./package.json"

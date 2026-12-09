@@ -1,0 +1,110 @@
+// Llamada a la pasarela de IA de Lovable (GRL-950), desde la del agente de la gestoría de Terrats (GRL-613).
+// Solo en el servidor: la app pasa su LOVABLE_API_KEY y esta nunca llega al navegador. El modelo contesta llamando a
+// una herramienta (salida estructurada); aquí se leen sus argumentos como JSON. No se validan: eso lo hace el agente.
+
+/** Punto de conexión de la pasarela de IA de Lovable (compatible con la API de chat de OpenAI). */
+export const PASARELA = "https://ai.gateway.lovable.dev/v1/chat/completions"
+
+export type Herramienta = {
+  type: "function"
+  function: { name: string; description: string; parameters: unknown }
+}
+
+export type MotivoPasarela = "sin_clave" | "tiempo" | "saturada" | "sin_saldo" | "error" | "formato"
+
+/** Error de la pasarela con un mensaje en español que se puede enseñar tal cual. */
+export class ErrorPasarela extends Error {
+  readonly motivo: MotivoPasarela
+  readonly estado: number | null
+  constructor(motivo: MotivoPasarela, mensaje: string, estado: number | null = null) {
+    super(mensaje)
+    this.name = "ErrorPasarela"
+    this.motivo = motivo
+    this.estado = estado
+  }
+}
+
+export type RespuestaPasarela = {
+  datos: unknown
+  /** El modelo que ha contestado según la pasarela (o el pedido, si no lo dice). */
+  modelo: string
+  /** Tokens que informa la pasarela, para el coste estimado. */
+  uso: { entrada: number | null; salida: number | null }
+}
+
+type Cuerpo = {
+  model?: string
+  choices?: {
+    message?: {
+      content?: string | null
+      tool_calls?: { function?: { name?: string; arguments?: string } }[]
+    }
+  }[]
+  usage?: { prompt_tokens?: number; completion_tokens?: number }
+}
+
+export async function llamarPasarela(p: {
+  clave: string | undefined
+  modelo: string
+  sistema: string
+  mensaje: string
+  herramienta: Herramienta
+  tiempoMs: number
+  buscar?: typeof fetch
+}): Promise<RespuestaPasarela> {
+  if (!p.clave)
+    throw new ErrorPasarela(
+      "sin_clave",
+      "La IA no está configurada en este entorno (falta LOVABLE_API_KEY). Se puede seguir sin ella.",
+    )
+  const buscar = p.buscar ?? fetch
+  let r: Response
+  try {
+    r = await buscar(PASARELA, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${p.clave}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: p.modelo,
+        messages: [
+          { role: "system", content: p.sistema },
+          { role: "user", content: p.mensaje },
+        ],
+        tools: [p.herramienta],
+        tool_choice: { type: "function", function: { name: p.herramienta.function.name } },
+      }),
+      signal: AbortSignal.timeout(p.tiempoMs),
+    })
+  } catch {
+    throw new ErrorPasarela("tiempo", "La IA no ha contestado a tiempo. Inténtalo de nuevo o sigue sin ella.")
+  }
+  if (r.status === 429)
+    throw new ErrorPasarela(
+      "saturada",
+      "La IA está recibiendo demasiadas peticiones. Espera un momento y repite.",
+      429,
+    )
+  if (r.status === 402)
+    throw new ErrorPasarela("sin_saldo", "Se han acabado los créditos de IA del espacio de Lovable.", 402)
+  if (!r.ok)
+    throw new ErrorPasarela("error", `La IA ha devuelto un error (${r.status}). Se puede seguir sin ella.`, r.status)
+  let cuerpo: Cuerpo
+  try {
+    cuerpo = (await r.json()) as Cuerpo
+  } catch {
+    throw new ErrorPasarela("formato", "La IA ha contestado con un formato que no se esperaba.", r.status)
+  }
+  const mensaje = cuerpo.choices?.[0]?.message
+  const llamada = mensaje?.tool_calls?.find((t) => t.function?.name === p.herramienta.function.name)
+  const textoRespuesta = llamada?.function?.arguments ?? mensaje?.content ?? ""
+  let datos: unknown
+  try {
+    datos = JSON.parse(textoRespuesta.replace(/^```(?:json)?\s*|\s*```$/g, ""))
+  } catch {
+    throw new ErrorPasarela("formato", "La IA ha contestado con un formato que no se esperaba.", r.status)
+  }
+  return {
+    datos,
+    modelo: cuerpo.model ?? p.modelo,
+    uso: { entrada: cuerpo.usage?.prompt_tokens ?? null, salida: cuerpo.usage?.completion_tokens ?? null },
+  }
+}

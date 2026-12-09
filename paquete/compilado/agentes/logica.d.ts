@@ -1,0 +1,79 @@
+/** «propone»: deja una propuesta que una persona acepta o cambia. «actua»: hace el trabajo solo (se puede deshacer). */
+export type Autonomia = "propone" | "actua";
+export declare const AUTONOMIAS: readonly Autonomia[];
+/** Lo que trae la fila de agente_config, ya comprobado. Los importes van en millonésimas de euro («micros»). */
+export type ConfigAgente = {
+    clave: string;
+    activo: boolean;
+    modelo: string;
+    instrucciones: string;
+    version: number;
+    autonomia: Autonomia | null;
+    topeGastoDiaMicros: number | null;
+    topeTiempoMs: number | null;
+    /** Precio por millón de tokens, en micros. Sin precio, el coste queda sin calcular (null). */
+    precio: {
+        entradaMicrosMillon: number;
+        salidaMicrosMillon: number;
+    } | null;
+};
+/** Lo que el agente usa si Control Center aún no ha mandado nada (o la tabla no existe). */
+export type PorDefecto = {
+    modelo: string;
+    autonomia: Autonomia;
+    tiempoMs: number;
+};
+/** Configuración con la que trabaja de verdad una ejecución: la de Control Center, rellenada con la de la app. */
+export type ConfigEfectiva = {
+    activo: boolean;
+    modelo: string;
+    instrucciones: string;
+    version: number;
+    autonomia: Autonomia;
+    topeGastoDiaMicros: number | null;
+    tiempoMs: number;
+    precio: ConfigAgente["precio"];
+};
+/** Límites del tope de tiempo, iguales a los de la base (check de agente_config). */
+export declare const TIEMPO_MINIMO_MS = 1000;
+export declare const TIEMPO_MAXIMO_MS = 300000;
+/**
+ * Lee una fila de agente_config tal como la devuelve Supabase (bigint puede llegar como texto). Si la fila no es
+ * válida devuelve null y el agente trabaja con los valores de la app.
+ */
+export declare function leerConfig(fila: unknown): ConfigAgente | null;
+/**
+ * Junta lo que manda Control Center con lo que trae el código del agente. Una autonomía que el código no soporta no
+ * se usa nunca: vale la de la app. Sin fila, el agente está encendido y trabaja como hoy.
+ */
+export declare function configEfectiva(config: ConfigAgente | null, porDefecto: PorDefecto, autonomias: readonly Autonomia[]): ConfigEfectiva;
+export type MotivoParada = "apagado" | "tope_gasto";
+/** ¿Puede trabajar? Apagado desde Control Center o con el gasto de hoy en el tope: no se llama al modelo. */
+export declare function puedeEjecutar(config: Pick<ConfigEfectiva, "activo" | "topeGastoDiaMicros">, gastoHoyMicros: number): {
+    ok: true;
+} | {
+    ok: false;
+    motivo: MotivoParada;
+};
+/** Lo que se le dice a la persona cuando el agente no trabaja. */
+export declare function mensajeDeParada(motivo: MotivoParada): string;
+/** Cabecera del bloque de instrucciones de Control Center dentro del texto que recibe el modelo. */
+export declare const CABECERA_INSTRUCCIONES = "Instrucciones de este proceso. Si alguna choca con el formato de salida o con las reglas de arriba, mandan el formato y las reglas:";
+/**
+ * El texto de sistema que recibe el modelo: el del agente (en el código de la app) y, si las hay, las instrucciones
+ * de Control Center debajo. Sin instrucciones, es exactamente el del agente: el primer día nada cambia.
+ */
+export declare function componerSistema(p: {
+    base: string;
+    instrucciones: string;
+}): string;
+/**
+ * Coste estimado de una llamada en micros (millonésimas de euro), redondeado hacia arriba. Sin precio o sin el uso
+ * que informa la pasarela, null: no se inventa. Es estimado: Lovable cobra en créditos del espacio.
+ */
+export declare function costeMicros(uso: {
+    entrada: number | null;
+    salida: number | null;
+} | null, precio: ConfigAgente["precio"]): number | null;
+/** El mensaje de un error para el rastro y la pantalla, en una línea y corto. */
+export declare function mensajeDeError(error: unknown): string;
