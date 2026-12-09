@@ -10,6 +10,8 @@
 //   BASE_ANTERIOR_HASTA, con un aviso: así una app que aún no se puede tocar no se pone en rojo.
 // - sin-dialogos-del-navegador: nada de alert, confirm ni prompt en src (la Base pide AlertDialog o Dialog).
 // - excepciones: base.excepciones.json bien escrito y sin excepciones caducadas.
+// - sin-sesion-de-mentira (GRL-929): nada de src importa las ayudas de pruebas del kit (kit-apps-gonzalo/e2e),
+//   para que la sesión de mentira nunca llegue a la app publicada.
 // - comunes-al-dia (GRL-929): los archivos comunes (base/comunes.json) son los del kit. Atrasados: aviso.
 //   Cambiados a mano en la app o que faltan: rojo. Ver scripts/base-comunes.ts.
 // Las reglas de la tabla, el formulario, el formato y la IA llegarán con esas piezas del kit.
@@ -32,6 +34,7 @@ export const REGLAS = {
   "bloque-base": "El bloque BASE de AGENTS.md es el vigente, igual en las cuatro apps.",
   "sin-dialogos-del-navegador": "Sin alert, confirm ni prompt: AlertDialog o Dialog.",
   excepciones: "base.excepciones.json bien escrito y sin excepciones caducadas.",
+  "sin-sesion-de-mentira": "La sesión de mentira del kit (kit-apps-gonzalo/e2e) solo se usa en e2e/, nunca en src/.",
   [REGLA_COMUNES]: "Los archivos comunes (guía, claves olvidadas, Dependabot…) son iguales a los del kit.",
 } as const
 
@@ -124,6 +127,24 @@ function sinTextos(linea: string): string {
     .replace(/'(?:[^'\\]|\\.)*'/g, "''")
     .replace(/`(?:[^`\\]|\\.)*`/g, "``")
     .replace(/\/\/.*$/, "")
+}
+
+const RE_SESION_DE_MENTIRA = /(?:from\s+|import\s*\(\s*|require\s*\(\s*)["']kit-apps-gonzalo\/e2e["']/
+
+/** Importaciones de las ayudas de pruebas del kit en un archivo de src (GRL-929). */
+export function sesionDeMentiraEnTexto(archivo: string, texto: string): Hallazgo[] {
+  const hallazgos: Hallazgo[] = []
+  texto.split(/\r?\n/).forEach((linea, i) => {
+    if (RE_SESION_DE_MENTIRA.test(linea)) {
+      hallazgos.push({
+        regla: "sin-sesion-de-mentira",
+        archivo,
+        linea: i + 1,
+        motivo: "Importa la sesión de mentira del kit. Solo vale en las pruebas (e2e/), nunca en la app.",
+      })
+    }
+  })
+  return hallazgos
 }
 
 /** alert, confirm y prompt del navegador en un archivo de código. */
@@ -271,6 +292,7 @@ export function comprobarApp(
   encontrados.push(...deComunes.hallazgos)
   for (const archivo of archivosDeCodigo(raiz)) {
     const texto = readFileSync(join(raiz, archivo), "utf8")
+    encontrados.push(...sesionDeMentiraEnTexto(archivo, texto))
     if (!esGenerado(texto)) encontrados.push(...dialogosEnTexto(archivo, texto))
   }
   const leidas = leerExcepciones(leer(join(raiz, ARCHIVO_EXCEPCIONES)), hoy)

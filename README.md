@@ -44,6 +44,37 @@ npx shadcn@latest add groman-prog/kit-apps-gonzalo/kit-completo#v0.1.1
 
 Después importa `src/styles/tokens.css` y `src/styles/fuentes.css` en tu CSS principal.
 
+## Pruebas con sesión de mentira (GRL-929)
+
+`kit-apps-gonzalo/e2e` deja recorrer y fotografiar las pantallas de dentro de una app en Playwright, sin cuenta de
+prueba y sin tocar la base de verdad. Solo se usa en `e2e/`: «Sigue la Base» pone en rojo cualquier importación desde
+`src/`, así que nunca llega a la app publicada.
+
+```ts
+import { capturar, entrarConSesionDeMentira, USUARIO_DE_MENTIRA } from "kit-apps-gonzalo/e2e"
+
+test("Maestros, como administración", async ({ page }) => {
+  const { registro } = await entrarConSesionDeMentira(page, {
+    tablas: {
+      user_roles: [{ id: "r1", user_id: USUARIO_DE_MENTIRA.id, role: "administracion" }],
+      obra: [{ id: "o1", codigo: "OB-001", nombre: "Obra inventada" }],
+    },
+    rpc: { has_role: true },
+  })
+  await page.goto("/maestros")
+  await capturar(page, "maestros") // capturas/maestros-390.png y capturas/maestros-1440.png
+  expect(registro).toEqual([]) // lo que la app ha intentado escribir
+})
+```
+
+- Pone una sesión inventada en el navegador y contesta a `/auth/v1`, `/rest/v1` (con filtros, orden y límite sobre
+  las filas inventadas), `/rest/v1/rpc` y `/functions/v1`. Corta lo demás de Supabase, también el tiempo real.
+- Reconoce Supabase por la ruta, en cualquier dominio de fuera de la app: no hace falta leer `.env`.
+- No cubre lo que la app lee desde el servidor (funciones de servidor de TanStack): esas pantallas salen vacías o con
+  error y necesitan su propia simulación.
+- Para arrancar el servidor de desarrollo en el entorno de Claude: `--host 127.0.0.1` (no hay IPv6) y hasta 4 minutos
+  la primera vez.
+
 ## Fuentes
 
 `shadcn build` lee los archivos como texto. Un `.woff2` se corrompe, así que el registry no los incluye. El item `fuentes` trae `scripts/generar-fuentes.py`. Ejecútalo en la raíz del proyecto para generar Lexend y Cifras GR en `public/fonts`.
