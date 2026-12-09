@@ -19,6 +19,8 @@ Reglas:
 - GRL-930: `scripts/probar-en-apps.sh` (prueba un cambio del kit en las cuatro apps antes de fusionarlo), este
   historial y `docs/manual.md` (el manual de Gonzalo). Se ve: no. En las apps: nada.
 
+- GRL-945: el manual pasa a Control Center (botón «Manual»); `docs/manual.md` queda como aviso. Se ve: no. En las apps: nada.
+
 ## 0.5.0 (9 dic 2026, commit a674429; última línea de lo común en 6827be2)
 
 - GRL-929: entrada `kit-apps-gonzalo/fallos` con la captura de fallos de pantalla y de servidor. Los tres

@@ -99,7 +99,7 @@ bash scripts/probar-en-apps.sh --repos "terrats" --mantener
 
 Saca una copia aparte de `main` de cada app (la app no se toca), le pone el kit de esta carpeta y lo común al día, y
 pasa tipos, tests y build. Su resumen va en «## Prueba» de la PR. Lo que cambia en cada versión está en
-[`CHANGELOG.md`](CHANGELOG.md). El manual de Gonzalo, en lenguaje llano, está en [`docs/manual.md`](docs/manual.md).
+[`CHANGELOG.md`](CHANGELOG.md). El manual de Gonzalo vive en Control Center (botón «Manual»; texto en `customer-hub/src/contenido/manual.md`).
 
 ## Fuentes
 
