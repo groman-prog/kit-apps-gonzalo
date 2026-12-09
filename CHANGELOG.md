@@ -16,12 +16,14 @@ Reglas:
 
 ## Sin versión todavía
 
+## 0.6.0 (9 dic 2026, commit 77da593)
+
 - GRL-930: `scripts/probar-en-apps.sh` (prueba un cambio del kit en las cuatro apps antes de fusionarlo), este
   historial y `docs/manual.md` (el manual de Gonzalo). Se ve: no. En las apps: nada.
 
 - GRL-945: el manual pasa a Control Center (botón «Manual»); `docs/manual.md` queda como aviso. Se ve: no. En las apps: nada.
 
-- GRL-931 (en curso): `kit-apps-gonzalo/reportes` (lógica y consultas de «Reportar un problema», desde la versión de
+- GRL-931: `kit-apps-gonzalo/reportes` (lógica y consultas de «Reportar un problema», desde la versión de
   CSE), `kit-apps-gonzalo/acceso` (lógica de entrar y usuarios, desde la de CSE; sí de Gonzalo del 9 dic 2026),
   `formatoMomento` («Hoy, 09:40») y el molde de apps nuevas en `plantillas/molde/`, que se prueba entero con
   `bash scripts/probar-molde.sh`. Se ve: no. En las apps: nada

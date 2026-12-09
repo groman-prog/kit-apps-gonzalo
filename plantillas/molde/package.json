@@ -59,7 +59,7 @@
     "date-fns": "^4.1.0",
     "embla-carousel-react": "^8.6.0",
     "input-otp": "^1.4.2",
-    "kit-apps-gonzalo": "github:groman-prog/kit-apps-gonzalo#54ce6349d002f50467da416f9aa2b4fcd435d5ac",
+    "kit-apps-gonzalo": "github:groman-prog/kit-apps-gonzalo#77da593e48b0cf641c89f7cfe37ed6bc32a3d360",
     "lucide-react": "^0.575.0",
     "react": "^19.2.0",
     "react-day-picker": "^9.14.0",
