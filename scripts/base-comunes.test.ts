@@ -47,6 +47,15 @@ describe("lo común de las apps (GRL-929)", () => {
     expect(t.hallazgos).toEqual([expect.objectContaining({ regla: "comunes-al-dia", archivo: "docs/guia.md" })])
   })
 
+  it("un común nuevo que falta da aviso, no rojo", () => {
+    const app = carpeta({ "docs/guia.md": "# Guía\nversión nueva\n" })
+    const r = comprobarComunes(app, kit, [LISTA[0], { ...LISTA[1], nuevo: true }])
+    expect(r.hallazgos).toEqual([])
+    expect(r.avisos).toEqual([expect.stringContaining(".github/dependabot.yml  [comunes-al-dia] Es nuevo en el kit")])
+    expect(leerManifiesto('{"comunes":[{"archivo":"a","origen":"b","nuevo":true}]}')[0].nuevo).toBe(true)
+    expect(() => leerManifiesto('{"comunes":[{"archivo":"a","origen":"b","nuevo":"sí"}]}')).toThrow(/nuevo/)
+  })
+
   it("sincronizar copia solo lo que no está igual y después todo está en orden", () => {
     const app = carpeta({ "docs/guia.md": VIEJA })
     expect(sincronizar(app, kit, LISTA)).toEqual(["docs/guia.md", ".github/dependabot.yml"])

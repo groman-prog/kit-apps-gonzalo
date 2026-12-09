@@ -75,6 +75,19 @@ test("Maestros, como administración", async ({ page }) => {
 - Para arrancar el servidor de desarrollo en el entorno de Claude: `--host 127.0.0.1` (no hay IPv6) y hasta 4 minutos
   la primera vez.
 
+## Fallos de la app (GRL-929)
+
+`kit-apps-gonzalo/fallos` apunta los fallos de la pantalla y del servidor con la función `apuntar_fallo` de la base
+(GRL-828). Cada app tiene tres archivos de una línea que le pasan su cliente de Supabase; son comunes y los copia el
+sincronizador (`src/lib/fallos.ts`, `fallos-captura.ts` y `fallos.server.ts`, en `base/comunes/fallos/`).
+
+## Lo común de las apps y las recetas de Claude
+
+`base/comunes.json` dice qué archivos tienen que ser iguales en las cuatro apps: la guía, `.gitleaks.toml`, Dependabot,
+los de fallos y las recetas de Claude (`.claude/skills/`: publicar, capturas de pantalla, base de datos y tanda). Se copian con
+`bun .kit-base/scripts/base-sincronizar.ts .` y «Sigue la Base» avisa si una app se queda atrás. Un común recién
+añadido lleva `"nuevo": true`: mientras falte en una app da aviso, no rojo.
+
 ## Fuentes
 
 `shadcn build` lee los archivos como texto. Un `.woff2` se corrompe, así que el registry no los incluye. El item `fuentes` trae `scripts/generar-fuentes.py`. Ejecútalo en la raíz del proyecto para generar Lexend y Cifras GR en `public/fonts`.

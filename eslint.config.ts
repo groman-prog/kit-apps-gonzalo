@@ -41,6 +41,8 @@ export default tseslint.config(
       "test-results/**",
       "scripts/__fixtures__/**",
       "paquete/compilado/**",
+      // Archivos que se copian a las apps (base/comunes.json): se comprueban allí, con sus rutas @/.
+      "base/comunes/**",
     ],
   },
   js.configs.recommended,
