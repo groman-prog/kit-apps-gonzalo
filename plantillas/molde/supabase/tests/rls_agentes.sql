@@ -5,6 +5,16 @@
 --   psql -v ON_ERROR_STOP=1 -f supabase/tests/rls_agentes.sql <base_de_pruebas>
 begin;
 
+-- ---------- Una ejecución de hace dos días (como dueño: hay apps cuyo disparador fija la fecha al insertar) ----------
+do $$
+declare
+  v_id uuid;
+begin
+  insert into public.agente_ejecucion (agente, modelo, estado, entrada, coste_micros)
+  values ('prueba-clasificar', 'modelo/barato', 'ok', '{}', 99999) returning id into v_id;
+  update public.agente_ejecucion set creado_en = now() - interval '2 days' where id = v_id;
+end $$;
+
 -- ---------- El servidor (service_role) siembra, apunta y decide ----------
 set local role service_role;
 do $$
@@ -34,9 +44,6 @@ begin
   values ('prueba-clasificar', 'clasificar', 'modelo/barato', 1, 'tarea', 'no_valida', '{}', 'Falta la elección.', 1000);
   insert into public.agente_ejecucion (agente, tipo, modelo, version, origen, estado, entrada, error)
   values ('prueba-clasificar', 'clasificar', 'modelo/barato', 1, 'tarea', 'parada', '{}', 'Tope.');
-  -- De ayer (hora de Madrid): no cuenta para el gasto de hoy.
-  insert into public.agente_ejecucion (agente, modelo, estado, entrada, coste_micros, creado_en)
-  values ('prueba-clasificar', 'modelo/barato', 'ok', '{}', 99999, now() - interval '2 days');
   insert into public.agente_decision (ejecucion_id, decision, quien) values (v_id, '{"aceptadas":1}', 'agente');
 
   if public.agente_gasto_hoy('prueba-clasificar') <> 4000 then
@@ -133,11 +140,12 @@ reset role;
 do $$
 declare
   j jsonb := public.agentes_para_control_center();
-  a jsonb := j->0;
+  a jsonb := (select e from jsonb_array_elements(j) e where e->>'clave' = 'prueba-clasificar');
   hoy jsonb;
 begin
-  if jsonb_array_length(j) <> 1 or a->>'clave' <> 'prueba-clasificar' then
-    raise exception 'FALLO: debía haber un agente: %', j;
+  -- La app puede tener ya sus agentes sembrados: se mira el de la prueba.
+  if a is null then
+    raise exception 'FALLO: falta el agente de la prueba: %', j;
   end if;
   if (select array_agg(k order by k) from jsonb_object_keys(a) k)
      <> array['activo', 'actualizado_en', 'autonomia', 'autonomias', 'clave', 'dias', 'modelo', 'nombre', 'que_hace',
