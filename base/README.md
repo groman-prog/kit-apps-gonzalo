@@ -5,13 +5,16 @@ descarga de la rama `main` desde su archivo `.github/workflows/base-comun.yml`
 (plantilla: `plantillas/base/base-comun.yml`). Corren en cada PR, en cada cambio que llega a `main`,
 también los de Lovable, y cada día.
 
+Desde GRL-927, el archivo de cada app no decide nada: solo llama a `base/ci.sh base` y a `base/ci.sh seguridad`.
+Qué pasos corre cada control se decide en `base/ci.sh`. Así, el archivo se pega una sola vez.
+
 Son dos controles con nombre fijo, «Sigue la Base» y «Seguridad». El panel «Estado de las apps» de Control Center los lee por su nombre: no se cambian sin cambiar también el panel.
 
-| Paso | Qué comprueba |
+| Paso (control) | Qué comprueba |
 | --- | --- |
-| Sigue la Base | `scripts/base-comprobar.ts`: el bloque BASE de `AGENTS.md` es el vigente (`base/bloque-base.md`) y no hay `alert`, `confirm` ni `prompt` en `src`. |
-| Claves olvidadas | `base/claves.sh`: gitleaks en todo el historial, con el `.gitleaks.toml` de la app. |
-| Piezas de terceros con fallos conocidos | `base/piezas.sh`: `bun audit`; rojo solo si hay un fallo crítico en lo que va a la app publicada. |
+| Sigue la Base (base) | `scripts/base-comprobar.ts`: el bloque BASE de `AGENTS.md` es el vigente (`base/bloque-base.md`) y no hay `alert`, `confirm` ni `prompt` en `src`. |
+| Claves olvidadas (seguridad) | `base/claves.sh`: gitleaks en todo el historial, con el `.gitleaks.toml` de la app. |
+| Piezas de terceros con fallos conocidos (seguridad) | `base/piezas.sh`: `bun audit`; rojo solo si hay un fallo crítico en lo que va a la app publicada. |
 
 ## Excepciones que caducan
 
@@ -40,5 +43,6 @@ Si una app necesita algo distinto, Gonzalo lo aprueba y se apunta en `base.excep
 - Se cambia aquí, con PR y CI en verde: en cuanto llega a `main`, llega solo a las cuatro apps.
 - Por qué `main` y no una etiqueta: desde el entorno de Claude no se pueden subir etiquetas, y una etiqueta que se mueve obligaría a Gonzalo a moverla en cada cambio.
 - El bloque BASE se cambia en `base/bloque-base.md` y en las cuatro apps a la vez; si sube de versión (`v2`), también en el conocimiento del workspace de Lovable.
-- Un cambio que obliga a cambiar el archivo de cada app (otro paso, otro permiso) necesita que Gonzalo lo pegue de nuevo en las cuatro.
+- Añadir, quitar o cambiar un paso de un control se hace en `base/ci.sh` y no obliga a pegar nada en las apps.
+- Solo un control con nombre nuevo (además de «Sigue la Base» y «Seguridad») o un permiso nuevo obligaría a pegar otra vez el archivo en las cuatro. Antes de proponerlo, mira si cabe como paso de uno de los dos.
 - Las reglas de la tabla, el formulario, el formato y la IA se añadirán cuando existan esas piezas del kit.
