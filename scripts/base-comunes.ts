@@ -4,7 +4,8 @@
 // «Sigue la Base» (scripts/base-comprobar.ts) mira cada uno:
 // - igual que el del kit: en orden;
 // - igual que una versión anterior del kit (su huella está en «anteriores»): aviso, la app se ha quedado atrás;
-// - distinto de todas: rojo, alguien lo ha cambiado a mano en la app (los cambios se hacen en el kit).
+// - distinto de todas: rojo, alguien lo ha cambiado a mano en la app (los cambios se hacen en el kit);
+// - que falta: rojo, salvo si el común es nuevo («nuevo»: true), que da aviso hasta que las cuatro apps lo tengan.
 import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -17,6 +18,8 @@ export type Comun = {
   origen: string
   /** Huellas (sha256) de las versiones anteriores del kit: con ellas la app sale con aviso, no en rojo. */
   anteriores: string[]
+  /** Común recién añadido: mientras una app no lo tenga, aviso en vez de rojo. Se quita cuando las cuatro lo tienen. */
+  nuevo?: boolean
 }
 
 export const REGLA_COMUNES = "comunes-al-dia"
@@ -42,7 +45,8 @@ export function leerManifiesto(texto: string): Comun[] {
     if (!Array.isArray(anteriores) || anteriores.some((h) => typeof h !== "string" || !/^[0-9a-f]{64}$/.test(h))) {
       throw new Error(`${n} tiene huellas anteriores que no son sha256.`)
     }
-    return { archivo: c.archivo, origen: c.origen, anteriores }
+    if (c.nuevo !== undefined && typeof c.nuevo !== "boolean") throw new Error(`${n} tiene «nuevo» y no es true ni false.`)
+    return { archivo: c.archivo, origen: c.origen, anteriores, ...(c.nuevo ? { nuevo: true } : {}) }
   })
 }
 
@@ -64,7 +68,7 @@ function leer(ruta: string): string | null {
   return existsSync(ruta) ? readFileSync(ruta, "utf8") : null
 }
 
-/** Mira los archivos comunes de una app. Los atrasados dan aviso; los cambiados a mano o que faltan, hallazgo. */
+/** Mira los archivos comunes de una app. Los atrasados (y los nuevos que faltan) dan aviso; los cambiados a mano o que faltan, hallazgo. */
 export function comprobarComunes(app: string, kit: string, comunes: Comun[]): { hallazgos: Hallazgo[]; avisos: string[] } {
   const hallazgos: Hallazgo[] = []
   const avisos: string[] = []
@@ -79,6 +83,8 @@ export function comprobarComunes(app: string, kit: string, comunes: Comun[]): { 
         linea: 0,
         motivo: `Es distinto del kit y de sus versiones anteriores: lo han cambiado a mano en la app. Los cambios se hacen en el kit (${c.origen}) y llegan a las cuatro con: ${ORDEN_SINCRONIZAR}`,
       })
+    } else if (estado === "falta" && c.nuevo) {
+      avisos.push(`Aviso  ${c.archivo}  [${REGLA_COMUNES}] Es nuevo en el kit y aún no está. Cópialo con: ${ORDEN_SINCRONIZAR}`)
     } else if (estado === "falta") {
       hallazgos.push({ regla: REGLA_COMUNES, archivo: c.archivo, linea: 0, motivo: `Falta. Cópialo con: ${ORDEN_SINCRONIZAR}` })
     }

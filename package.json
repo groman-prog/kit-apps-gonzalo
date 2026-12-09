@@ -1,7 +1,7 @@
 {
   "name": "kit-apps-gonzalo",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
   "exports": {
     "./prueba": {
@@ -11,6 +11,10 @@
     "./e2e": {
       "types": "./paquete/compilado/e2e/index.d.ts",
       "import": "./paquete/compilado/e2e/index.js"
+    },
+    "./fallos": {
+      "types": "./paquete/compilado/fallos/index.d.ts",
+      "import": "./paquete/compilado/fallos/index.js"
     },
     "./tabla": {
       "types": "./paquete/compilado/tabla/index.d.ts",
