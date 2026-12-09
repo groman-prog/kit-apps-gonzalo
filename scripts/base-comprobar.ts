@@ -6,6 +6,8 @@
 //
 // Reglas de esta primera pasada:
 // - bloque-base: el bloque BASE de AGENTS.md es el vigente del kit (base/bloque-base.md), letra a letra.
+//   Al cambiar de versión, la anterior (base/bloque-base-anterior.md) se admite, letra a letra, hasta
+//   BASE_ANTERIOR_HASTA, con un aviso: así una app que aún no se puede tocar no se pone en rojo.
 // - sin-dialogos-del-navegador: nada de alert, confirm ni prompt en src (la Base pide AlertDialog o Dialog).
 // - excepciones: base.excepciones.json bien escrito y sin excepciones caducadas.
 // Las reglas de la tabla, el formulario, el formato y la IA llegarán con esas piezas del kit.
@@ -33,6 +35,12 @@ const REGLAS_CON_EXCEPCION = new Set(["bloque-base", "sin-dialogos-del-navegador
 
 export const ARCHIVO_EXCEPCIONES = "base.excepciones.json"
 
+/** Último día (en Madrid) en que se admite la versión anterior del bloque BASE. */
+export const BASE_ANTERIOR_HASTA = "2026-12-31"
+
+/** La versión anterior del bloque, admitida hasta una fecha mientras las apps se ponen al día. */
+export type BloqueAnterior = { texto: string; hasta: string; hoy: string }
+
 const INICIO = /^<!-- BASE:BEGIN (v\d+)\b/
 const FIN = /^<!-- BASE:END -->/
 
@@ -52,8 +60,32 @@ function bloque(texto: string): { lineas: string[]; desde: number; version: stri
   return bloques
 }
 
-/** Compara el bloque BASE de AGENTS.md con el vigente del kit. */
-export function comprobarBloque(agentes: string | null, vigente: string): Hallazgo[] {
+function mismasLineas(a: string[], b: string[]): number {
+  const largo = Math.max(a.length, b.length)
+  for (let i = 0; i < largo; i++) if (a[i] !== b[i]) return i
+  return -1
+}
+
+/**
+ * Si la app sigue en la versión anterior del bloque, igual letra a letra y aún dentro de plazo, el
+ * aviso que hay que dar; si no, null.
+ */
+export function avisoDeBloqueAnterior(agentes: string | null, anterior?: BloqueAnterior): string | null {
+  if (agentes === null || !anterior || anterior.hoy > anterior.hasta) return null
+  const [previo] = bloque(anterior.texto)
+  const bloques = bloque(agentes)
+  if (!previo?.version || bloques.length !== 1 || bloques[0].version !== previo.version) return null
+  if (mismasLineas(bloques[0].lineas, previo.lineas) !== -1) return null
+  return `La Base de esta app es la ${previo.version}, la anterior. Se admite hasta el ${anterior.hasta}: ponla al día antes.`
+}
+
+/** Compara el bloque BASE de AGENTS.md con el vigente del kit (o con el anterior, mientras se admita). */
+export function comprobarBloque(
+  agentes: string | null,
+  vigente: string,
+  anterior?: BloqueAnterior,
+): Hallazgo[] {
+  if (avisoDeBloqueAnterior(agentes, anterior)) return []
   const fallo = (linea: number, motivo: string): Hallazgo[] => [
     { regla: "bloque-base", archivo: "AGENTS.md", linea, motivo },
   ]
@@ -68,14 +100,12 @@ export function comprobarBloque(agentes: string | null, vigente: string): Hallaz
   if (app.version !== canon.version) {
     return fallo(app.desde, `La Base de esta app es la ${app.version} y la vigente es la ${canon.version}.`)
   }
-  const largo = Math.max(app.lineas.length, canon.lineas.length)
-  for (let i = 0; i < largo; i++) {
-    if (app.lineas[i] !== canon.lineas[i]) {
-      return fallo(
-        app.desde + i,
-        "El bloque BASE no es igual al vigente. Se cambia en el kit y en las cuatro apps a la vez, nunca en una sola.",
-      )
-    }
+  const distinta = mismasLineas(app.lineas, canon.lineas)
+  if (distinta !== -1) {
+    return fallo(
+      app.desde + distinta,
+      "El bloque BASE no es igual al vigente. Se cambia en el kit y en las cuatro apps a la vez, nunca en una sola.",
+    )
   }
   return []
 }
@@ -225,15 +255,24 @@ export function comprobarApp(
   raiz: string,
   vigente: string,
   hoy: string,
-): { hallazgos: Hallazgo[]; apartados: Hallazgo[]; sinUso: Excepcion[] } {
-  const encontrados = [...comprobarBloque(leer(join(raiz, "AGENTS.md")), vigente)]
+  anterior?: { texto: string; hasta: string },
+): { hallazgos: Hallazgo[]; apartados: Hallazgo[]; sinUso: Excepcion[]; avisos: string[] } {
+  const agentes = leer(join(raiz, "AGENTS.md"))
+  const previo = anterior ? { ...anterior, hoy } : undefined
+  const aviso = avisoDeBloqueAnterior(agentes, previo)
+  const encontrados = [...comprobarBloque(agentes, vigente, previo)]
   for (const archivo of archivosDeCodigo(raiz)) {
     const texto = readFileSync(join(raiz, archivo), "utf8")
     if (!esGenerado(texto)) encontrados.push(...dialogosEnTexto(archivo, texto))
   }
   const leidas = leerExcepciones(leer(join(raiz, ARCHIVO_EXCEPCIONES)), hoy)
   const { quedan, apartados, sinUso } = aplicarExcepciones(encontrados, leidas.excepciones)
-  return { hallazgos: [...leidas.hallazgos, ...quedan], apartados, sinUso }
+  return {
+    hallazgos: [...leidas.hallazgos, ...quedan],
+    apartados,
+    sinUso,
+    avisos: aviso ? [`Aviso  AGENTS.md  [bloque-base] ${aviso}`] : [],
+  }
 }
 
 /** La fecha de hoy en Madrid, AAAA-MM-DD. */
@@ -249,7 +288,12 @@ const esCli = Boolean((import.meta as ImportMeta & { main?: boolean }).main)
 if (esCli) {
   const raiz = process.argv[2] ?? "."
   const vigente = readFileSync(new URL("../base/bloque-base.md", import.meta.url), "utf8")
-  const { hallazgos, apartados, sinUso } = comprobarApp(raiz, vigente, hoyEnMadrid())
+  const rutaAnterior = new URL("../base/bloque-base-anterior.md", import.meta.url)
+  const anterior = existsSync(rutaAnterior)
+    ? { texto: readFileSync(rutaAnterior, "utf8"), hasta: BASE_ANTERIOR_HASTA }
+    : undefined
+  const { hallazgos, apartados, sinUso, avisos } = comprobarApp(raiz, vigente, hoyEnMadrid(), anterior)
+  for (const a of avisos) console.log(a)
   for (const h of apartados) console.log(`Con excepción  ${donde(h)}  [${h.regla}] ${h.motivo}`)
   for (const e of sinUso) {
     console.log(`Aviso  ${ARCHIVO_EXCEPCIONES}: la excepción de ${e.regla} en ${e.archivo} ya no hace falta. Puedes quitarla.`)
