@@ -1,0 +1,71 @@
+# Historial de cambios del kit
+
+Lo que cambia en las piezas comunes, de lo más nuevo a lo más viejo (GRL-930). Cada versión dice el commit
+que fijan las apps en `package.json` (`github:groman-prog/kit-apps-gonzalo#<commit>`), si se ve en las apps y qué
+hay que hacer en ellas para adoptarla.
+
+Reglas:
+
+- Cada PR del kit que cambia el paquete, lo común (`base/comunes.json`) o los controles añade aquí su línea, en
+  la versión de `package.json`. Una prueba comprueba que la versión de `package.json` tiene su apartado.
+- Si cambia el paquete, se sube la versión (`package.json` y `VERSION_PAQUETE`). Parche: arreglo sin cambiar
+  cómo se usa. Menor: algo nuevo que no rompe nada. Mayor: hay que cambiar las apps.
+- Antes de fusionar un cambio del paquete o de lo común: `bash scripts/probar-en-apps.sh` (tipos, tests y build de las
+  cuatro apps con el kit de la carpeta). Su resumen va en «## Prueba» de la PR.
+- «Se ve: sí» quiere decir que la tanda que lo lleve a las apps necesita capturas a 390 y 1440.
+
+## Sin versión todavía
+
+- GRL-930: `scripts/probar-en-apps.sh` (prueba un cambio del kit en las cuatro apps antes de fusionarlo), este
+  historial y `docs/manual.md` (el manual de Gonzalo). Se ve: no. En las apps: nada.
+
+## 0.5.0 (9 dic 2026, commit a674429; última línea de lo común en 6827be2)
+
+- GRL-929: entrada `kit-apps-gonzalo/fallos` con la captura de fallos de pantalla y de servidor. Los tres
+  archivos `src/lib/fallos*.ts` de las apps pasan a ser comunes y solo llaman al kit.
+- GRL-929: recetas de Claude comunes en `.claude/skills/` (publicar, capturas de pantalla, base de datos y tanda).
+- ae6a926: `fallos.server.ts` común con la línea partida (formato). 6827be2: las recetas dejan de marcarse «nuevas».
+- Se ve: no. En las apps: subir el commit del kit y `base-sincronizar`. Hecho en las cuatro el 9 dic 2026.
+
+## 0.4.0 (9 dic 2026, commit 276a0fe)
+
+- GRL-929: entrada `kit-apps-gonzalo/e2e` con la «sesión de mentira» (base inventada y entrar sin cuenta) y las
+  capturas a 390 y 1440, solo para las pruebas. Nunca llega a la app publicada.
+- Se ve: no. En las apps: ampliar `e2e/comprobar.spec.ts` con las pantallas de dentro.
+
+## 0.3.3 y controles (9 dic 2026, commits 613aeb2, 0738a8b y b7f3de4)
+
+- GRL-927: un solo fichero de control por app (`base-comun.yml`), que llama a `base/ci.sh`. Se pega una vez.
+- GRL-928: Base v2 en `base/bloque-base.md`, con la hoja «Qué necesita tu sí».
+- GRL-929: lo común se copia solo (`scripts/base-sincronizar.ts`, `base/comunes.json`) y el aviso de «Sigue la Base»
+  si una app se queda atrás; `scripts/tanda.sh` para llevar el mismo cambio a las cuatro apps.
+- Se ve: no. En las apps: pegar `base-comun.yml` (hecho) y pasar el bloque BASE a v2 (hecho).
+
+## 0.3.3 (5 dic 2026, commit ec3398f)
+
+- GRL-891: las teclas de un campo dentro de la tabla no mueven de fila. Se ve: sí (en el uso, no en el aspecto).
+
+## 0.3.2 (5 dic 2026, commit 81ed7b5)
+
+- GRL-894: los grupos siguen el orden de la tabla y las capas quedan aisladas. Se ve: sí.
+
+## 0.3.1 (5 dic 2026, commit cac0589)
+
+- GRL-840: en el móvil, lo que añade la app a la barra de la tabla baja de línea. Se ve: sí.
+
+## 0.3.0 (5 dic 2026, commit f87b874)
+
+- GRL-837: tabla y formulario comunes en el paquete (`kit-apps-gonzalo/tabla` y `kit-apps-gonzalo/formulario`). Se ve: sí.
+
+## 0.2.0 (5 dic 2026, commits 043acd1 a 9754830)
+
+- GRL-825: el kit se instala como paquete compilado. GRL-827 y GRL-830: controles comunes «Sigue la Base» y
+  «Seguridad». GRL-838: guía común de uso en `docs/guia.md` y filas de 32 px en todas partes. Se ve: sí.
+
+## 0.1.1 (17 oct a 3 nov 2026)
+
+- Código fijo en las tarjetas del tablero, plantillas de alta de app, Carbón como tema por defecto y datos confirmados.
+
+## 0.1.0 (17 oct 2026)
+
+- Primera versión: componentes en `registry/kit`, demo de tareas, pruebas y capturas.

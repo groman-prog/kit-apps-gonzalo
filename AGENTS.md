@@ -14,6 +14,8 @@ Kit de componentes React + shadcn/ui + Tailwind 4 con el estándar visual y de u
 ## Antes de abrir o actualizar un PR
 bun run lint && bun run comprobar:estilo && bun run typecheck && bun run test && bun run build && bun run registry:build && bun run e2e && bun run capturas
 
+Si el PR cambia el paquete (`paquete/`) o lo común (`base/comunes/`, `docs/guia.md`), además `bash scripts/probar-en-apps.sh` (las cuatro apps con este kit, sin subir nada) y una línea en `CHANGELOG.md` (GRL-930).
+
 ## Flujo
 - Rama propia y PR contra main. Nunca push a main ni --force. No fusiones tú.
 - Excepción (Gonzalo, 5 dic 2026): en el proyecto «Base común de las apps» (P-GRL-16) de Linear, Claude fusiona sus PR del kit con el CI en verde y les pone la etiqueta de versión (`vX.Y.Z`).

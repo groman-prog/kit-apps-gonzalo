@@ -88,6 +88,19 @@ los de fallos y las recetas de Claude (`.claude/skills/`: publicar, capturas de 
 `bun .kit-base/scripts/base-sincronizar.ts .` y «Sigue la Base» avisa si una app se queda atrás. Un común recién
 añadido lleva `"nuevo": true`: mientras falte en una app da aviso, no rojo.
 
+## Probar un cambio del kit en las cuatro apps (GRL-930)
+
+Antes de fusionar un cambio del paquete o de lo común:
+
+```bash
+bash scripts/probar-en-apps.sh            # las cuatro, carpetas hermanas del kit
+bash scripts/probar-en-apps.sh --repos "terrats" --mantener
+```
+
+Saca una copia aparte de `main` de cada app (la app no se toca), le pone el kit de esta carpeta y lo común al día, y
+pasa tipos, tests y build. Su resumen va en «## Prueba» de la PR. Lo que cambia en cada versión está en
+[`CHANGELOG.md`](CHANGELOG.md). El manual de Gonzalo, en lenguaje llano, está en [`docs/manual.md`](docs/manual.md).
+
 ## Fuentes
 
 `shadcn build` lee los archivos como texto. Un `.woff2` se corrompe, así que el registry no los incluye. El item `fuentes` trae `scripts/generar-fuentes.py`. Ejecútalo en la raíz del proyecto para generar Lexend y Cifras GR en `public/fonts`.
