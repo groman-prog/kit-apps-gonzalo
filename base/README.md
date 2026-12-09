@@ -12,9 +12,40 @@ Son dos controles con nombre fijo, «Sigue la Base» y «Seguridad». El panel �
 
 | Paso (control) | Qué comprueba |
 | --- | --- |
-| Sigue la Base (base) | `scripts/base-comprobar.ts`: el bloque BASE de `AGENTS.md` es el vigente (`base/bloque-base.md`) y no hay `alert`, `confirm` ni `prompt` en `src`. |
+| Sigue la Base (base) | `scripts/base-comprobar.ts`: el bloque BASE de `AGENTS.md` es el vigente (`base/bloque-base.md`), no hay `alert`, `confirm` ni `prompt` en `src` y lo común está al día (abajo). |
 | Claves olvidadas (seguridad) | `base/claves.sh`: gitleaks en todo el historial, con el `.gitleaks.toml` de la app. |
 | Piezas de terceros con fallos conocidos (seguridad) | `base/piezas.sh`: `bun audit`; rojo solo si hay un fallo crítico en lo que va a la app publicada. |
+
+## Lo común se copia solo (GRL-929)
+
+Los archivos que tienen que ser iguales en las cuatro apps viven en el kit y se listan en `base/comunes.json`
+(ruta en la app, ruta en el kit y huellas de las versiones anteriores). Hoy: `docs/guia.md`, `.gitleaks.toml` y
+`.github/dependabot.yml`.
+
+- **Copiar a una app:** `bun <kit>/scripts/base-sincronizar.ts <carpeta de la app>`. Solo escribe lo que no está igual.
+- **Qué mira «Sigue la Base»:** igual que el kit, en orden; igual que una versión anterior del kit, aviso (la app se ha
+  quedado atrás, no se pone en rojo); distinto de todas o que falta, rojo (alguien lo ha cambiado a mano en la app).
+- **Cambiar un archivo común:** se cambia en el kit y se añade a `anteriores` la huella (sha256) de la versión que se
+  sustituye: `sha256sum <archivo>` antes del cambio. Así las apps salen con aviso hasta la tanda, no en rojo. Una prueba
+  comprueba que la huella actual no está entre las anteriores.
+- **Añadir un archivo común:** copia del archivo al kit (`base/comunes/` si no es de la demo), línea en
+  `base/comunes.json` y una tanda que lo lleve a las cuatro. Antes, comprueba que es igual en las cuatro o que
+  igualarlo no cambia nada que una app necesite (por eso `scripts/probar-migraciones.sh` y la plantilla de PR aún no
+  están: cada app tiene la suya).
+
+## El mismo cambio en las cuatro apps (GRL-929)
+
+`bash scripts/tanda.sh --rama <rama> --titulo "<título>" --cuerpo <archivo.md> [--pruebas] -- <orden>`
+
+Para cada app (carpetas hermanas del kit): trae `main`, pone la rama encima, ejecuta la orden dentro de la app, y si
+algo cambia hace commit, push y una PR en borrador. Con `--pruebas` pasa `bun run test`, `bun run build` y el lint solo
+de lo cambiado (`scripts/lint-cambiado.sh`). Salta la app si la rama remota tiene trabajo sin fusionar o hay cambios
+sin guardar. Nunca empuja a `main` ni fuerza. Ejemplo, poner lo común al día:
+
+```bash
+bash scripts/tanda.sh --rama claude/comunes --titulo "GRL-929: lo común al día" --cuerpo /tmp/cuerpo.md \
+  -- 'bun ../kit-apps-gonzalo/scripts/base-sincronizar.ts .'
+```
 
 ## Excepciones que caducan
 

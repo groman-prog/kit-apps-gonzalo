@@ -1,0 +1,9 @@
+# Búsqueda de claves olvidadas en el código (GRL-821). La usa el control «Seguridad» con gitleaks.
+# Parte de las reglas por defecto de gitleaks y solo aparta lo que es público por diseño.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "La clave publicable, la dirección y el id de Supabase que Lovable deja en .env son públicos: van dentro de la web que descarga el navegador. Cualquier otra clave, también en .env, sí salta."
+regexTarget = "line"
+regexes = ['''^\s*(VITE_)?SUPABASE_(PUBLISHABLE_KEY|URL|PROJECT_ID)\s*=''']

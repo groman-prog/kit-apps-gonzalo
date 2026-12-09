@@ -3,11 +3,13 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { describe, expect, it } from "vitest"
+import { manifiestoDelKit } from "./base-comunes"
 
 const RAIZ = process.cwd()
 const GUION = join(RAIZ, "base/ci.sh")
 const PLANTILLA = readFileSync(join(RAIZ, "plantillas/base/base-comun.yml"), "utf8")
 const VIGENTE = readFileSync(join(RAIZ, "base/bloque-base.md"), "utf8")
+const COMUNES = Object.fromEntries(manifiestoDelKit(RAIZ).map((c) => [c.archivo, readFileSync(join(RAIZ, c.origen), "utf8")]))
 
 function app(archivos: Record<string, string>) {
   const raiz = mkdtempSync(join(tmpdir(), "base-ci-"))
@@ -39,7 +41,7 @@ describe("base ci: la única entrada de los controles (GRL-927)", () => {
   })
 
   it("«base» en una app que sigue la Base: verde", () => {
-    const limpia = app({ "AGENTS.md": `# App\n\n${VIGENTE}\n`, "src/a.tsx": "export const a = 1\n" })
+    const limpia = app({ ...COMUNES, "AGENTS.md": `# App\n\n${VIGENTE}\n`, "src/a.tsx": "export const a = 1\n" })
     const r = ci(["base"], limpia)
     expect(r.status, r.stdout + r.stderr).toBe(0)
     expect(r.stdout).toContain("Sigue la Base: en verde")

@@ -10,9 +10,13 @@
 //   BASE_ANTERIOR_HASTA, con un aviso: así una app que aún no se puede tocar no se pone en rojo.
 // - sin-dialogos-del-navegador: nada de alert, confirm ni prompt en src (la Base pide AlertDialog o Dialog).
 // - excepciones: base.excepciones.json bien escrito y sin excepciones caducadas.
+// - comunes-al-dia (GRL-929): los archivos comunes (base/comunes.json) son los del kit. Atrasados: aviso.
+//   Cambiados a mano en la app o que faltan: rojo. Ver scripts/base-comunes.ts.
 // Las reglas de la tabla, el formulario, el formato y la IA llegarán con esas piezas del kit.
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join, relative } from "node:path"
+import { fileURLToPath } from "node:url"
+import { type Comun, comprobarComunes, manifiestoDelKit, REGLA_COMUNES } from "./base-comunes"
 
 export type Hallazgo = { regla: string; archivo: string; linea: number; motivo: string }
 
@@ -28,10 +32,11 @@ export const REGLAS = {
   "bloque-base": "El bloque BASE de AGENTS.md es el vigente, igual en las cuatro apps.",
   "sin-dialogos-del-navegador": "Sin alert, confirm ni prompt: AlertDialog o Dialog.",
   excepciones: "base.excepciones.json bien escrito y sin excepciones caducadas.",
+  [REGLA_COMUNES]: "Los archivos comunes (guía, claves olvidadas, Dependabot…) son iguales a los del kit.",
 } as const
 
 /** Reglas que admiten excepción (la de las excepciones, no). */
-const REGLAS_CON_EXCEPCION = new Set(["bloque-base", "sin-dialogos-del-navegador"])
+const REGLAS_CON_EXCEPCION = new Set(["bloque-base", "sin-dialogos-del-navegador", REGLA_COMUNES])
 
 export const ARCHIVO_EXCEPCIONES = "base.excepciones.json"
 
@@ -256,11 +261,14 @@ export function comprobarApp(
   vigente: string,
   hoy: string,
   anterior?: { texto: string; hasta: string },
+  comunes?: { kit: string; lista: Comun[] },
 ): { hallazgos: Hallazgo[]; apartados: Hallazgo[]; sinUso: Excepcion[]; avisos: string[] } {
   const agentes = leer(join(raiz, "AGENTS.md"))
   const previo = anterior ? { ...anterior, hoy } : undefined
   const aviso = avisoDeBloqueAnterior(agentes, previo)
   const encontrados = [...comprobarBloque(agentes, vigente, previo)]
+  const deComunes = comunes ? comprobarComunes(raiz, comunes.kit, comunes.lista) : { hallazgos: [], avisos: [] }
+  encontrados.push(...deComunes.hallazgos)
   for (const archivo of archivosDeCodigo(raiz)) {
     const texto = readFileSync(join(raiz, archivo), "utf8")
     if (!esGenerado(texto)) encontrados.push(...dialogosEnTexto(archivo, texto))
@@ -271,7 +279,7 @@ export function comprobarApp(
     hallazgos: [...leidas.hallazgos, ...quedan],
     apartados,
     sinUso,
-    avisos: aviso ? [`Aviso  AGENTS.md  [bloque-base] ${aviso}`] : [],
+    avisos: [...(aviso ? [`Aviso  AGENTS.md  [bloque-base] ${aviso}`] : []), ...deComunes.avisos],
   }
 }
 
@@ -292,7 +300,9 @@ if (esCli) {
   const anterior = existsSync(rutaAnterior)
     ? { texto: readFileSync(rutaAnterior, "utf8"), hasta: BASE_ANTERIOR_HASTA }
     : undefined
-  const { hallazgos, apartados, sinUso, avisos } = comprobarApp(raiz, vigente, hoyEnMadrid(), anterior)
+  const kit = fileURLToPath(new URL("..", import.meta.url))
+  const comunes = { kit, lista: manifiestoDelKit(kit) }
+  const { hallazgos, apartados, sinUso, avisos } = comprobarApp(raiz, vigente, hoyEnMadrid(), anterior, comunes)
   for (const a of avisos) console.log(a)
   for (const h of apartados) console.log(`Con excepción  ${donde(h)}  [${h.regla}] ${h.motivo}`)
   for (const e of sinUso) {
