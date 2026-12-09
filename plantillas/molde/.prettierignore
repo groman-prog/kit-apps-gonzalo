@@ -1,0 +1,10 @@
+node_modules
+dist
+.output
+.vinxi
+pnpm-lock.yaml
+package-lock.json
+bun.lock
+routeTree.gen.ts
+# Los genera Lovable: no se tocan ni se formatean (molde, GRL-931).
+src/integrations/supabase/

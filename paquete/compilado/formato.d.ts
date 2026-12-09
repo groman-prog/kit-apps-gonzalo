@@ -8,3 +8,5 @@ export declare function formatoFecha(iso: string | null | undefined): string;
 export declare function formatoFechaCorta(iso: string | null | undefined, hoy?: Date): string;
 /** Lee «5/12/2026», «05-12-26» o «2026-12-05» y devuelve el día ISO, o null. */
 export declare function leerFecha(texto: string): string | null;
+/** «Hoy, 09:40», «Ayer, 17:12», «21 oct» o «21 oct 2025», en la hora de quien mira: para cuándo pasó algo (GRL-931). */
+export declare function formatoMomento(iso: string | null | undefined, ahora?: Date): string;

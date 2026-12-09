@@ -1,0 +1,21 @@
+---
+name: capturas-de-pantalla
+description: Receta para recorrer y fotografiar las pantallas de una app de Gonzalo (también las de dentro, con sesión) a 390 y 1440 de ancho con datos inventados, sin cuenta de prueba. Úsala cuando un cambio es visible y la PR necesita capturas.
+---
+
+# Capturas con sesión de mentira (receta común de las apps, GRL-929)
+
+1. **Arrancar el servidor.** `bun run dev -- --host 127.0.0.1 --port <puerto> --strictPort`.
+   - Este entorno no tiene IPv6.
+   - La primera vez puede tardar hasta 4 minutos. Arráncalo aparte y espera a que dé 200 antes de lanzar Playwright.
+2. **Navegador.** Si el Playwright del proyecto no encuentra su Chromium, lanza con `executablePath: "/opt/pw-browsers/chromium"` en una configuración local que no se sube.
+3. **Entrar sin cuenta.** Usa `entrarConSesionDeMentira(page, { tablas, rpc })` de `kit-apps-gonzalo/e2e`, antes del primer `page.goto`.
+   - **Roles:** con las filas inventadas que lea la app; por ejemplo, `user_roles` con el id de `USUARIO_DE_MENTIRA`. Mira en `src/lib/sesion*` de dónde lee los roles.
+   - **Datos:** solo inventados, nunca de producción. Huéspedes, trabajadores, limpiadoras y propietarios, con nombres inventados.
+   - **Escrituras:** el `registro` que devuelve dice qué ha intentado escribir la app.
+   - **Funciones de servidor:** lo que la pantalla lee por ahí no se cubre. Dilo en «## Prueba».
+4. **Fotos.** `capturar(page, "<pantalla>", { carpeta })` hace `<pantalla>-390.png` y `<pantalla>-1440.png`.
+   - Si la página hace scroll dentro de un contenedor, pasa un `alto` mayor.
+   - Las que veas solo tú, a escala 1. Las que verá una persona, a escala 2.
+5. **Mirar las fotos antes de subirlas.** Que no salgan datos reales, ni avisos de error, ni la pantalla vacía cuando no debería.
+6. **Nunca** importes `kit-apps-gonzalo/e2e` desde `src/`: «Sigue la Base» lo pone en rojo.

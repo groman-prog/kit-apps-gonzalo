@@ -1,0 +1,3 @@
+# Ninguna parte de la app debe salir en los buscadores (GRL-822).
+User-agent: *
+Disallow: /

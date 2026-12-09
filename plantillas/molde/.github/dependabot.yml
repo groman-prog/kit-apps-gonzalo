@@ -1,0 +1,10 @@
+# Avisos y arreglos de seguridad de las piezas de terceros (GRL-821).
+# Solo actualizaciones de seguridad: las de versión van a 0 para no llenar main de PR.
+# Necesita encendidos en GitHub, Settings > Advanced Security: «Dependabot alerts» y «Dependabot security updates».
+version: 2
+updates:
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0

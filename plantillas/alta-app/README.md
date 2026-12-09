@@ -1,5 +1,9 @@
 # Alta de una app nueva (guía para Lovi)
 
+> Desde GRL-931 (9 dic 2026) las apps nuevas nacen del molde: la receta de un paso y la lista corta de lo que solo
+> puede hacer Gonzalo están en `plantillas/molde/README.md`. Esta guía sigue valiendo para meter en las rutinas una
+> app que ya existe y no nació del molde.
+
 Guía reutilizable para dar de alta cualquier app viva de Gonzalo: un repo nuevo de groman-prog que entra en todas las rutinas y recibe M1, M2 y M3. Plantillas listas para copiar en `/workspace/lovi/plantillas/alta-app/` (copia pública en `groman-prog/kit-apps-gonzalo`, carpeta `plantillas/alta-app/`).
 
 Coste cero: nada de `send_message` de Lovable, ni ejecuciones de Claude o Cursor, ni `deploy_project`. Todo se hace con el clon local y `gh`.
