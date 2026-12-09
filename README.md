@@ -84,7 +84,7 @@ sincronizador (`src/lib/fallos.ts`, `fallos-captura.ts` y `fallos.server.ts`, en
 ## Lo común de las apps y las recetas de Claude
 
 `base/comunes.json` dice qué archivos tienen que ser iguales en las cuatro apps: la guía, `.gitleaks.toml`, Dependabot,
-los de fallos y las recetas de Claude (`.claude/skills/`: publicar, capturas, base de datos y tanda). Se copian con
+los de fallos y las recetas de Claude (`.claude/skills/`: publicar, capturas de pantalla, base de datos y tanda). Se copian con
 `bun .kit-base/scripts/base-sincronizar.ts .` y «Sigue la Base» avisa si una app se queda atrás. Un común recién
 añadido lleva `"nuevo": true`: mientras falte en una app da aviso, no rojo.
 
