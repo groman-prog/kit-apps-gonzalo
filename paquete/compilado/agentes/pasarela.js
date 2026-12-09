@@ -1,0 +1,69 @@
+// Llamada a la pasarela de IA de Lovable (GRL-950), desde la del agente de la gestoría de Terrats (GRL-613).
+// Solo en el servidor: la app pasa su LOVABLE_API_KEY y esta nunca llega al navegador. El modelo contesta llamando a
+// una herramienta (salida estructurada); aquí se leen sus argumentos como JSON. No se validan: eso lo hace el agente.
+/** Punto de conexión de la pasarela de IA de Lovable (compatible con la API de chat de OpenAI). */
+export const PASARELA = "https://ai.gateway.lovable.dev/v1/chat/completions";
+/** Error de la pasarela con un mensaje en español que se puede enseñar tal cual. */
+export class ErrorPasarela extends Error {
+    motivo;
+    estado;
+    constructor(motivo, mensaje, estado = null) {
+        super(mensaje);
+        this.name = "ErrorPasarela";
+        this.motivo = motivo;
+        this.estado = estado;
+    }
+}
+export async function llamarPasarela(p) {
+    if (!p.clave)
+        throw new ErrorPasarela("sin_clave", "La IA no está configurada en este entorno (falta LOVABLE_API_KEY). Se puede seguir sin ella.");
+    const buscar = p.buscar ?? fetch;
+    let r;
+    try {
+        r = await buscar(PASARELA, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${p.clave}`, "Content-Type": "application/json" },
+            body: JSON.stringify({
+                model: p.modelo,
+                messages: [
+                    { role: "system", content: p.sistema },
+                    { role: "user", content: p.mensaje },
+                ],
+                tools: [p.herramienta],
+                tool_choice: { type: "function", function: { name: p.herramienta.function.name } },
+            }),
+            signal: AbortSignal.timeout(p.tiempoMs),
+        });
+    }
+    catch {
+        throw new ErrorPasarela("tiempo", "La IA no ha contestado a tiempo. Inténtalo de nuevo o sigue sin ella.");
+    }
+    if (r.status === 429)
+        throw new ErrorPasarela("saturada", "La IA está recibiendo demasiadas peticiones. Espera un momento y repite.", 429);
+    if (r.status === 402)
+        throw new ErrorPasarela("sin_saldo", "Se han acabado los créditos de IA del espacio de Lovable.", 402);
+    if (!r.ok)
+        throw new ErrorPasarela("error", `La IA ha devuelto un error (${r.status}). Se puede seguir sin ella.`, r.status);
+    let cuerpo;
+    try {
+        cuerpo = (await r.json());
+    }
+    catch {
+        throw new ErrorPasarela("formato", "La IA ha contestado con un formato que no se esperaba.", r.status);
+    }
+    const mensaje = cuerpo.choices?.[0]?.message;
+    const llamada = mensaje?.tool_calls?.find((t) => t.function?.name === p.herramienta.function.name);
+    const textoRespuesta = llamada?.function?.arguments ?? mensaje?.content ?? "";
+    let datos;
+    try {
+        datos = JSON.parse(textoRespuesta.replace(/^```(?:json)?\s*|\s*```$/g, ""));
+    }
+    catch {
+        throw new ErrorPasarela("formato", "La IA ha contestado con un formato que no se esperaba.", r.status);
+    }
+    return {
+        datos,
+        modelo: cuerpo.model ?? p.modelo,
+        uso: { entrada: cuerpo.usage?.prompt_tokens ?? null, salida: cuerpo.usage?.completion_tokens ?? null },
+    };
+}

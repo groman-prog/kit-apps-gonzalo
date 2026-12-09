@@ -16,6 +16,14 @@ Reglas:
 
 ## Sin versión todavía
 
+## 0.7.0 (9 dic 2026)
+
+- GRL-950: `kit-apps-gonzalo/agentes`, la pieza común de los agentes de IA (solo servidor): llamada a la pasarela de
+  IA de Lovable, configuración que manda Control Center (interruptor, modelo, instrucciones, autonomía y topes),
+  ejecución con rastro y coste estimado, y decisión de la persona o del agente. SQL en el molde
+  (`20261209000106_agentes.sql`, su deshacer y `rls_agentes.sql`). Se ve: no. En las apps: nada hasta que tengan un
+  agente (primero Terrats, GRL-951). También sube `package.json` a 0.7.0, que se quedó en 0.5.0 al publicar la 0.6.0.
+
 ## 0.6.0 (9 dic 2026, commit 77da593)
 
 - GRL-930: `scripts/probar-en-apps.sh` (prueba un cambio del kit en las cuatro apps antes de fusionarlo), este
