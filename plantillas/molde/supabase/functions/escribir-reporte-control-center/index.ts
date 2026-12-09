@@ -25,7 +25,9 @@ Deno.serve((req) =>
       const clave = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
       if (!url || !clave) throw new Error("Falta la configuración de Supabase.");
       const cliente = createClient(url, clave, { auth: { persistSession: false } });
-      const { error } = await cliente.rpc("cerrar_reporte_control_center", { p_reporte_id: reporteId });
+      const { error } = await cliente.rpc("cerrar_reporte_control_center", {
+        p_reporte_id: reporteId,
+      });
       return { error: error ? { code: error.code } : null };
     },
   }),

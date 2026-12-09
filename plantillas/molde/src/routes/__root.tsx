@@ -55,7 +55,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           No se ha podido cargar la página
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Ha fallado algo por nuestra parte. Ya nos ha llegado el aviso. Prueba otra vez o vuelve al inicio.
+          Ha fallado algo por nuestra parte. Ya nos ha llegado el aviso. Prueba otra vez o vuelve al
+          inicio.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button

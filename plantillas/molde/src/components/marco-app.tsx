@@ -33,7 +33,13 @@ function Marca() {
   );
 }
 
-function MenuArriba({ alElegir, esAdministracion }: { alElegir?: () => void; esAdministracion: boolean }) {
+function MenuArriba({
+  alElegir,
+  esAdministracion,
+}: {
+  alElegir?: () => void;
+  esAdministracion: boolean;
+}) {
   return (
     <nav aria-label="Menú principal" className="flex flex-col gap-0.5 text-sm">
       {enlacesVisibles(ENLACES_ARRIBA, esAdministracion).map((enlace) => (
@@ -53,7 +59,13 @@ function MenuArriba({ alElegir, esAdministracion }: { alElegir?: () => void; esA
   );
 }
 
-function MenuAbajo({ alElegir, esAdministracion }: { alElegir?: () => void; esAdministracion: boolean }) {
+function MenuAbajo({
+  alElegir,
+  esAdministracion,
+}: {
+  alElegir?: () => void;
+  esAdministracion: boolean;
+}) {
   const reportes = useMisReportes();
   const novedades = contarNovedades(reportes.data ?? []);
   return (
@@ -106,7 +118,7 @@ export function MarcoApp({
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((evento) => {
-      if (evento === "SIGNED_OUT") void navigate({ to: "/acceso" });
+      if (evento === "SIGNED_OUT") void navigate({ to: "/login" });
     });
     return () => data.subscription.unsubscribe();
   }, [navigate]);
@@ -124,7 +136,7 @@ export function MarcoApp({
   async function cerrarSesion() {
     setSaliendo(true);
     await supabase.auth.signOut();
-    await navigate({ to: "/acceso" });
+    await navigate({ to: "/login" });
   }
 
   const pie = (
@@ -161,7 +173,12 @@ export function MarcoApp({
       {/* Móvil: barra arriba con un botón que abre el mismo menú. */}
       <header className="flex items-center justify-between gap-2 border-b px-4 py-3 md:hidden">
         <Marca />
-        <Button variant="outline" size="sm" onClick={() => setMenuAbierto(true)} aria-label="Abrir menú">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setMenuAbierto(true)}
+          aria-label="Abrir menú"
+        >
           <Menu aria-hidden />
           Menú
         </Button>
@@ -171,9 +188,15 @@ export function MarcoApp({
           <SheetTitle className="sr-only">Menú</SheetTitle>
           <Marca />
           <div className="flex-1">
-            <MenuArriba alElegir={() => setMenuAbierto(false)} esAdministracion={usuario.esAdministracion} />
+            <MenuArriba
+              alElegir={() => setMenuAbierto(false)}
+              esAdministracion={usuario.esAdministracion}
+            />
           </div>
-          <MenuAbajo alElegir={() => setMenuAbierto(false)} esAdministracion={usuario.esAdministracion} />
+          <MenuAbajo
+            alElegir={() => setMenuAbierto(false)}
+            esAdministracion={usuario.esAdministracion}
+          />
           {pie}
         </SheetContent>
       </Sheet>

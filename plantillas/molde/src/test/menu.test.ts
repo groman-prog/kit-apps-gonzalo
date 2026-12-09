@@ -6,7 +6,10 @@ import { ENLACES_ABAJO, ENLACES_ARRIBA, enlacesVisibles } from "@/lib/menu";
 describe("menú del molde (GRL-931)", () => {
   it("Usuarios solo para Administración; Reportes para todos", () => {
     expect(enlacesVisibles(ENLACES_ABAJO, false).map((e) => e.to)).toEqual(["/reportes"]);
-    expect(enlacesVisibles(ENLACES_ABAJO, true).map((e) => e.to)).toEqual(["/usuarios", "/reportes"]);
+    expect(enlacesVisibles(ENLACES_ABAJO, true).map((e) => e.to)).toEqual([
+      "/usuarios",
+      "/reportes",
+    ]);
   });
 
   it("arriba empieza por Inicio", () => {

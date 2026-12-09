@@ -45,6 +45,9 @@ paso() {
 }
 
 paso "instalar" bun install
+# El molde aún no tiene Cloud (Lovable pone su .env al activarlo): para probarlo, una dirección y una clave de mentira.
+# La sesión de mentira contesta todo lo de Supabase; nada sale de la prueba.
+printf 'VITE_SUPABASE_URL=https://molde-de-prueba.supabase.co\nVITE_SUPABASE_PUBLISHABLE_KEY=clave-de-mentira\n' > "$APP/.env.local"
 rm -rf "$APP/node_modules/kit-apps-gonzalo" && cp -R "$PAQUETE" "$APP/node_modules/kit-apps-gonzalo"
 paso "lo común al día" bun "$KIT/scripts/base-comprobar.ts" .
 paso "build" bun run build
@@ -52,7 +55,24 @@ paso "tipos" bunx tsc --noEmit
 paso "tests" bun run test
 paso "lint" bun run lint
 if [ "$BASE" = 1 ]; then paso "migraciones en base desechable" bash scripts/probar-migraciones.sh; fi
-if [ "$COMPROBAR" = 1 ]; then paso "guion de comprobación" npm run comprobar; fi
+if [ "$COMPROBAR" = 1 ]; then
+  # En el entorno de nube el navegador ya instalado no es el de la versión de Playwright del molde: se le indica.
+  if [ -x /opt/pw-browsers/chromium ]; then
+    cat > "$APP/e2e/comprobar.local.config.ts" <<'EOF'
+import base from "./comprobar.config";
+export default {
+  ...base,
+  projects: base.projects?.map((p) => ({
+    ...p,
+    use: { ...p.use, launchOptions: { executablePath: "/opt/pw-browsers/chromium" } },
+  })),
+};
+EOF
+    paso "guion de comprobación" bunx playwright test -c e2e/comprobar.local.config.ts
+  else
+    paso "guion de comprobación" npm run comprobar
+  fi
+fi
 
 rm -rf "$PAQUETE"
 if [ "$MANTENER" = 1 ]; then echo "Molde montado en $APP"; else rm -rf "$APP"; fi

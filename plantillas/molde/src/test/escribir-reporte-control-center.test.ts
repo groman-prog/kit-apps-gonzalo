@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   igualesEnTiempoConstante,
@@ -197,11 +197,17 @@ describe("escribir-reporte-control-center, manejador", () => {
 
   it("GRL-904: 409 si ya estaba cerrado, 404 si no existe, 500 con otro error", async () => {
     const ya = crear({ cierre: { error: { code: "55000" } } });
-    expect((await manejar(peticion({ reporte_id: ID, estado: "cerrado" }), ya.deps)).status).toBe(409);
+    expect((await manejar(peticion({ reporte_id: ID, estado: "cerrado" }), ya.deps)).status).toBe(
+      409,
+    );
     const no = crear({ cierre: { error: { code: "P0002" } } });
-    expect((await manejar(peticion({ reporte_id: ID, estado: "cerrado" }), no.deps)).status).toBe(404);
+    expect((await manejar(peticion({ reporte_id: ID, estado: "cerrado" }), no.deps)).status).toBe(
+      404,
+    );
     const otro = crear({ cierre: { error: { code: "XX000" } } });
-    expect((await manejar(peticion({ reporte_id: ID, estado: "cerrado" }), otro.deps)).status).toBe(500);
+    expect((await manejar(peticion({ reporte_id: ID, estado: "cerrado" }), otro.deps)).status).toBe(
+      500,
+    );
     const falla = crear({ cierre: new Error("detalle interno") });
     const r = await manejar(peticion({ reporte_id: ID, estado: "cerrado" }), falla.deps);
     expect(r.status).toBe(500);
@@ -211,7 +217,10 @@ describe("escribir-reporte-control-center, manejador", () => {
 
   it("GRL-904: 401 sin clave válida al cerrar, sin llamar a nada", async () => {
     const { deps, cerrarReporte, llamarRpc } = crear();
-    const r = await manejar(peticion({ reporte_id: ID, estado: "cerrado" }, { auth: "Bearer otra" }), deps);
+    const r = await manejar(
+      peticion({ reporte_id: ID, estado: "cerrado" }, { auth: "Bearer otra" }),
+      deps,
+    );
     expect(r.status).toBe(401);
     expect(cerrarReporte).not.toHaveBeenCalled();
     expect(llamarRpc).not.toHaveBeenCalled();
@@ -246,7 +255,7 @@ describe("escribir-reporte-control-center, manejador", () => {
 
 describe("escribir-reporte-control-center, archivos", () => {
   const sql = readFileSync(
-    "supabase/migrations/202612020900_escribir_reporte_control_center.sql",
+    "supabase/migrations/20261209000102_escribir_reporte_control_center.sql",
     "utf8",
   );
   const FUNC = "public.escribir_mensaje_reporte_control_center(uuid, text)";
@@ -267,14 +276,16 @@ describe("escribir-reporte-control-center, archivos", () => {
   it("escribe como admin sin cambiar el estado ni tocar otras funciones", () => {
     expect(sql).toContain("'admin'");
     expect(sql).not.toMatch(/set\s+estado/i);
-    expect(sql).not.toMatch(/create or replace function public\.(responder_reporte_admin|publicar_respuesta_reporte)/i);
+    expect(sql).not.toMatch(
+      /create or replace function public\.(responder_reporte_admin|publicar_respuesta_reporte)/i,
+    );
     expect(sql).toContain("errcode = 'P0002'");
     expect(sql).toContain("errcode = '55000'");
   });
 
   it("GRL-904: la función de cierre es aditiva, solo service_role, sin mensajes ni avisos", () => {
     const cierre = readFileSync(
-      "supabase/migrations/202612061000_cerrar_reporte_control_center.sql",
+      "supabase/migrations/20261209000105_cerrar_reporte_control_center.sql",
       "utf8",
     );
     const F = "public.cerrar_reporte_control_center(uuid)";
@@ -290,7 +301,11 @@ describe("escribir-reporte-control-center, archivos", () => {
   });
 
   it("config.toml deja la función con verify_jwt = false", () => {
-    const toml = readFileSync("supabase/config.toml", "utf8");
+    // En el molde va en config.toml.molde: Lovable crea config.toml al activar Cloud y se le añade este bloque.
+    const ruta = existsSync("supabase/config.toml")
+      ? "supabase/config.toml"
+      : "supabase/config.toml.molde";
+    const toml = readFileSync(ruta, "utf8");
     expect(toml).toMatch(/\[functions\.escribir-reporte-control-center\]\s*\nverify_jwt = false/);
   });
 

@@ -103,7 +103,8 @@ export async function manejar(req: Request, deps: Dependencias): Promise<Respons
     }
     if (cierre.error) {
       if (cierre.error.code === "P0002") return responder(404, { error: "No existe ese reporte." });
-      if (cierre.error.code === "55000") return responder(409, { error: "El reporte ya estaba cerrado." });
+      if (cierre.error.code === "55000")
+        return responder(409, { error: "El reporte ya estaba cerrado." });
       return responder(500, { error: "Error del servidor." });
     }
     return responder(200, { ok: true });
@@ -133,8 +134,10 @@ export async function manejar(req: Request, deps: Dependencias): Promise<Respons
   }
   if (resultado.error) {
     // Se distingue por SQLSTATE, no por el texto del error.
-    if (resultado.error.code === "P0002") return responder(404, { error: "No existe ese reporte." });
-    if (resultado.error.code === "55000") return responder(409, { error: "El reporte está cerrado." });
+    if (resultado.error.code === "P0002")
+      return responder(404, { error: "No existe ese reporte." });
+    if (resultado.error.code === "55000")
+      return responder(409, { error: "El reporte está cerrado." });
     if (resultado.error.code === "22023") return responder(400, { error: "Estado no válido." });
     // La base aún no tiene `p_estado` (PostgREST no encuentra la función con ese argumento): 400, y
     // Control Center repite el envío sin el estado.

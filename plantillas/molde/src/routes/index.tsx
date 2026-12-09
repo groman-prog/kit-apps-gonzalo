@@ -18,7 +18,8 @@ function Inicio() {
     <MarcoApp usuario={usuario}>
       <h1 className="text-xl font-semibold text-foreground">{APP.nombre}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Aún no hay pantallas de trabajo. Si algo falla o echas algo en falta, usa «Reportar» en el menú.
+        Aún no hay pantallas de trabajo. Si algo falla o echas algo en falta, usa «Reportar» en el
+        menú.
       </p>
     </MarcoApp>
   );

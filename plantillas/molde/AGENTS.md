@@ -137,9 +137,10 @@ avisos de fallos y el alta en Control Center ya vienen puestos. Proyecto de Line
 - Fechas en pantalla como «Hoy, 09:40», «Ayer, 17:12» o «21 oct» (`formatoMomento` del kit).
 
 ### Zonas delicadas propias
-- Acceso e identidad: `src/routes/acceso.tsx`, `src/routes/crear-cuenta.tsx`, `src/routes/restablecer.tsx`,
-  `src/routes/usuarios.tsx`, `src/lib/sesion.ts`, `src/lib/usuarios*.ts` y `src/integrations/supabase/`. Alta solo por
-  invitación (ficha «Entrar y usuarios»). Cualquier cambio necesita el sí de Gonzalo.
+- Acceso e identidad: `src/routes/login.tsx`, `src/routes/activar.tsx`, `src/routes/usuarios.tsx`,
+  `src/lib/sesion.ts`, `src/lib/usuarios*.ts`, la migración `supabase/migrations/20261209000100_acceso.sql`
+  (`tiene_acceso_app()`) y `src/integrations/supabase/`. La lógica está en el kit (`kit-apps-gonzalo/acceso`). Alta
+  solo por invitación (ficha «Entrar y usuarios»). Cualquier cambio necesita el sí de Gonzalo.
 - Políticas de la base: `supabase/migrations/`, `supabase/tests/` y `supabase/config.toml`.
 - Datos personales: PENDIENTE (qué datos de personas guarda la app y cuáles no).
 - Secretos: `.env` no se lee. `CONTROL_CENTER_WRITE_SECRET` lo guarda Lovable y solo lo usa la función

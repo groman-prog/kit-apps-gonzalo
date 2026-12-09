@@ -5,6 +5,11 @@
 export const APP = {
   /** Nombre que se ve en la cabecera, el título de la pestaña y los correos. */
   nombre: "Nombre de la app",
+  /**
+   * Dirección publicada. Los enlaces de los correos (invitación y elegir contraseña) vuelven siempre
+   * aquí. Hay que añadirla también en Lovable Cloud, en las direcciones permitidas de Auth.
+   */
+  urlPublicada: "https://nombre-de-la-app.lovable.app",
   /** Lo que no se debe escribir en un reporte, además de contraseñas: «datos de huéspedes», «nóminas»… */
   datosPrivados: "datos de otras personas",
 } as const;
