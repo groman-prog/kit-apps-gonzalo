@@ -21,11 +21,14 @@ proyecto «Molde de apps» con este mismo código: las apps nuevas nacen de él.
 
 1. Crea el proyecto en Lovable copiando el molde (`remix_project`, con el nombre de la app) y espera a que Gonzalo lo
    conecte con GitHub. Añade el repositorio a la sesión.
-2. Cambia lo propio en `src/lib/app.ts` (nombre y datos que no se escriben en un reporte), `AGENTS.md` (las partes
+2. Cambia lo propio en `src/lib/app.ts` (nombre, dirección publicada y datos que no se escriben en un reporte), el
+   título de `src/routes/__root.tsx`, `AGENTS.md` (las partes
    «PENDIENTE»), `docs/CONTEXTO.md` y `docs/datos-confirmados.md`. Pone el kit en la última versión. PR, CI en verde y
    fusión.
 3. Activa Lovable Cloud y aplica las migraciones de `supabase/migrations/` en orden (son de la caja común, sin datos
-   previos que copiar). Comprueba leyendo que están las tablas y funciones.
+   previos que copiar). Comprueba leyendo que están las tablas y funciones. Añade a `supabase/config.toml` (lo crea
+   Lovable) el bloque de `supabase/config.toml.molde`, y pide a Lovable que ponga la dirección publicada en las
+   direcciones permitidas de Auth y que cierre el registro público (solo se entra por invitación).
 4. Con el sí de Gonzalo, crea las claves de Control Center: la de lectura se fija con `fijar_clave_control_center`
    (solo su huella queda en la app) y va cifrada al Vault de Control Center; la de escritura es el secreto
    `CONTROL_CENTER_WRITE_SECRET` de la app.
