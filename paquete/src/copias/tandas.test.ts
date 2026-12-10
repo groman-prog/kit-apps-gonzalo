@@ -10,7 +10,7 @@ import {
   trasFallo,
   type EstadoReintentos,
 } from "./reintentos.js"
-import { manejarCopiaDiaria } from "./ruta.js"
+import { autenticarConToken, manejarCopiaDiaria } from "./ruta.js"
 import { progresoEnMemoria } from "./progreso-memoria.js"
 
 async function llave() {
@@ -198,5 +198,35 @@ describe("ruta de la copia nocturna", () => {
       guardarReintentos: async (e) => void (estado = e),
     })
     expect(estado).toEqual(ESTADO_INICIAL)
+  })
+})
+
+describe("clave de la tarea propia (autenticarConToken)", () => {
+  const llamada = (cab?: string) =>
+    new Request("https://app.invalid/api/public/copia-diaria", {
+      method: "POST",
+      headers: cab ? { authorization: cab } : {},
+    })
+  const validar = async (t: string) => t === "clave-buena-inventada-de-mas-de-32-caracteres"
+
+  it("deja pasar la clave buena", async () => {
+    expect(
+      await autenticarConToken(llamada("Bearer clave-buena-inventada-de-mas-de-32-caracteres"), validar),
+    ).toBeNull()
+  })
+
+  it("rechaza con 401 sin clave o con una mala", async () => {
+    expect((await autenticarConToken(llamada(), validar))?.status).toBe(401)
+    expect((await autenticarConToken(llamada("Bearer otra"), validar))?.status).toBe(401)
+  })
+
+  it("si la base falla o la clave no vale, prueba el respaldo", async () => {
+    const roto = async () => {
+      throw new Error("sin base")
+    }
+    const respaldoOk = async () => null
+    const respaldoNo = async () => new Response("no", { status: 401 })
+    expect(await autenticarConToken(llamada("Bearer x"), roto, respaldoOk)).toBeNull()
+    expect((await autenticarConToken(llamada("Bearer x"), validar, respaldoNo))?.status).toBe(401)
   })
 })

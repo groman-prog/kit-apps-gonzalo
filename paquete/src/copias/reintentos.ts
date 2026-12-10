@@ -1,8 +1,9 @@
 // Reintentos de la copia nocturna con espera creciente (GRL-832, Gonzalo, 10 dic 2026: «que espere 5 minutos y
-// lo reintente…, entonces que espere 10…»). La tarea programada llama cada 5 minutos durante la noche. Cada
-// llamada hace una tanda (copia.ts). Si una tanda falla, la siguiente no se intenta hasta pasada la espera, que se
-// dobla en cada fallo seguido: 5, 10, 20 y 40 minutos. Tras el cuarto fallo seguido no se intenta más esa noche y
-// la revisión de la mañana avisa. Una tanda que sale bien pone la cuenta a cero.
+// lo reintente…, entonces que espere 10…»). La tarea programada llama cada 5 minutos durante la noche: es el reloj de
+// los reintentos. La primera llamada hace la copia (copia.ts); cuando está hecha, las demás no hacen nada. Si una
+// llamada falla, la siguiente no se intenta hasta pasada la espera, que se dobla en cada fallo seguido: 5, 10, 20
+// y 40 minutos. Tras el cuarto fallo seguido no se intenta más esa noche y la revisión de la mañana avisa. Una
+// llamada que sale bien pone la cuenta a cero.
 import type { ResumenCopia } from "./copia.js"
 
 export const ESPERA_INICIAL_MIN = 5
