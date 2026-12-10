@@ -73,7 +73,48 @@ test("ordena por varias columnas, filtra, agrupa y lo recuerda al volver", async
 test("exporta a Excel lo que se ve", async ({ page }, info) => {
   test.skip(info.project.name === "movil", "la exportación no depende del ancho")
   await abrir(page)
+  await page.getByRole("button", { name: "Exportar", exact: true }).click()
   const descarga = page.waitForEvent("download")
   await page.getByRole("button", { name: "Exportar a Excel", exact: true }).click()
   expect((await descarga).suggestedFilename()).toMatch(/^Hojillas \d{4}-\d{2}-\d{2}\.xlsx$/)
+})
+
+// GRL-988: «Exportar CSV» baja exactamente la vista: columnas visibles en su orden, filtros, orden y grupos.
+test("exporta a CSV la vista actual: esas columnas, esas filas y ese orden", async ({ page }, info) => {
+  test.skip(info.project.name === "movil", "la exportación no depende del ancho")
+  await abrir(page)
+  await page.getByRole("button", { name: /^Columnas,/ }).click()
+  await page.locator('[data-menu-columna="trabajador"] input[type="checkbox"]').uncheck()
+  await page.locator('[data-menu-columna="extras"] input[type="checkbox"]').uncheck()
+  await page.keyboard.press("Escape")
+  await page.getByRole("button", { name: "Filtrar Obra", exact: true }).click()
+  await page.getByRole("checkbox", { name: "Nave Ejemplo", exact: true }).check()
+  await page.keyboard.press("Escape")
+  await page.getByRole("button", { name: /^Ordenar por Horas/ }).click()
+  await page.getByRole("button", { name: /^Ordenar por Horas/ }).click()
+
+  const cabeceras = await tabla(page).locator("thead th[data-columna] span.truncate").evaluateAll((xs) => xs.map((x) => x.textContent?.trim() ?? ""))
+  const codigos = await cuerpo(page).locator("td:first-child").evaluateAll((xs) => xs.map((x) => x.textContent?.trim() ?? ""))
+  expect(codigos.length).toBeGreaterThan(0)
+
+  await page.getByRole("button", { name: "Exportar", exact: true }).click()
+  await expect(page.locator("[data-menu-exportar]")).toBeVisible()
+  await page.screenshot({ path: test.info().outputPath("menu-exportar.png") })
+  const descarga = page.waitForEvent("download")
+  await page.getByRole("button", { name: "Exportar CSV", exact: true }).click()
+  const archivo = await descarga
+  expect(archivo.suggestedFilename()).toMatch(/^Hojillas \d{4}-\d{2}-\d{2}\.csv$/)
+  const bytes = await (await import("node:fs/promises")).readFile((await archivo.path())!)
+  expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]) // UTF-8 con BOM
+  const lineas = bytes.toString("utf8").slice(1).split("\r\n").filter(Boolean)
+  const titulos = lineas[0]!.split(";")
+  expect(titulos).toEqual(cabeceras.filter((t) => t !== ""))
+  expect(titulos).not.toContain("Trabajador")
+  expect(titulos).not.toContain("Extras")
+  expect(lineas.slice(1).map((l) => l.split(";")[0])).toEqual(codigos)
+  const iObra = titulos.indexOf("Obra")
+  expect(new Set(lineas.slice(1).map((l) => l.split(";")[iObra]))).toEqual(new Set(["Nave Ejemplo"]))
+  const iHoras = titulos.indexOf("Horas")
+  const horas = lineas.slice(1).map((l) => Number((l.split(";")[iHoras] ?? "").replace(",", ".")))
+  expect(horas).toEqual([...horas].sort((a, b) => b - a))
 })

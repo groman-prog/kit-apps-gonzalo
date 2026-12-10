@@ -25,6 +25,14 @@ test.describe("capturas de la demo", () => {
     await captura(page, info, "tabla-desplazada")
   })
 
+  test("tabla, menú Exportar", async ({ page }, info) => {
+    await page.goto("/tabla")
+    await expect(page.locator("[data-kit='tabla'] tbody tr[data-fila]").first()).toBeVisible()
+    await page.getByRole("button", { name: "Exportar", exact: true }).click()
+    await expect(page.locator("[data-menu-exportar]")).toBeVisible()
+    await captura(page, info, "tabla-exportar")
+  })
+
   test("formulario", async ({ page }, info) => {
     await page.goto("/formulario")
     await page.getByRole("textbox", { name: "Nombre" }).fill("Nave Ejemplo")
