@@ -1,6 +1,7 @@
 // GRL-773 · Manejador de la puerta de escritura de reportes para Control Center.
 // Sin importaciones de Deno: las dependencias se inyectan para poder probarlo.
 // GRL-904: acepta además `{ reporte_id, estado: "cerrado" }` sin texto: cierra el reporte sin escribir nada.
+// GRL-971: acepta además `{ reporte_id, accion: "reabrir" }` sin texto: lo saca de `cerrado` (en_curso).
 // GRL-799: acepta además un `estado` opcional (`en_curso` o `resuelto`) que la RPC aplica con el mensaje.
 
 export interface ResultadoRpc {
@@ -26,6 +27,8 @@ export interface Dependencias {
   ) => Promise<ResultadoRpc>;
   /** Llama a public.cerrar_reporte_control_center(p_reporte_id): cierra sin mensaje ni aviso (GRL-904). */
   cerrarReporte: (reporteId: string) => Promise<ResultadoCierre>;
+  /** Llama a public.reabrir_reporte_control_center(p_reporte_id): de `cerrado` a `en_curso` (GRL-971). */
+  reabrirReporte: (reporteId: string) => Promise<ResultadoCierre>;
 }
 
 export interface ResultadoCierre {
@@ -82,13 +85,36 @@ export async function manejar(req: Request, deps: Dependencias): Promise<Respons
     return responder(400, { error: "Cuerpo no válido." });
   }
   const campos = cuerpo as Record<string, unknown>;
-  if (Object.keys(campos).some((k) => k !== "reporte_id" && k !== "texto" && k !== "estado")) {
+  if (
+    Object.keys(campos).some(
+      (k) => k !== "reporte_id" && k !== "texto" && k !== "estado" && k !== "accion",
+    )
+  ) {
     return responder(400, { error: "Campos desconocidos." });
   }
   const reporteId = campos["reporte_id"];
   const textoBruto = campos["texto"];
   if (typeof reporteId !== "string" || !UUID.test(reporteId)) {
     return responder(400, { error: "reporte_id no es un uuid válido." });
+  }
+  if (campos["accion"] !== undefined) {
+    // GRL-971: reabrir va solo, sin texto ni estado: saca el reporte de `cerrado` sin escribir nada.
+    if (campos["accion"] !== "reabrir" || Object.keys(campos).length !== 2) {
+      return responder(400, { error: "Para reabrir solo se envían reporte_id y accion." });
+    }
+    let vuelta: ResultadoCierre;
+    try {
+      vuelta = await deps.reabrirReporte(reporteId);
+    } catch {
+      return responder(500, { error: "Error del servidor." });
+    }
+    if (vuelta.error) {
+      if (vuelta.error.code === "P0002") return responder(404, { error: "No existe ese reporte." });
+      if (vuelta.error.code === "55000")
+        return responder(409, { error: "El reporte no estaba cerrado." });
+      return responder(500, { error: "Error del servidor." });
+    }
+    return responder(200, { ok: true, estado: "en_curso" });
   }
   if (campos["estado"] === "cerrado") {
     // Cerrar no lleva texto: con texto no es el cuerpo esperado.
