@@ -17,6 +17,7 @@ function crear(
     secreto?: string | undefined;
     rpc?: ResultadoRpc | Error;
     cierre?: ResultadoCierre | Error;
+    reapertura?: ResultadoCierre | Error;
   } = {},
 ) {
   const secreto = "secreto" in opciones ? opciones.secreto : CLAVE;
@@ -30,8 +31,13 @@ function crear(
     if (cierre instanceof Error) throw cierre;
     return cierre;
   });
-  const deps: Dependencias = { entorno: () => secreto, llamarRpc, cerrarReporte };
-  return { deps, llamarRpc, cerrarReporte };
+  const reapertura = opciones.reapertura ?? { error: null };
+  const reabrirReporte = vi.fn(async () => {
+    if (reapertura instanceof Error) throw reapertura;
+    return reapertura;
+  });
+  const deps: Dependencias = { entorno: () => secreto, llamarRpc, cerrarReporte, reabrirReporte };
+  return { deps, llamarRpc, cerrarReporte, reabrirReporte };
 }
 
 function peticion(
@@ -245,6 +251,54 @@ describe("escribir-reporte-control-center, manejador", () => {
     expect(cerrarReporte).not.toHaveBeenCalled();
   });
 
+  it("GRL-971: reabre sin texto, con 200, sin cerrar ni escribir", async () => {
+    const { deps, llamarRpc, cerrarReporte, reabrirReporte } = crear();
+    const r = await manejar(peticion({ reporte_id: ID, accion: "reabrir" }), deps);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ ok: true, estado: "en_curso" });
+    expect(reabrirReporte).toHaveBeenCalledWith(ID);
+    expect(cerrarReporte).not.toHaveBeenCalled();
+    expect(llamarRpc).not.toHaveBeenCalled();
+  });
+
+  it("GRL-971: 409 si no estaba cerrado, 404 si no existe, 500 con otro error", async () => {
+    const no = crear({ reapertura: { error: { code: "55000" } } });
+    expect((await manejar(peticion({ reporte_id: ID, accion: "reabrir" }), no.deps)).status).toBe(
+      409,
+    );
+    const nada = crear({ reapertura: { error: { code: "P0002" } } });
+    expect((await manejar(peticion({ reporte_id: ID, accion: "reabrir" }), nada.deps)).status).toBe(
+      404,
+    );
+    const falla = crear({ reapertura: new Error("detalle interno") });
+    const r = await manejar(peticion({ reporte_id: ID, accion: "reabrir" }), falla.deps);
+    expect(r.status).toBe(500);
+    expect(await r.text()).not.toContain("detalle interno");
+  });
+
+  it.each([
+    ["con texto", { reporte_id: ID, accion: "reabrir", texto: "Hola" }],
+    ["con estado", { reporte_id: ID, accion: "reabrir", estado: "cerrado" }],
+    ["otra acción", { reporte_id: ID, accion: "borrar" }],
+  ])("GRL-971: 400 al reabrir %s", async (_n, cuerpo) => {
+    const { deps, cerrarReporte, llamarRpc, reabrirReporte } = crear();
+    const r = await manejar(peticion(cuerpo), deps);
+    expect(r.status).toBe(400);
+    expect(reabrirReporte).not.toHaveBeenCalled();
+    expect(cerrarReporte).not.toHaveBeenCalled();
+    expect(llamarRpc).not.toHaveBeenCalled();
+  });
+
+  it("GRL-971: 401 sin clave válida al reabrir", async () => {
+    const { deps, reabrirReporte } = crear();
+    const r = await manejar(
+      peticion({ reporte_id: ID, accion: "reabrir" }, { auth: "Bearer otra" }),
+      deps,
+    );
+    expect(r.status).toBe(401);
+    expect(reabrirReporte).not.toHaveBeenCalled();
+  });
+
   it("compara en tiempo constante: iguales y distintos", () => {
     expect(igualesEnTiempoConstante("abc", "abc")).toBe(true);
     expect(igualesEnTiempoConstante("abc", "abd")).toBe(false);
@@ -316,5 +370,31 @@ describe("escribir-reporte-control-center, archivos", () => {
     );
     expect(codigo).not.toMatch(/console\./);
     expect(codigo).not.toContain("Deno.env");
+  });
+});
+
+describe("migración GRL-971 (reabrir)", () => {
+  const sql = readFileSync(
+    "supabase/migrations/20261210000108_reabrir_reporte_control_center.sql",
+    "utf8",
+  );
+  const FUNC = "public.reabrir_reporte_control_center(uuid)";
+  it("solo service_role la ejecuta y es security definer con search_path fijo", () => {
+    expect(sql).toContain(`revoke all on function ${FUNC} from public, anon, authenticated;`);
+    expect(sql).toContain(`grant execute on function ${FUNC} to service_role;`);
+    expect(sql.match(/grant execute on function[^;]*;/gi) ?? []).toHaveLength(1);
+    expect(sql).toMatch(/security definer/i);
+    expect(sql).toMatch(/set search_path = /i);
+    expect(sql).not.toMatch(/auth\.uid\(\)/i);
+  });
+  it("solo pasa de cerrado a en_curso, sin mensajes ni avisos", () => {
+    expect(sql).toContain("set estado = 'en_curso'");
+    expect(sql).toMatch(/is distinct from 'cerrado'/);
+    expect(sql).not.toMatch(/insert into/i);
+  });
+  it("tiene su deshacer", () => {
+    expect(
+      readFileSync("supabase/deshacer/20261210000108_reabrir_reporte_control_center.sql", "utf8"),
+    ).toContain("drop function if exists public.reabrir_reporte_control_center(uuid);");
   });
 });

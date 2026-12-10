@@ -20,6 +20,16 @@ Deno.serve((req) =>
       );
       return { data: (data as string | null) ?? null, error: error ? { code: error.code } : null };
     },
+    reabrirReporte: async (reporteId) => {
+      const url = Deno.env.get("SUPABASE_URL");
+      const clave = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (!url || !clave) throw new Error("Falta la configuración de Supabase.");
+      const cliente = createClient(url, clave, { auth: { persistSession: false } });
+      const { error } = await cliente.rpc("reabrir_reporte_control_center", {
+        p_reporte_id: reporteId,
+      });
+      return { error: error ? { code: error.code } : null };
+    },
     cerrarReporte: async (reporteId) => {
       const url = Deno.env.get("SUPABASE_URL");
       const clave = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
