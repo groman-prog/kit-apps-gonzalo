@@ -1,7 +1,7 @@
 {
   "name": "kit-apps-gonzalo",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "type": "module",
   "exports": {
     "./prueba": {
@@ -23,6 +23,10 @@
     "./reportes": {
       "types": "./paquete/compilado/reportes/index.d.ts",
       "import": "./paquete/compilado/reportes/index.js"
+    },
+    "./copias": {
+      "types": "./paquete/compilado/copias/index.d.ts",
+      "import": "./paquete/compilado/copias/index.js"
     },
     "./tabla": {
       "types": "./paquete/compilado/tabla/index.d.ts",

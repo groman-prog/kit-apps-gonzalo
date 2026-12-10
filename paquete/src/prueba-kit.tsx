@@ -2,7 +2,7 @@
  * Pieza de prueba del paquete (GRL-825). Sirve para comprobar que una app usa el kit como
  * dependencia, sin copiar su código, y que Lovable la compila y la muestra bien.
  */
-export const VERSION_PAQUETE = "0.7.0"
+export const VERSION_PAQUETE = "0.8.0"
 
 export function PruebaKit() {
   return (
