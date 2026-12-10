@@ -1,12 +1,13 @@
-// Manejador común de la ruta de la copia nocturna (GRL-832). Cada app lo monta en `/api/public/copia-diaria`
-// (la herramienta de tareas programadas de Lovable solo llama a rutas de ahí) con sus propias dependencias.
+// Manejador común de la ruta de la copia nocturna (GRL-832). Cada app lo monta en `/api/public/copia-diaria` con
+// sus propias dependencias. La llama la tarea programada propia de la app (plantillas/copias/tarea-propia.sql),
+// con una clave que solo vive en la caja fuerte (Vault) de su base: `autenticarConToken` la comprueba.
 import type { ResultadoTanda } from "./copia.js"
 import { decidirIntento, trasFallo, ESTADO_INICIAL, type EstadoReintentos } from "./reintentos.js"
 
 const CAB = { "Content-Type": "application/json", "Cache-Control": "no-store" }
 
 export interface DependenciasRuta {
-  /** `authenticateCronRequest`: devuelve una respuesta de rechazo o null si el secreto es correcto. */
+  /** Devuelve una respuesta de rechazo o null si la llamada trae la clave buena (ver `autenticarConToken`). */
   autenticar: (r: Request) => Promise<Response | null>
   /** ¿La copia de hoy ya está completa? Entonces la llamada no hace nada. */
   yaHecha: () => Promise<boolean>
@@ -15,6 +16,28 @@ export interface DependenciasRuta {
   guardarReintentos?: (e: EstadoReintentos) => Promise<void>
   tanda: () => Promise<ResultadoTanda>
   ahora?: () => Date
+}
+
+/**
+ * Comprueba `Authorization: Bearer <clave>` con `validar` (en cada app, una función de la base que compara con la
+ * clave de su caja fuerte). Si no vale y hay `respaldo` (p. ej. `authenticateCronRequest` de Lovable), prueba con él.
+ * Sin clave buena: 401, sin decir por qué.
+ */
+export async function autenticarConToken(
+  r: Request,
+  validar: (token: string) => Promise<boolean>,
+  respaldo?: (r: Request) => Promise<Response | null>,
+): Promise<Response | null> {
+  const token = /^Bearer ([^\s,]+)$/.exec(r.headers.get("authorization") ?? "")?.[1]
+  if (token) {
+    try {
+      if (await validar(token)) return null
+    } catch {
+      // Si la base no responde, se prueba el respaldo; si tampoco, 401.
+    }
+  }
+  if (respaldo) return respaldo(r)
+  return new Response("Unauthorized", { status: 401 })
 }
 
 const responder = (cuerpo: unknown, status = 200) =>

@@ -1,5 +1,25 @@
 import { decidirIntento, trasFallo, ESTADO_INICIAL } from "./reintentos.js";
 const CAB = { "Content-Type": "application/json", "Cache-Control": "no-store" };
+/**
+ * Comprueba `Authorization: Bearer <clave>` con `validar` (en cada app, una función de la base que compara con la
+ * clave de su caja fuerte). Si no vale y hay `respaldo` (p. ej. `authenticateCronRequest` de Lovable), prueba con él.
+ * Sin clave buena: 401, sin decir por qué.
+ */
+export async function autenticarConToken(r, validar, respaldo) {
+    const token = /^Bearer ([^\s,]+)$/.exec(r.headers.get("authorization") ?? "")?.[1];
+    if (token) {
+        try {
+            if (await validar(token))
+                return null;
+        }
+        catch {
+            // Si la base no responde, se prueba el respaldo; si tampoco, 401.
+        }
+    }
+    if (respaldo)
+        return respaldo(r);
+    return new Response("Unauthorized", { status: 401 });
+}
 const responder = (cuerpo, status = 200) => new Response(JSON.stringify(cuerpo), { status, headers: CAB });
 export async function manejarCopiaDiaria(r, d) {
     if (r.method !== "POST")

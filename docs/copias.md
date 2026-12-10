@@ -11,17 +11,21 @@ lógica es común: `import { … } from "kit-apps-gonzalo/copias"`. La primera a
 - **Dónde.** Contenedor `gonzalo-copias-apps-k7m2qx` de Scaleway (París), con retención de 30 días que nadie puede
   borrar ni acortar. Rutas `diarias/<app>/<fecha>/`, `mensuales/<app>/<AAAA-MM>/` (el día 1) y `archivos/<app>/`
   (cada archivo una sola vez, por su huella).
-- **Por tandas.** La tarea programada de Lovable corta la llamada a los 5 segundos y, al cortarla, el servidor deja
-  de trabajar (pasó la noche del 10 dic 2026). Por eso cada llamada trabaja 3 segundos como mucho, apunta en la
-  tabla `copias_progreso` lo que ha hecho y la siguiente sigue desde ahí. Una tabla ya subida hoy no se repite. El
-  manifiesto y la fila de `copias_registro` se escriben solo al final. Esa fila es la que mira la luz «Copias» de
-  Control Center.
-- **Reintentos con espera creciente** (Gonzalo, 10 dic 2026). Si una tanda falla, la siguiente espera 5 minutos; si
-  vuelve a fallar, 10; luego 20 y luego 40. Tras cuatro fallos seguidos no se insiste más esa noche. Una tanda que
-  sale bien pone la cuenta a cero.
-- **Cuándo.** Una tarea programada de Lovable llama cada 5 minutos de 01:00 a 04:55 UTC (`CRON_COPIA`, de 2:00 a
-  5:55 en España en invierno). Cuando la copia del día está completa, las llamadas siguientes responden
-  `{"ok":true,"ya_hecha":true}` y no hacen nada.
+- **Una llamada, la copia entera.** Cada app tiene su propia tarea programada en la base
+  (`plantillas/copias/tarea-propia.sql`), que espera la respuesta hasta 4 minutos. La copia tarda menos de uno.
+  Antes se usaba la herramienta de tareas programadas de Lovable, pero solo espera 5 segundos y, al cortar, el
+  servidor deja de trabajar (pasó la noche del 10 dic 2026). Como red, lo hecho se apunta en la tabla
+  `copias_progreso`: si una llamada se corta a mitad, la siguiente sigue donde se quedó. El manifiesto y la fila
+  de `copias_registro` se escriben solo al final. Esa fila es la que mira la luz «Copias» de Control Center.
+- **La clave de la tarea.** Se crea al azar dentro de la base y vive solo en su caja fuerte (Vault). Nadie la ve:
+  la tarea la lee al llamar y la ruta la comprueba con `copia_token_valido` (`autenticarConToken` del kit). No
+  depende de la clave de tareas de Lovable, que Lovable cambia cada cierto tiempo.
+- **Reintentos con espera creciente** (Gonzalo, 10 dic 2026). Si una llamada falla, la siguiente espera 5
+  minutos; si vuelve a fallar, 10; luego 20 y luego 40. Tras cuatro fallos seguidos no se insiste más esa noche.
+  Una llamada que sale bien pone la cuenta a cero.
+- **Cuándo.** La tarea llama cada 5 minutos de 01:00 a 04:55 UTC (`CRON_COPIA`, de 2:00 a 5:55 en España en
+  invierno): es el reloj de los reintentos. Cuando la copia del día está completa, las llamadas siguientes
+  responden `{"ok":true,"ya_hecha":true}` y no hacen nada.
 - **Si no sale.** Si por la mañana no hay fila de hoy en `copias_registro`, o la hay con archivos fallidos, la
   revisión de cada hora avisa a Gonzalo.
 
@@ -32,10 +36,13 @@ lógica es común: `import { … } from "kit-apps-gonzalo/copias"`. La primera a
    `supabase/migrations/20261209150000_grl832_copias_registro.sql` y `…_copias_progreso.sql`.
 2. `src/lib/copias/copia.server.ts`: la conexión real (`Fuente`, `Registro`, `Progreso`, almacén y llave), con su
    nombre corto (`app`).
-3. La ruta `src/routes/api/public/copia-diaria.ts` con `manejarCopiaDiaria` y `authenticateCronRequest`.
+3. La ruta `src/routes/api/public/copia-diaria.ts` con `manejarCopiaDiaria` y `autenticarConToken` (que llama a
+   `copia_token_valido` con la conexión de servidor).
 4. Los secretos `SCALEWAY_ACCESS_KEY`, `SCALEWAY_SECRET_KEY` y `COPIAS_LLAVE_PUBLICA` en Lovable. Crearlos o darles
    un uso nuevo necesita el sí de Gonzalo.
-5. La tarea programada (herramienta de Lovable, ruta `/api/public/copia-diaria`, horario `CRON_COPIA`).
+5. La tarea programada propia: una migración con `plantillas/copias/tarea-propia.sql`, cambiando `URL_PUBLICADA`.
+   Crea la clave en la caja fuerte (necesita el sí de Gonzalo), las dos funciones y la tarea `copia-diaria-propia`.
+   No se usa la herramienta de tareas de Lovable.
 
 ## Pendiente
 

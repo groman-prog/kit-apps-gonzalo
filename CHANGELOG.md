@@ -16,6 +16,15 @@ Reglas:
 
 ## Sin versión todavía
 
+## 0.9.0 (10 dic 2026)
+
+- GRL-832: la copia diaria deja de ir a trozos de 3 segundos. Cada app tiene su propia tarea programada en la base
+  (`plantillas/copias/tarea-propia.sql`), que espera hasta 4 minutos, y una llamada hace la copia entera. Si se
+  corta a mitad, la siguiente sigue donde se quedó. La clave de la tarea vive solo en la caja fuerte (Vault) de la
+  base y la ruta la comprueba con `autenticarConToken`. Se ve: no. Para adoptarla: subir el kit, aplicar la
+  plantilla en una migración (necesita el sí de Gonzalo, porque crea una clave), cambiar la ruta a
+  `autenticarConToken` y quitar la tarea de la herramienta de Lovable.
+
 ## 0.8.0 (10 dic 2026)
 
 - GRL-832: `kit-apps-gonzalo/copias`, la copia diaria de las apps en Scaleway, traída de Terrats (cifrado con la

@@ -2,10 +2,12 @@ import { type JwkRsa } from "./cifrado.js";
 import { type Almacen } from "./s3.js";
 /** Un archivo mayor que esto no se copia (cabe entero en memoria al cifrarlo) y queda anotado como fallido. */
 export declare const MAX_BYTES_ARCHIVO: number;
-/** Archivos nuevos por tanda: el resto queda pendiente y entra en la tanda siguiente. */
+/** Archivos nuevos por llamada: el resto queda pendiente y entra en la llamada siguiente. */
 export declare const MAX_ARCHIVOS_NUEVOS = 200;
-/** Tiempo de trabajo de cada tanda: deja margen hasta los 5 segundos que espera la tarea programada. */
-export declare const PLAZO_TANDA_MS = 3000;
+/** Lo que espera la tarea programada propia la respuesta (`timeout_milliseconds` de la plantilla SQL). */
+export declare const ESPERA_TAREA_MS: number;
+/** Tiempo de trabajo de cada llamada: la copia tarda menos de un minuto; deja margen hasta `ESPERA_TAREA_MS`. */
+export declare const PLAZO_TANDA_MS: number;
 /** Tablas que nunca entran: guardan el hash de una clave o son el propio registro de copias. */
 export declare const TABLAS_EXCLUIDAS: Set<string>;
 /** Columnas con nombre de secreto: se quitan de cualquier tabla y se anota cuáles en el manifiesto. */

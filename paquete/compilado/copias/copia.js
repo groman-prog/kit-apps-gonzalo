@@ -1,18 +1,21 @@
 // Copia diaria de una app en Scaleway (GRL-832; a la caja común el 10 dic 2026). Lógica pura: la base, los
 // archivos, el registro, el progreso y el almacén se inyectan; cada app pone su nombre y su conexión.
 //
-// Por tandas (10 dic 2026): la tarea programada de Lovable corta la llamada a los 5 segundos y, al cortarla, el
-// servidor deja de trabajar. Por eso cada llamada trabaja como mucho `plazoMs` (3 s por defecto), apunta lo hecho
-// en el progreso del día y la siguiente sigue donde se quedó. Las tablas ya subidas hoy no se repiten; los
-// archivos ya copiados nunca se repiten. El manifiesto y la fila del registro solo se escriben al final.
+// Una llamada, la copia entera (10 dic 2026): la tarea programada es propia de cada app (plantillas/copias) y
+// espera la respuesta hasta `ESPERA_TAREA_MS`, así que cada llamada hace la copia completa. Como red, lo hecho se
+// apunta en el progreso del día: si una llamada se corta a mitad, la siguiente sigue donde se quedó en vez de
+// empezar de cero. Las tablas ya subidas hoy no se repiten; los archivos ya copiados nunca se repiten. El
+// manifiesto y la fila del registro solo se escriben al final.
 import { cifrar } from "./cifrado.js";
 import { sha256Hex } from "./s3.js";
 /** Un archivo mayor que esto no se copia (cabe entero en memoria al cifrarlo) y queda anotado como fallido. */
 export const MAX_BYTES_ARCHIVO = 40 * 1024 * 1024;
-/** Archivos nuevos por tanda: el resto queda pendiente y entra en la tanda siguiente. */
+/** Archivos nuevos por llamada: el resto queda pendiente y entra en la llamada siguiente. */
 export const MAX_ARCHIVOS_NUEVOS = 200;
-/** Tiempo de trabajo de cada tanda: deja margen hasta los 5 segundos que espera la tarea programada. */
-export const PLAZO_TANDA_MS = 3000;
+/** Lo que espera la tarea programada propia la respuesta (`timeout_milliseconds` de la plantilla SQL). */
+export const ESPERA_TAREA_MS = 4 * 60_000;
+/** Tiempo de trabajo de cada llamada: la copia tarda menos de un minuto; deja margen hasta `ESPERA_TAREA_MS`. */
+export const PLAZO_TANDA_MS = 3 * 60_000;
 /** Tablas que nunca entran: guardan el hash de una clave o son el propio registro de copias. */
 export const TABLAS_EXCLUIDAS = new Set([
     "clave_lectura_control_center",
