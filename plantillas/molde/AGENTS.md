@@ -143,8 +143,8 @@ avisos de fallos y el alta en Control Center ya vienen puestos. Proyecto de Line
   solo por invitación (ficha «Entrar y usuarios»). Cualquier cambio necesita el sí de Gonzalo.
 - Políticas de la base: `supabase/migrations/`, `supabase/tests/` y `supabase/config.toml`.
 - Datos personales: PENDIENTE (qué datos de personas guarda la app y cuáles no).
-- Secretos: `.env` no se lee. `CONTROL_CENTER_WRITE_SECRET` lo guarda Lovable y solo lo usa la función
-  `escribir-reporte-control-center`.
+- Secretos: `.env` no se lee. `CONTROL_CENTER_WRITE_SECRET` lo guarda Lovable y solo lo usan las funciones
+  `escribir-reporte-control-center` y, si la app tiene agentes de IA, `agentes-control-center` (GRL-955).
 - Correos: solo los de Supabase Auth para invitar y cambiar la contraseña.
 
 ## Ciclo completo de Claude con el conector de Lovable (lo propio de NOMBRE DE LA APP)

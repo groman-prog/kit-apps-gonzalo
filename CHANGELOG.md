@@ -16,6 +16,13 @@ Reglas:
 
 ## Sin versión todavía
 
+- GRL-955: el molde trae la puerta `agentes-control-center` (Control Center configura los agentes de IA de la app con
+  la misma clave de escritura: interruptor, modelo, instrucciones, versión, autonomía, topes y precios), su
+  migración `20261210000107_agentes_configurar.sql` (función `agente_configurar_desde_control_center`, solo el
+  servidor; nunca crea agentes ni acepta una versión anterior), su deshacer, `rls_agentes_configurar.sql`, su test y
+  el bloque de `config.toml.molde`. Los importes pasan a ser millonésimas de crédito de Lovable (Gonzalo, 10 dic
+  2026). El paquete no cambia. Se ve: no. En las apps: solo las que tienen agentes (Terrats).
+
 - GRL-963: la receta `publicar` despliega aparte las funciones de servidor que cambian (`deploy_project` no lo hace) y
   comprueba que responden con lo nuevo. Se ve: no. En las apps: tanda de lo común.
 

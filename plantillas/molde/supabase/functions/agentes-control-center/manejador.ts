@@ -1,0 +1,179 @@
+// GRL-955 · Puerta de Control Center para configurar los agentes de IA de la app (autenticación: secreto Bearer,
+// el mismo CONTROL_CENTER_WRITE_SECRET de escribir-reporte-control-center; sí de Gonzalo del 10 dic 2026).
+// Una sola acción, `configurar`: Control Center manda la foto completa de los ajustes de un agente que ya existe
+// (nunca crea agentes) y la app la guarda en agente_config. No acepta una versión anterior a la que tiene.
+// Sin importaciones de Deno: las dependencias se inyectan para poder probarlo.
+
+export interface Ajustes {
+  clave: string;
+  version: number;
+  activo: boolean;
+  modelo: string;
+  instrucciones: string;
+  autonomia: "propone" | "actua";
+  tope_gasto_dia_micros: number | null;
+  tope_tiempo_ms: number | null;
+  precio_entrada_micros_millon: number | null;
+  precio_salida_micros_millon: number | null;
+}
+
+export interface ResultadoConfigurar {
+  version: number | null;
+  error: { code?: string | null | undefined } | null;
+}
+
+export interface Dependencias {
+  /** Lee una variable de entorno (se llama dentro del manejador, nunca al cargar el módulo). */
+  entorno: (nombre: string) => string | undefined;
+  /** Llama a public.agente_configurar_desde_control_center(...) con la clave de servicio. */
+  configurar: (ajustes: Ajustes) => Promise<ResultadoConfigurar>;
+}
+
+export const MAX_INSTRUCCIONES = 20000;
+const CLAVE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const AUTONOMIAS: readonly string[] = ["propone", "actua"];
+const CAMPOS: readonly string[] = [
+  "accion",
+  "clave",
+  "version",
+  "activo",
+  "modelo",
+  "instrucciones",
+  "autonomia",
+  "tope_gasto_dia_micros",
+  "tope_tiempo_ms",
+  "precio_entrada_micros_millon",
+  "precio_salida_micros_millon",
+];
+
+const CABECERAS = { "Content-Type": "application/json", "Cache-Control": "no-store" };
+
+function responder(estado: number, cuerpo?: Record<string, unknown>): Response {
+  if (estado === 204) return new Response(null, { status: 204, headers: CABECERAS });
+  return new Response(JSON.stringify(cuerpo ?? {}), { status: estado, headers: CABECERAS });
+}
+
+async function huella(valor: string): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(valor)));
+}
+
+/** Comparación en tiempo constante: se comparan los SHA-256 (siempre de la misma longitud) byte a byte. */
+export async function clavesIguales(a: string, b: string): Promise<boolean> {
+  const [ha, hb] = await Promise.all([huella(a), huella(b)]);
+  let diferencia = 0;
+  for (let i = 0; i < ha.length; i++) diferencia |= (ha[i] ?? 0) ^ (hb[i] ?? 1);
+  return diferencia === 0;
+}
+
+function enteroONulo(valor: unknown, minimo: number, maximo: number): valor is number | null {
+  return (
+    valor === null ||
+    (typeof valor === "number" && Number.isSafeInteger(valor) && valor >= minimo && valor <= maximo)
+  );
+}
+
+/** Comprueba el cuerpo de `configurar`. Devuelve los ajustes o el motivo del rechazo. */
+export function leerAjustes(campos: Record<string, unknown>): Ajustes | string {
+  const clave = campos["clave"];
+  if (typeof clave !== "string" || clave.length > 60 || !CLAVE.test(clave))
+    return "Clave no válida.";
+  const version = campos["version"];
+  if (
+    typeof version !== "number" ||
+    !Number.isSafeInteger(version) ||
+    version < 1 ||
+    version > 2147483647
+  ) {
+    return "Versión no válida.";
+  }
+  if (typeof campos["activo"] !== "boolean") return "Falta si está activo.";
+  const modelo = campos["modelo"];
+  if (typeof modelo !== "string" || modelo.trim().length === 0 || modelo.trim().length > 120) {
+    return "Modelo no válido.";
+  }
+  const instrucciones = campos["instrucciones"];
+  if (typeof instrucciones !== "string" || instrucciones.length > MAX_INSTRUCCIONES) {
+    return "Instrucciones no válidas.";
+  }
+  const autonomia = campos["autonomia"];
+  if (typeof autonomia !== "string" || !AUTONOMIAS.includes(autonomia))
+    return "Autonomía no válida.";
+  const topeGasto = campos["tope_gasto_dia_micros"];
+  const topeTiempo = campos["tope_tiempo_ms"];
+  const precioEntrada = campos["precio_entrada_micros_millon"];
+  const precioSalida = campos["precio_salida_micros_millon"];
+  if (!enteroONulo(topeGasto, 0, Number.MAX_SAFE_INTEGER)) return "Tope de gasto no válido.";
+  if (!enteroONulo(topeTiempo, 1000, 300000)) return "Tope de tiempo no válido.";
+  if (!enteroONulo(precioEntrada, 0, Number.MAX_SAFE_INTEGER))
+    return "Precio de entrada no válido.";
+  if (!enteroONulo(precioSalida, 0, Number.MAX_SAFE_INTEGER)) return "Precio de salida no válido.";
+  return {
+    clave,
+    version,
+    activo: campos["activo"] as boolean,
+    modelo: modelo.trim(),
+    instrucciones,
+    autonomia: autonomia as Ajustes["autonomia"],
+    tope_gasto_dia_micros: topeGasto,
+    tope_tiempo_ms: topeTiempo,
+    precio_entrada_micros_millon: precioEntrada,
+    precio_salida_micros_millon: precioSalida,
+  };
+}
+
+export async function manejar(req: Request, deps: Dependencias): Promise<Response> {
+  if (req.method === "OPTIONS") return responder(204);
+  if (req.method !== "POST") return responder(405, { error: "Método no permitido." });
+
+  const secreto = deps.entorno("CONTROL_CENTER_WRITE_SECRET");
+  if (!secreto) return responder(500, { error: "Error del servidor." });
+
+  const coincide = /^Bearer (.+)$/.exec(req.headers.get("Authorization") ?? "");
+  if (!coincide || !(await clavesIguales(coincide[1] ?? "", secreto))) {
+    return responder(401, { error: "No autorizado." });
+  }
+
+  let cuerpo: unknown;
+  try {
+    cuerpo = await req.json();
+  } catch {
+    return responder(400, { error: "JSON no válido." });
+  }
+  if (typeof cuerpo !== "object" || cuerpo === null || Array.isArray(cuerpo)) {
+    return responder(400, { error: "Cuerpo no válido." });
+  }
+  const campos = cuerpo as Record<string, unknown>;
+  if (Object.keys(campos).some((k) => !CAMPOS.includes(k))) {
+    return responder(400, { error: "Campos desconocidos." });
+  }
+  if (campos["accion"] !== "configurar") return responder(400, { error: "Acción no válida." });
+  // Es la foto completa: todos los campos son obligatorios (los topes y precios, null si no hay).
+  if (CAMPOS.some((k) => !(k in campos))) return responder(400, { error: "Faltan campos." });
+
+  const ajustes = leerAjustes(campos);
+  if (typeof ajustes === "string") return responder(400, { error: ajustes });
+
+  let resultado: ResultadoConfigurar;
+  try {
+    resultado = await deps.configurar(ajustes);
+  } catch {
+    return responder(500, { error: "Error del servidor." });
+  }
+  if (resultado.error) {
+    // Se distingue por SQLSTATE, no por el texto del error.
+    const codigo = resultado.error.code;
+    if (codigo === "P0002") return responder(404, { error: "No existe ese agente." });
+    if (codigo === "55000") {
+      return responder(409, { error: "La app ya tiene una versión más nueva." });
+    }
+    if (codigo === "22023") {
+      return responder(400, { error: "Este agente no admite esa autonomía." });
+    }
+    if (codigo === "23514" || codigo === "23502") {
+      return responder(400, { error: "Ajustes no válidos." });
+    }
+    return responder(500, { error: "Error del servidor." });
+  }
+  if (resultado.version === null) return responder(500, { error: "Error del servidor." });
+  return responder(200, { ok: true, version: resultado.version });
+}
