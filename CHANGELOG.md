@@ -16,6 +16,9 @@ Reglas:
 
 ## Sin versión todavía
 
+- GRL-963: la receta `publicar` despliega aparte las funciones de servidor que cambian (`deploy_project` no lo hace) y
+  comprueba que responden con lo nuevo. Se ve: no. En las apps: tanda de lo común.
+
 ## 0.7.0 (9 dic 2026)
 
 - GRL-950: `kit-apps-gonzalo/agentes`, la pieza común de los agentes de IA (solo servidor): llamada a la pasarela de
