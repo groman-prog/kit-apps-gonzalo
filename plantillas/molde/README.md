@@ -22,7 +22,8 @@ proyecto «Molde de apps» con este mismo código: las apps nuevas nacen de él.
 1. Crea el proyecto en Lovable copiando el molde (`remix_project`, con el nombre de la app) y espera a que Gonzalo lo
    conecte con GitHub. Añade el repositorio a la sesión.
 2. Cambia lo propio en `src/lib/app.ts` (nombre, dirección publicada y datos que no se escriben en un reporte), el
-   título de `src/routes/__root.tsx`, `AGENTS.md` (las partes
+   título de `src/routes/__root.tsx`, la clave del resumen en `supabase/migrations/20261209000101_base_comun_reportes.sql`
+   (`'clave', 'clave-de-la-app'`, antes de aplicarla), `AGENTS.md` (las partes
    «PENDIENTE»), `docs/CONTEXTO.md` y `docs/datos-confirmados.md`. Pone el kit en la última versión. PR, CI en verde y
    fusión.
 3. Activa Lovable Cloud y aplica las migraciones de `supabase/migrations/` en orden (son de la caja común, sin datos
