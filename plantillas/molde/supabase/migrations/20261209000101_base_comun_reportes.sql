@@ -381,7 +381,7 @@ begin
   end if;
 
   return jsonb_build_object(
-    'clave', 'cse-singular-stays',
+    'clave', 'clave-de-la-app', -- MOLDE: al dar de alta la app, pon aquí su clave (p. ej. «prueba-del-molde»).
     'estado', coalesce((select l.estado from public.latido_app l where l.id = 1), 'encendida'),
     'latido', now(),
     'usuarios_3_dias', (
