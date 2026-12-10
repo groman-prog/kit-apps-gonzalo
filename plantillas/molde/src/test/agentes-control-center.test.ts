@@ -1,0 +1,154 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  clavesIguales,
+  manejar,
+  type Ajustes,
+  type Dependencias,
+  type ResultadoConfigurar,
+} from "../../supabase/functions/agentes-control-center/manejador";
+
+// GRL-955 · Puerta de Control Center para configurar los agentes. Datos inventados.
+const CLAVE = "clave-de-prueba-inventada";
+
+const AJUSTES = {
+  accion: "configurar",
+  clave: "prueba-clasificar",
+  version: 2,
+  activo: true,
+  modelo: "modelo/barato",
+  instrucciones: "Ojo con las fechas.",
+  autonomia: "propone",
+  tope_gasto_dia_micros: 5000000,
+  tope_tiempo_ms: 60000,
+  precio_entrada_micros_millon: 200000,
+  precio_salida_micros_millon: 1000000,
+};
+
+function crear(
+  opciones: { secreto?: string | undefined; resultado?: ResultadoConfigurar | Error } = {},
+) {
+  const secreto = "secreto" in opciones ? opciones.secreto : CLAVE;
+  const resultado = opciones.resultado ?? { version: 2, error: null };
+  const configurar = vi.fn(async (_a: Ajustes) => {
+    if (resultado instanceof Error) throw resultado;
+    return resultado;
+  });
+  const deps: Dependencias = { entorno: () => secreto, configurar };
+  return { deps, configurar };
+}
+
+function peticion(
+  cuerpo: unknown,
+  opciones: { metodo?: string; auth?: string | null } = {},
+): Request {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const auth = opciones.auth === undefined ? `Bearer ${CLAVE}` : opciones.auth;
+  if (auth !== null) headers["Authorization"] = auth;
+  const metodo = opciones.metodo ?? "POST";
+  return new Request("http://localhost/agentes-control-center", {
+    method: metodo,
+    headers,
+    ...(metodo === "GET" || metodo === "OPTIONS"
+      ? {}
+      : { body: typeof cuerpo === "string" ? cuerpo : JSON.stringify(cuerpo) }),
+  });
+}
+
+describe("agentes-control-center, manejador", () => {
+  it("204 en OPTIONS y 405 con otro método", async () => {
+    const { deps } = crear();
+    expect((await manejar(peticion(null, { metodo: "OPTIONS" }), deps)).status).toBe(204);
+    expect((await manejar(peticion(null, { metodo: "GET" }), deps)).status).toBe(405);
+  });
+
+  it("500 si falta el secreto, sin llamar a la base", async () => {
+    const { deps, configurar } = crear({ secreto: undefined });
+    expect((await manejar(peticion(AJUSTES), deps)).status).toBe(500);
+    expect(configurar).not.toHaveBeenCalled();
+  });
+
+  it("401 sin clave o con una clave mala", async () => {
+    const { deps, configurar } = crear();
+    expect((await manejar(peticion(AJUSTES, { auth: null }), deps)).status).toBe(401);
+    expect((await manejar(peticion(AJUSTES, { auth: "Bearer otra" }), deps)).status).toBe(401);
+    expect((await manejar(peticion(AJUSTES, { auth: CLAVE }), deps)).status).toBe(401);
+    expect(configurar).not.toHaveBeenCalled();
+  });
+
+  it("400 con JSON malo, campos desconocidos, otra acción o campos que faltan", async () => {
+    const { deps, configurar } = crear();
+    expect((await manejar(peticion("{no"), deps)).status).toBe(400);
+    expect((await manejar(peticion([AJUSTES]), deps)).status).toBe(400);
+    expect((await manejar(peticion({ ...AJUSTES, crear: true }), deps)).status).toBe(400);
+    expect((await manejar(peticion({ ...AJUSTES, accion: "borrar" }), deps)).status).toBe(400);
+    const { tope_tiempo_ms: _quitado, ...sinTope } = AJUSTES;
+    expect((await manejar(peticion(sinTope), deps)).status).toBe(400);
+    expect(configurar).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["clave rara", { clave: "Con Espacios" }],
+    ["versión 0", { version: 0 }],
+    ["versión decimal", { version: 1.5 }],
+    ["activo como texto", { activo: "sí" }],
+    ["modelo vacío", { modelo: "  " }],
+    ["instrucciones demasiado largas", { instrucciones: "x".repeat(20001) }],
+    ["autonomía desconocida", { autonomia: "manda" }],
+    ["tope de gasto negativo", { tope_gasto_dia_micros: -1 }],
+    ["tope de tiempo corto", { tope_tiempo_ms: 999 }],
+    ["precio como texto", { precio_entrada_micros_millon: "0,2" }],
+  ])("400 con %s", async (_nombre, cambio) => {
+    const { deps, configurar } = crear();
+    expect((await manejar(peticion({ ...AJUSTES, ...cambio }), deps)).status).toBe(400);
+    expect(configurar).not.toHaveBeenCalled();
+  });
+
+  it("200 y la versión: manda a la base los ajustes, con el modelo sin espacios", async () => {
+    const { deps, configurar } = crear();
+    const r = await manejar(peticion({ ...AJUSTES, modelo: " modelo/barato " }), deps);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ ok: true, version: 2 });
+    const { accion: _accion, ...esperado } = AJUSTES;
+    expect(configurar).toHaveBeenCalledWith(esperado);
+  });
+
+  it("acepta topes y precios a null", async () => {
+    const { deps, configurar } = crear();
+    const sinTopes = {
+      ...AJUSTES,
+      tope_gasto_dia_micros: null,
+      tope_tiempo_ms: null,
+      precio_entrada_micros_millon: null,
+      precio_salida_micros_millon: null,
+    };
+    expect((await manejar(peticion(sinTopes), deps)).status).toBe(200);
+    expect(configurar).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["P0002", 404],
+    ["55000", 409],
+    ["22023", 400],
+    ["23514", 400],
+    ["XX000", 500],
+  ])("traduce el error %s de la base a %i", async (code, estado) => {
+    const { deps } = crear({ resultado: { version: null, error: { code } } });
+    expect((await manejar(peticion(AJUSTES), deps)).status).toBe(estado);
+  });
+
+  it("500 si la base falla o no devuelve la versión", async () => {
+    expect(
+      (await manejar(peticion(AJUSTES), crear({ resultado: new Error("caída") }).deps)).status,
+    ).toBe(500);
+    expect(
+      (await manejar(peticion(AJUSTES), crear({ resultado: { version: null, error: null } }).deps))
+        .status,
+    ).toBe(500);
+  });
+
+  it("clavesIguales compara bien", async () => {
+    expect(await clavesIguales("abc", "abc")).toBe(true);
+    expect(await clavesIguales("abc", "abd")).toBe(false);
+    expect(await clavesIguales("abc", "abcd")).toBe(false);
+  });
+});

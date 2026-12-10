@@ -1,3 +1,7 @@
 # La autenticación es el secreto CONTROL_CENTER_WRITE_SECRET (Bearer), no una sesión de Supabase.
 [functions.escribir-reporte-control-center]
 verify_jwt = false
+
+# Configurar los agentes de IA desde Control Center (GRL-955). Solo si la app tiene agentes. Mismo secreto Bearer.
+[functions.agentes-control-center]
+verify_jwt = false
