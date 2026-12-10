@@ -12,13 +12,15 @@
 
 do $$
 begin
-  if to_regnamespace('vault') is not null
-     and not exists (select 1 from vault.secrets where name = 'copia_diaria_token') then
-    perform vault.create_secret(
-      encode(extensions.gen_random_bytes(32), 'hex'),
-      'copia_diaria_token',
-      'GRL-832: clave de la tarea programada de la copia diaria. Solo la usa la base; nadie la ve.'
-    );
+  -- Dos «if» separados: sin caja fuerte (base de pruebas) no se llega a mirar vault.secrets.
+  if to_regnamespace('vault') is not null then
+    if not exists (select 1 from vault.secrets where name = 'copia_diaria_token') then
+      perform vault.create_secret(
+        encode(extensions.gen_random_bytes(32), 'hex'),
+        'copia_diaria_token',
+        'GRL-832: clave de la tarea programada de la copia diaria. Solo la usa la base; nadie la ve.'
+      );
+    end if;
   end if;
 end $$;
 
