@@ -16,6 +16,16 @@ Reglas:
 
 ## Sin versión todavía
 
+## 0.8.0 (10 dic 2026)
+
+- GRL-832: `kit-apps-gonzalo/copias`, la copia diaria de las apps en Scaleway, traída de Terrats (cifrado con la
+  llave pública de Gonzalo, cliente de Scaleway con retención de 30 días, manifiesto y ruta de la tarea nocturna).
+  Nuevo: **por tandas** de 3 segundos que siguen donde se quedó la anterior, porque la tarea programada de Lovable
+  corta a los 5 segundos y, al cortar, el servidor deja de trabajar (noche del 10 dic). Nuevo también: **reintentos
+  con espera creciente** tras un fallo (5, 10, 20 y 40 minutos; decisión de Gonzalo del 10 dic 2026). Guía en
+  `docs/copias.md`. Se ve: no. En las apps: Terrats cambia su copia por esta y añade la tabla `copias_progreso`; las
+  demás, cuando Gonzalo diga que empiecen sus copias.
+
 - GRL-955: el molde trae la puerta `agentes-control-center` (Control Center configura los agentes de IA de la app con
   la misma clave de escritura: interruptor, modelo, instrucciones, versión, autonomía, topes y precios), su
   migración `20261210000107_agentes_configurar.sql` (función `agente_configurar_desde_control_center`, solo el
