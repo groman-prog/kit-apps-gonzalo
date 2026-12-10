@@ -9,6 +9,7 @@
     {"archivo": ".claude/skills/publicar/SKILL.md", "origen": "base/comunes/skills/publicar/SKILL.md", "anteriores": ["fc1480a7511ad3442b7abe75c13c5f26aa2bb722613c4d1258d2a1e5a917fc88"]},
     {"archivo": ".claude/skills/capturas-de-pantalla/SKILL.md", "origen": "base/comunes/skills/capturas-de-pantalla/SKILL.md", "anteriores": []},
     {"archivo": ".claude/skills/base-de-datos/SKILL.md", "origen": "base/comunes/skills/base-de-datos/SKILL.md", "anteriores": []},
-    {"archivo": ".claude/skills/tanda/SKILL.md", "origen": "base/comunes/skills/tanda/SKILL.md", "anteriores": []}
+    {"archivo": ".claude/skills/tanda/SKILL.md", "origen": "base/comunes/skills/tanda/SKILL.md", "anteriores": []},
+    {"archivo": ".claude/skills/agente-nuevo/SKILL.md", "origen": "base/comunes/skills/agente-nuevo/SKILL.md", "anteriores": [], "nuevo": true}
   ]
 }

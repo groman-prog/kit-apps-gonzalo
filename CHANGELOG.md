@@ -16,6 +16,11 @@ Reglas:
 
 ## Sin versión todavía
 
+- **Receta para crear un agente de IA (GRL-998).** Guía `docs/agentes.md` y receta común `agente-nuevo`
+  (`base/comunes/skills/agente-nuevo/SKILL.md`, nueva en `base/comunes.json`): todos los agentes se crean con
+  `kit-apps-gonzalo/agentes` y se gobiernan desde Control Center. Se ve: no. En las apps: copiar la receta con la
+  próxima tanda de comunes (hasta entonces, «Sigue la Base» solo avisa). El paquete no cambia.
+
 ## 0.9.0 (10 dic 2026)
 
 - GRL-832: la copia diaria deja de ir a trozos de 3 segundos. Cada app tiene su propia tarea programada en la base
