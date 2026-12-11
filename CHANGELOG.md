@@ -21,7 +21,7 @@ Reglas:
   `kit-apps-gonzalo/agentes` y se gobiernan desde Control Center. Se ve: no. En las apps: copiar la receta con la
   próxima tanda de comunes (hasta entonces, «Sigue la Base» solo avisa). El paquete no cambia.
 
-## 0.10.0 (10 dic 2026)
+## 0.12.0 (11 dic 2026)
 
 - GRL-988: la tabla común trae «Exportar CSV» además de «Exportar a Excel», en un menú «Exportar» que sale en toda
   tabla sin configurarlo (la app lo quita con `exportable={false}`). Los dos bajan lo que se ve: columnas visibles en
@@ -31,6 +31,22 @@ Reglas:
   `celdaCsv`, `descargarCsv`, `nombreArchivoCsv`, `SEPARADOR_CSV` y `hojaDeLaVista`. Guía: TA28 al día. Se ve: sí
   (el botón «Exportar» abre un menú en vez de bajar el Excel directamente). Para adoptarla: subir el kit, copiar la
   guía y cambiar las pruebas que pulsan «Exportar a Excel» para que abran antes «Exportar».
+
+## 0.11.0 (11 dic 2026)
+
+- GRL-1003: con versión nueva, el aviso recarga la página solo si nadie ha tocado la app en 60 minutos (Gonzalo,
+  11 dic 2026) y no hay nada a medias: un formulario que avisa al cerrar (`beforeunload`), un diálogo abierto o el
+  cursor en un campo. Pensado para los ordenadores que se quedan encendidos con la sesión abierta. Se apaga con
+  `recargarTrasInactividadMs={null}`. Se ve: no (el aviso es el mismo). Para adoptarla: subir el kit.
+
+## 0.10.0 (11 dic 2026)
+
+- GRL-1003 (hija de GRL-556): aviso «Hay una versión nueva» común, en `kit-apps-gonzalo/version`. Mira el HTML
+  publicado al abrir, cada 5 minutos con la pestaña a la vista y al volver a ella; si cambian los archivos de la app
+  (o el `data-commit-sha`), enseña abajo un aviso fijo con «Recargar». No recarga sola. Si un trozo de la app no carga
+  justo después de publicar, recarga una sola vez. No hace falta tocar `vite.config.ts`. Se ve: sí. Para adoptarla:
+  subir el kit, poner `<AvisoVersionNueva />` en el marco con sesión y llamar a `instalarRecargaPorTrozo()` una vez
+  desde `__root.tsx`.
 
 ## 0.9.0 (10 dic 2026)
 

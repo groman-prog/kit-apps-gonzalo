@@ -81,6 +81,31 @@ test("Maestros, como administración", async ({ page }) => {
 (GRL-828). Cada app tiene tres archivos de una línea que le pasan su cliente de Supabase; son comunes y los copia el
 sincronizador (`src/lib/fallos.ts`, `fallos-captura.ts` y `fallos.server.ts`, en `base/comunes/fallos/`).
 
+## Aviso de versión nueva (GRL-1003)
+
+`kit-apps-gonzalo/version` avisa a quien tiene la app abierta de que se ha publicado una versión nueva:
+
+```tsx
+// src/routes/__root.tsx, una vez y fuera de los componentes
+import { instalarRecargaPorTrozo } from "kit-apps-gonzalo/version"
+instalarRecargaPorTrozo()
+
+// En el marco de la parte con sesión
+import { AvisoVersionNueva } from "kit-apps-gonzalo/version"
+<AvisoVersionNueva />
+```
+
+- Pide la portada sin caché al abrir, cada 5 minutos con la pestaña a la vista y al volver a ella (como mucho, una vez
+  por minuto). Compara las direcciones de los archivos de la app (`/assets/…`, con huella en el nombre) y el
+  `data-commit-sha`, si lo hay. No hace falta generar nada al compilar ni tocar `vite.config.ts`.
+- Si cambian, sale abajo un aviso fijo con «Recargar». No tapa el trabajo.
+- Solo recarga sola si nadie ha tocado la app en 60 minutos y no hay nada a medias (un formulario que avisa al cerrar,
+  un diálogo abierto o el cursor en un campo): así se ponen al día los ordenadores que se quedan encendidos.
+  `recargarTrasInactividadMs={null}` lo apaga; `hayTrabajoAMedias` deja a la app decir si hay algo a medias.
+- Si un trozo de la app no carga justo después de publicar, `instalarRecargaPorTrozo` recarga una sola vez (y no
+  otra en 5 minutos). La pantalla de error de la app puede llamar a `recargarSiTrozoQueNoCarga(error)`.
+- En el servidor de desarrollo no hay huella y nunca avisa.
+
 ## Lo común de las apps y las recetas de Claude
 
 `base/comunes.json` dice qué archivos tienen que ser iguales en las cuatro apps: la guía, `.gitleaks.toml`, Dependabot,
