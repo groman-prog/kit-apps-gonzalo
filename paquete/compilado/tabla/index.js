@@ -2,4 +2,6 @@
 export { Tabla, formatoCelda } from "./tabla.js";
 export { CabeceraPantalla } from "./cabecera-pantalla.js";
 export { crearXlsx, descargarXlsx, nombreArchivo } from "./excel.js";
+export { celdaCsv, crearCsv, descargarCsv, nombreArchivoCsv, SEPARADOR_CSV } from "./csv.js";
+export { hojaDeLaVista } from "./exportar.js";
 export { almacenNavegador, clavePreferencia, leerPreferencia } from "./preferencias.js";

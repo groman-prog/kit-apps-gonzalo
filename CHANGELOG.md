@@ -21,6 +21,17 @@ Reglas:
   `kit-apps-gonzalo/agentes` y se gobiernan desde Control Center. Se ve: no. En las apps: copiar la receta con la
   próxima tanda de comunes (hasta entonces, «Sigue la Base» solo avisa). El paquete no cambia.
 
+## 0.12.0 (11 dic 2026)
+
+- GRL-988: la tabla común trae «Exportar CSV» además de «Exportar a Excel», en un menú «Exportar» que sale en toda
+  tabla sin configurarlo (la app lo quita con `exportable={false}`). Los dos bajan lo que se ve: columnas visibles en
+  su orden, filtros, búsqueda, orden y, si la tabla está agrupada, las filas grupo a grupo con la columna del grupo
+  delante. El CSV va en UTF-8 con BOM, separado por punto y coma, con coma decimal y fechas dd/mm/aaaa, y protege
+  los textos que empiezan por `=`, `+`, `-` o `@`. Piezas nuevas en `kit-apps-gonzalo/tabla`: `crearCsv`,
+  `celdaCsv`, `descargarCsv`, `nombreArchivoCsv`, `SEPARADOR_CSV` y `hojaDeLaVista`. Guía: TA28 al día. Se ve: sí
+  (el botón «Exportar» abre un menú en vez de bajar el Excel directamente). Para adoptarla: subir el kit, copiar la
+  guía y cambiar las pruebas que pulsan «Exportar a Excel» para que abran antes «Exportar».
+
 ## 0.11.0 (11 dic 2026)
 
 - GRL-1003: con versión nueva, el aviso recarga la página solo si nadie ha tocado la app en 60 minutos (Gonzalo,

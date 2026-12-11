@@ -51,6 +51,8 @@ export type TablaProps<F> = {
     alFallarPreferencias?: (error: unknown) => void;
     /** Cómo se ve la tabla la primera vez y al pulsar «Restablecer vista» (por ejemplo, agrupada por estado). */
     vistaInicial?: Partial<EstadoVista>;
+    /** Botón «Exportar» (CSV y Excel de la vista actual, TA28). De fábrica, sí: `false` lo quita (GRL-988). */
+    exportable?: boolean;
 };
 /** Texto de una celda según su tipo, con números y fechas en español de España. */
 export declare function formatoCelda(tipo: ColumnaLogica<unknown>["tipo"], v: ValorCelda): string;

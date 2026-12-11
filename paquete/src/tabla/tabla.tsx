@@ -15,7 +15,9 @@ import {
   type ReactNode,
 } from "react"
 import { Desplegable, claseBoton, claseBotonActivo, claseBotonPlano, claseCampo, useDesplegable } from "./desplegable.js"
-import { descargarXlsx, nombreArchivo, type TipoExcel } from "./excel.js"
+import { descargarCsv, nombreArchivoCsv } from "./csv.js"
+import { descargarXlsx, nombreArchivo } from "./excel.js"
+import { hojaDeLaVista } from "./exportar.js"
 import {
   IconoAgrupar,
   IconoAviso,
@@ -56,7 +58,6 @@ import {
   moverColumna,
   opcionesDeColumna,
   ordenAlPulsar,
-  textoCelda,
   textoFiltro,
   type ColumnaLogica,
   type Direccion,
@@ -115,6 +116,8 @@ export type TablaProps<F> = {
   alFallarPreferencias?: (error: unknown) => void
   /** Cómo se ve la tabla la primera vez y al pulsar «Restablecer vista» (por ejemplo, agrupada por estado). */
   vistaInicial?: Partial<EstadoVista>
+  /** Botón «Exportar» (CSV y Excel de la vista actual, TA28). De fábrica, sí: `false` lo quita (GRL-988). */
+  exportable?: boolean
 }
 
 const ANCHO_TIPO: Record<ColumnaLogica<unknown>["tipo"], number> = { texto: 200, numero: 96, importe: 120, fecha: 104, lista: 140 }
@@ -135,10 +138,9 @@ export function formatoCelda(tipo: ColumnaLogica<unknown>["tipo"], v: ValorCelda
   return String(v)
 }
 
-const tipoExcel = (tipo: ColumnaLogica<unknown>["tipo"]): TipoExcel => (tipo === "lista" ? "texto" : tipo)
 
 export function Tabla<F>(props: TablaProps<F>) {
-  const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial } = props
+  const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true } = props
   const textoVistaInicial = JSON.stringify(vistaInicial ?? {})
   const fabricaVista = useMemo(() => vistaDeFabrica(JSON.parse(textoVistaInicial) as Partial<EstadoVista>), [textoVistaInicial])
   const ids = useMemo(() => columnas.map((c) => c.id), [columnas])
@@ -237,6 +239,7 @@ export function Tabla<F>(props: TablaProps<F>) {
   const menuOrden = useDesplegable()
   const menuGrupo = useDesplegable()
   const menuColumnas = useDesplegable()
+  const menuExportar = useDesplegable()
   const [filtroAbierto, setFiltroAbierto] = useState<string | null>(null)
   const anclaFiltro = useRef<HTMLElement | null>(null)
 
@@ -255,25 +258,24 @@ export function Tabla<F>(props: TablaProps<F>) {
     })
   const quitarFiltros = () => cambiarVista((v) => ({ ...v, filtros: {}, busqueda: "" }))
 
-  const exportar = () => {
-    const cols = visiblesUsuario.filter((c) => !c.sinExportar)
+  // GRL-988: «Exportar» baja la vista actual, en CSV (para Excel de España) o en Excel; con la agrupación, grupo a grupo.
+  const exportar = (formato: "csv" | "excel") => {
+    menuExportar.cerrar(false)
+    const hoja = hojaDeLaVista(resultado, visiblesUsuario, columnaGrupo && grupos ? { columna: columnaGrupo, grupos } : null)
+    if (formato === "csv") {
+      descargarCsv({ columnas: hoja.columnas.map(({ titulo, tipo }) => ({ titulo, tipo })), filas: hoja.filas }, nombreArchivoCsv(titulo))
+      return
+    }
     descargarXlsx(
       {
         nombre: titulo,
-        columnas: cols.map((c) => ({ titulo: c.titulo, tipo: tipoExcel(c.tipo), ancho: Math.round(anchoDe(c) / 7) })),
-        filas: resultado.map((f) =>
-          cols.map((c) => {
-            if (c.exportar) return c.exportar(f)
-            const v = c.valor(f)
-            if (c.tipo === "numero" || c.tipo === "importe") return typeof v === "number" ? v : null
-            if (c.tipo === "fecha") return typeof v === "string" ? v.slice(0, 10) : null
-            return textoCelda(c, f) || null
-          }),
-        ),
+        columnas: hoja.columnas.map(({ columna, titulo: t, tipo }) => ({ titulo: t, tipo, ancho: Math.round(anchoDe(columna) / 7) })),
+        filas: hoja.filas,
       },
       nombreArchivo(titulo),
     )
   }
+
 
   // Arrastrar la cabecera para cambiar el orden (TA26) y su borde para el ancho (TA15).
   const [arrastrando, setArrastrando] = useState<string | null>(null)
@@ -632,10 +634,21 @@ export function Tabla<F>(props: TablaProps<F>) {
             {visiblesUsuario.length}/{columnas.length}
           </span>
         </button>
-        <button type="button" className={claseBoton} aria-label="Exportar a Excel" title="Exportar a Excel lo que se ve" disabled={resultado.length === 0} onClick={exportar}>
-          <IconoExportar />
-          <span className={menuEstrecho ? "sr-only" : ""}>Exportar</span>
-        </button>
+        {exportable ? (
+          <button
+            ref={menuExportar.boton}
+            type="button"
+            aria-expanded={menuExportar.abierto}
+            aria-label="Exportar"
+            title="Exportar lo que se ve"
+            className={claseBoton}
+            disabled={resultado.length === 0}
+            onClick={() => menuExportar.setAbierto((a) => !a)}
+          >
+            <IconoExportar />
+            <span className={menuEstrecho ? "sr-only" : ""}>Exportar</span>
+          </button>
+        ) : null}
         {acciones ? <div data-kit="tabla-acciones" className="ml-auto flex shrink-0 items-center gap-1.5 max-sm:ml-0 max-sm:w-full">{acciones}</div> : null}
       </div>
 
@@ -767,6 +780,18 @@ export function Tabla<F>(props: TablaProps<F>) {
               {op.titulo}
             </label>
           ))}
+        </div>
+      </Desplegable>
+
+      <Desplegable abierto={menuExportar.abierto} ancla={menuExportar.boton} alCerrar={menuExportar.cerrar} titulo="Exportar lo que se ve" ancho={280}>
+        <div className="flex flex-col pb-1" data-menu-exportar>
+          <p className="px-2 pb-1 text-xs text-muted-foreground">Las columnas que se ven, en su orden, con los filtros, la búsqueda, el orden y los grupos.</p>
+          <button type="button" className={`${claseBotonPlano} h-8 justify-start px-2 text-sm max-sm:h-11`} onClick={() => exportar("csv")}>
+            Exportar CSV
+          </button>
+          <button type="button" className={`${claseBotonPlano} h-8 justify-start px-2 text-sm max-sm:h-11`} onClick={() => exportar("excel")}>
+            Exportar a Excel
+          </button>
         </div>
       </Desplegable>
 

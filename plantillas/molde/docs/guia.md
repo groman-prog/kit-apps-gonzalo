@@ -79,7 +79,7 @@ Toda tabla hace lo mismo que la de Compras de Core Arrebola, con Airtable como r
 - **TA13. Fijar columnas a la izquierda** con la chincheta de ese menú. La primera (el código) va siempre fija; como mucho, tres.
 - **BO8 / TA26. Cambiar el orden de las columnas** arrastrando la cabecera. Con el dedo o con el teclado, «Subir» y «Bajar» en el menú «Columnas».
 - **TA27. Totales al pie:** suma o media donde tenga sentido, solo de lo filtrado.
-- **TA28. Exportar a Excel** lo que se ve, con sus filtros y su orden.
+- **TA28. Exportar** lo que se ve, a CSV o a Excel, con sus columnas, sus filtros, su orden y sus grupos. El botón «Exportar» sale en toda tabla.
 - **TA29. Cargar por partes:** una tabla larga no trae todas las filas de golpe.
 - **TA5. Las cabeceras no se van al desplazar** (Gonzalo, 5 dic 2026): la de la pantalla (título y botones), la de la tabla y la de cada grupo se quedan arriba, y los totales abajo, en escritorio y en el móvil.
 - **Pieza común:** la tabla del kit (`kit-apps-gonzalo/tabla`, con `CabeceraPantalla`) hace todo lo de esta lista (GRL-837).
@@ -244,7 +244,7 @@ Para quien construye y para la revisión de PR. Cada regla se contesta con sí o
 - TA25 [G] Menú «Columnas»: una casilla por columna para mostrarla u ocultarla, en el orden de la tabla. A 390 px el botón enseña icono y cuenta, y su nombre sigue empezando por «Columnas».
 - TA26 [G][W 2.5.7] Orden de las columnas: se arrastra la cabecera con ratón o lápiz (cerca del borde la tabla se desplaza sola). Con el dedo o con el teclado, «Subir» y «Bajar» en cada fila del menú «Columnas». Las fijas solo se mueven entre fijas.
 - TA27 [G] Fila de totales fija al pie: suma o media ponderada donde tiene sentido, de lo filtrado. Fechas, textos y listas, nada. Sustituye a las franjas de totales de arriba.
-- TA28 [G] «Exportar a Excel» descarga lo que se ve: columnas visibles, en su orden, con los filtros, la búsqueda y el orden aplicados, y cifras como números.
+- TA28 [G] El botón «Exportar» de la barra abre un menú con «Exportar CSV» y «Exportar a Excel». Los dos descargan lo que se ve: columnas visibles, en su orden, con los filtros, la búsqueda y el orden aplicados, y, si la tabla está agrupada, las filas grupo a grupo con la columna del grupo delante. El CSV, para Excel en español: UTF-8 con BOM, separado por punto y coma, coma decimal y fechas dd/mm/aaaa. El archivo se llama «<pantalla> aaaa-mm-dd». Sale en toda tabla sin que la app lo configure; la app solo lo quita con `exportable={false}` y lo anota.
 - TA29 Una tabla que puede pasar de unos cientos de filas carga por partes (paginación o carga al desplazar, en el servidor), sin perder orden ni filtros.
 - TA30 [G] «Restablecer columnas» (anchos, visibles, fijas y orden), al pie del menú «Columnas», y «Restablecer vista» (orden, filtros, búsqueda, grupos y filas abiertas), junto a los filtros. Cada uno sale solo si hay algo cambiado.
 - TA31 [G] Todo lo que la persona cambia en una tabla se guarda por usuario en la base (`preferencia_usuario`), con una copia local solo para pintar al instante. Sin sesión, se recuerda en el navegador.
@@ -353,7 +353,7 @@ Para quien construye y para la revisión de PR. Cada regla se contesta con sí o
 - [ ] Fechas «Hoy, 09:40», «21 oct» o «14/10» en tablas, y ausentes «Sin dato» o «No aplica», nunca «—» (TI10, TI11).
 - [ ] Filas de 32 px en una línea, también en el móvil, sin huecos, sin líneas entre filas ni guías verticales (ES2, ES6, TA8).
 - [ ] Ancho de fábrica y misma rejilla en cabecera, grupo, fila e hija (TA1).
-- [ ] La tabla ordena (también por varias columnas), filtra, busca, agrupa, fija, reordena, oculta columnas, suma al pie, exporta a Excel, carga por partes y lo guarda por usuario (TA13, TA15, TA20, TA22 a TA31).
+- [ ] La tabla ordena (también por varias columnas), filtra, busca, agrupa, fija, reordena, oculta columnas, suma al pie, exporta lo que se ve a CSV y a Excel, carga por partes y lo guarda por usuario (TA13, TA15, TA20, TA22 a TA31).
 - [ ] Sangría de 20 px por nivel, chevron de 16 px y hueco en las filas sin hijos (TA7, TA8).
 - [ ] El padre suma a sus hijos y los hijos no repiten datos heredados (TA10, TA11).
 - [ ] Desajuste en gris con 0 y en rojo con icono y signo si no (TA12).
