@@ -1,0 +1,2 @@
+export { AvisoVersionNueva, instalarRecargaPorTrozo, leerHtmlPublicado, recargarSiTrozoQueNoCarga, useVersionNueva, type LeerHtml, type OpcionesVersionNueva, type PropsAvisoVersionNueva, } from "./aviso.js";
+export { CADA_CUANTO_MS, MINIMO_ENTRE_COMPROBACIONES_MS, TEXTOS_VERSION, VENTANA_RECARGA_MS, esTrozoQueNoCarga, hayVersionNueva, huellaVersion, puedeRecargarSola, tocaComprobar, } from "./logica.js";

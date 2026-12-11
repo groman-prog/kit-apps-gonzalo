@@ -21,6 +21,15 @@ Reglas:
   `kit-apps-gonzalo/agentes` y se gobiernan desde Control Center. Se ve: no. En las apps: copiar la receta con la
   próxima tanda de comunes (hasta entonces, «Sigue la Base» solo avisa). El paquete no cambia.
 
+## 0.10.0 (11 dic 2026)
+
+- GRL-1003 (hija de GRL-556): aviso «Hay una versión nueva» común, en `kit-apps-gonzalo/version`. Mira el HTML
+  publicado al abrir, cada 5 minutos con la pestaña a la vista y al volver a ella; si cambian los archivos de la app
+  (o el `data-commit-sha`), enseña abajo un aviso fijo con «Recargar». No recarga sola. Si un trozo de la app no carga
+  justo después de publicar, recarga una sola vez. No hace falta tocar `vite.config.ts`. Se ve: sí. Para adoptarla:
+  subir el kit, poner `<AvisoVersionNueva />` en el marco con sesión y llamar a `instalarRecargaPorTrozo()` una vez
+  desde `__root.tsx`.
+
 ## 0.9.0 (10 dic 2026)
 
 - GRL-832: la copia diaria deja de ir a trozos de 3 segundos. Cada app tiene su propia tarea programada en la base
