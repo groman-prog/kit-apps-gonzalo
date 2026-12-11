@@ -21,6 +21,13 @@ Reglas:
   `kit-apps-gonzalo/agentes` y se gobiernan desde Control Center. Se ve: no. En las apps: copiar la receta con la
   próxima tanda de comunes (hasta entonces, «Sigue la Base» solo avisa). El paquete no cambia.
 
+## 0.11.0 (11 dic 2026)
+
+- GRL-1003: con versión nueva, el aviso recarga la página solo si nadie ha tocado la app en 60 minutos (Gonzalo,
+  11 dic 2026) y no hay nada a medias: un formulario que avisa al cerrar (`beforeunload`), un diálogo abierto o el
+  cursor en un campo. Pensado para los ordenadores que se quedan encendidos con la sesión abierta. Se apaga con
+  `recargarTrasInactividadMs={null}`. Se ve: no (el aviso es el mismo). Para adoptarla: subir el kit.
+
 ## 0.10.0 (11 dic 2026)
 
 - GRL-1003 (hija de GRL-556): aviso «Hay una versión nueva» común, en `kit-apps-gonzalo/version`. Mira el HTML

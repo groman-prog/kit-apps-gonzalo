@@ -66,3 +66,26 @@ export function esTrozoQueNoCarga(error: unknown): boolean {
 export function puedeRecargarSola(ultimaRecarga: number | null, ahora: number, ventana = VENTANA_RECARGA_MS): boolean {
   return ultimaRecarga === null || !Number.isFinite(ultimaRecarga) || ahora - ultimaRecarga >= ventana
 }
+
+/** Con versión nueva, si nadie toca la app en este tiempo, se recarga sola (Gonzalo, 11 dic 2026: 60 minutos). */
+export const INACTIVIDAD_PARA_RECARGAR_MS = 60 * 60 * 1000
+
+/**
+ * Recarga sola por inactividad solo si hay versión nueva, nadie ha tocado la app en `minimo` y no hay trabajo a
+ * medias (un formulario con cambios, un diálogo abierto o el cursor en un campo).
+ */
+export function tocaRecargarPorInactividad({
+  hayNueva,
+  ultimaActividad,
+  ahora,
+  hayTrabajoAMedias,
+  minimo = INACTIVIDAD_PARA_RECARGAR_MS,
+}: {
+  hayNueva: boolean
+  ultimaActividad: number
+  ahora: number
+  hayTrabajoAMedias: boolean
+  minimo?: number | null
+}): boolean {
+  return hayNueva && minimo !== null && !hayTrabajoAMedias && ahora - ultimaActividad >= minimo
+}
