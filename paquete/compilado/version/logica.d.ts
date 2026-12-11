@@ -21,3 +21,16 @@ export declare function tocaComprobar(ultima: number | null, ahora: number, mini
 export declare function esTrozoQueNoCarga(error: unknown): boolean;
 /** Recarga sola solo una vez: si ya lo hizo hace menos de `ventana`, deja que salga el aviso. */
 export declare function puedeRecargarSola(ultimaRecarga: number | null, ahora: number, ventana?: number): boolean;
+/** Con versión nueva, si nadie toca la app en este tiempo, se recarga sola (Gonzalo, 11 dic 2026: 60 minutos). */
+export declare const INACTIVIDAD_PARA_RECARGAR_MS: number;
+/**
+ * Recarga sola por inactividad solo si hay versión nueva, nadie ha tocado la app en `minimo` y no hay trabajo a
+ * medias (un formulario con cambios, un diálogo abierto o el cursor en un campo).
+ */
+export declare function tocaRecargarPorInactividad({ hayNueva, ultimaActividad, ahora, hayTrabajoAMedias, minimo, }: {
+    hayNueva: boolean;
+    ultimaActividad: number;
+    ahora: number;
+    hayTrabajoAMedias: boolean;
+    minimo?: number | null;
+}): boolean;

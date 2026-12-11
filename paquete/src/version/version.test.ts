@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest"
 
 import {
   AvisoVersionNueva,
+  INACTIVIDAD_PARA_RECARGAR_MS,
   TEXTOS_VERSION,
   VENTANA_RECARGA_MS,
   esTrozoQueNoCarga,
@@ -11,7 +12,9 @@ import {
   huellaVersion,
   puedeRecargarSola,
   recargarSiTrozoQueNoCarga,
+  hayTrabajoAMediasEnPantalla,
   tocaComprobar,
+  tocaRecargarPorInactividad,
 } from "./index"
 
 const html = (entrada: string, estilos = "styles-aaa111.css", extra = "") =>
@@ -123,5 +126,21 @@ describe("versión nueva: el aviso", () => {
     expect(pintado).toContain('role="status"')
     expect(pintado).toContain(TEXTOS_VERSION.aviso)
     expect(pintado).toContain(`>${TEXTOS_VERSION.recargar}</button>`)
+  })
+})
+
+describe("versión nueva: recarga sola por inactividad (60 minutos)", () => {
+  const base = { hayNueva: true, ultimaActividad: 0, hayTrabajoAMedias: false }
+  it("solo con versión nueva, 60 minutos sin tocar la app y nada a medias", () => {
+    expect(INACTIVIDAD_PARA_RECARGAR_MS).toBe(60 * 60 * 1000)
+    expect(tocaRecargarPorInactividad({ ...base, ahora: INACTIVIDAD_PARA_RECARGAR_MS })).toBe(true)
+    expect(tocaRecargarPorInactividad({ ...base, ahora: INACTIVIDAD_PARA_RECARGAR_MS - 1 })).toBe(false)
+    expect(tocaRecargarPorInactividad({ ...base, hayNueva: false, ahora: 1e9 })).toBe(false)
+    expect(tocaRecargarPorInactividad({ ...base, hayTrabajoAMedias: true, ahora: 1e9 })).toBe(false)
+    expect(tocaRecargarPorInactividad({ ...base, minimo: null, ahora: 1e9 })).toBe(false)
+  })
+
+  it("si no puede mirar la pantalla, entiende que hay algo a medias", () => {
+    expect(hayTrabajoAMediasEnPantalla({} as Document)).toBe(true)
   })
 })
