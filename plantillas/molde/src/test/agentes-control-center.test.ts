@@ -4,10 +4,12 @@ import {
   manejar,
   type Ajustes,
   type Dependencias,
+  type PeticionCasos,
+  type ResultadoCasos,
   type ResultadoConfigurar,
 } from "../../supabase/functions/agentes-control-center/manejador";
 
-// GRL-955 · Puerta de Control Center para configurar los agentes. Datos inventados.
+// GRL-955 · Puerta de Control Center para configurar los agentes; GRL-1012 · leer sus casos. Datos inventados.
 const CLAVE = "clave-de-prueba-inventada";
 
 const AJUSTES = {
@@ -25,7 +27,11 @@ const AJUSTES = {
 };
 
 function crear(
-  opciones: { secreto?: string | undefined; resultado?: ResultadoConfigurar | Error } = {},
+  opciones: {
+    secreto?: string | undefined;
+    resultado?: ResultadoConfigurar | Error;
+    casos?: ResultadoCasos | Error;
+  } = {},
 ) {
   const secreto = "secreto" in opciones ? opciones.secreto : CLAVE;
   const resultado = opciones.resultado ?? { version: 2, error: null };
@@ -33,8 +39,13 @@ function crear(
     if (resultado instanceof Error) throw resultado;
     return resultado;
   });
-  const deps: Dependencias = { entorno: () => secreto, configurar };
-  return { deps, configurar };
+  const resultadoCasos = opciones.casos ?? { casos: [{ id: "c-1", estado: "ok" }], error: null };
+  const casos = vi.fn(async (_p: PeticionCasos) => {
+    if (resultadoCasos instanceof Error) throw resultadoCasos;
+    return resultadoCasos;
+  });
+  const deps: Dependencias = { entorno: () => secreto, configurar, casos };
+  return { deps, configurar, casos };
 }
 
 function peticion(
@@ -150,5 +161,45 @@ describe("agentes-control-center, manejador", () => {
     expect(await clavesIguales("abc", "abc")).toBe(true);
     expect(await clavesIguales("abc", "abd")).toBe(false);
     expect(await clavesIguales("abc", "abcd")).toBe(false);
+  });
+
+  describe("casos", () => {
+    const CASOS = { accion: "casos", clave: "prueba-clasificar", filtro: "corregidas", limite: 10 };
+
+    it("401 sin clave, sin leer nada", async () => {
+      const { deps, casos } = crear();
+      expect((await manejar(peticion(CASOS, { auth: null }), deps)).status).toBe(401);
+      expect(casos).not.toHaveBeenCalled();
+    });
+
+    it("200 con los casos; filtro y límite por defecto", async () => {
+      const { deps, casos } = crear();
+      const r = await manejar(peticion(CASOS), deps);
+      expect(r.status).toBe(200);
+      expect(await r.json()).toEqual({ ok: true, casos: [{ id: "c-1", estado: "ok" }] });
+      expect(casos).toHaveBeenCalledWith({ clave: "prueba-clasificar", filtro: "corregidas", limite: 10 });
+      await manejar(peticion({ accion: "casos", clave: "prueba-clasificar" }), deps);
+      expect(casos).toHaveBeenLastCalledWith({ clave: "prueba-clasificar", filtro: "todas", limite: 20 });
+    });
+
+    it.each([
+      ["clave rara", { clave: "Con Espacios" }],
+      ["filtro desconocido", { filtro: "malas" }],
+      ["límite 0", { limite: 0 }],
+      ["límite de más", { limite: 51 }],
+      ["campo desconocido", { borrar: true }],
+    ])("400 con %s", async (_nombre, cambio) => {
+      const { deps, casos } = crear();
+      expect((await manejar(peticion({ ...CASOS, ...cambio }), deps)).status).toBe(400);
+      expect(casos).not.toHaveBeenCalled();
+    });
+
+    it("404 si el agente no existe y 500 si la base falla", async () => {
+      expect((await manejar(peticion(CASOS), crear({ casos: { casos: null, error: null } }).deps)).status).toBe(404);
+      expect((await manejar(peticion(CASOS), crear({ casos: new Error("caída") }).deps)).status).toBe(500);
+      expect(
+        (await manejar(peticion(CASOS), crear({ casos: { casos: null, error: { code: "XX000" } } }).deps)).status,
+      ).toBe(500);
+    });
   });
 });

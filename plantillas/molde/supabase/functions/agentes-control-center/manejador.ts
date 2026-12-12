@@ -1,7 +1,9 @@
-// GRL-955 · Puerta de Control Center para configurar los agentes de IA de la app (autenticación: secreto Bearer,
-// el mismo CONTROL_CENTER_WRITE_SECRET de escribir-reporte-control-center; sí de Gonzalo del 10 dic 2026).
-// Una sola acción, `configurar`: Control Center manda la foto completa de los ajustes de un agente que ya existe
-// (nunca crea agentes) y la app la guarda en agente_config. No acepta una versión anterior a la que tiene.
+// GRL-955 · Puerta de Control Center para los agentes de IA de la app (autenticación: secreto Bearer, el mismo
+// CONTROL_CENTER_WRITE_SECRET de escribir-reporte-control-center; sí de Gonzalo del 10 dic 2026).
+// - `configurar`: Control Center manda la foto completa de los ajustes de un agente que ya existe (nunca crea
+//   agentes) y la app la guarda en agente_config. No acepta una versión anterior a la que tiene.
+// - `casos` (GRL-1012, sí de Gonzalo del 12 dic 2026): los últimos casos de un agente con su detalle, para la ficha
+//   de Control Center. Solo lee. Lo que entra y sale es lo que guarda el rastro del agente, sin datos de personas.
 // Sin importaciones de Deno: las dependencias se inyectan para poder probarlo.
 
 export interface Ajustes {
@@ -22,11 +24,27 @@ export interface ResultadoConfigurar {
   error: { code?: string | null | undefined } | null;
 }
 
+export type FiltroCasos = "todas" | "aciertos" | "corregidas" | "rechazadas" | "fallos";
+
+export interface PeticionCasos {
+  clave: string;
+  filtro: FiltroCasos;
+  limite: number;
+}
+
+export interface ResultadoCasos {
+  /** Los casos; null si el agente no existe. */
+  casos: unknown[] | null;
+  error: { code?: string | null | undefined } | null;
+}
+
 export interface Dependencias {
   /** Lee una variable de entorno (se llama dentro del manejador, nunca al cargar el módulo). */
   entorno: (nombre: string) => string | undefined;
   /** Llama a public.agente_configurar_desde_control_center(...) con la clave de servicio. */
   configurar: (ajustes: Ajustes) => Promise<ResultadoConfigurar>;
+  /** Llama a public.agente_casos_para_control_center(...) con la clave de servicio. */
+  casos: (peticion: PeticionCasos) => Promise<ResultadoCasos>;
 }
 
 export const MAX_INSTRUCCIONES = 20000;
@@ -45,6 +63,10 @@ const CAMPOS: readonly string[] = [
   "precio_entrada_micros_millon",
   "precio_salida_micros_millon",
 ];
+
+const CAMPOS_CASOS: readonly string[] = ["accion", "clave", "filtro", "limite"];
+const FILTROS: readonly string[] = ["todas", "aciertos", "corregidas", "rechazadas", "fallos"];
+export const MAX_CASOS = 50;
 
 const CABECERAS = { "Content-Type": "application/json", "Cache-Control": "no-store" };
 
@@ -121,6 +143,45 @@ export function leerAjustes(campos: Record<string, unknown>): Ajustes | string {
   };
 }
 
+/** Comprueba el cuerpo de `casos`. Devuelve la petición o el motivo del rechazo. */
+export function leerPeticionCasos(campos: Record<string, unknown>): PeticionCasos | string {
+  const clave = campos["clave"];
+  if (typeof clave !== "string" || clave.length > 60 || !CLAVE.test(clave))
+    return "Clave no válida.";
+  const filtro = campos["filtro"] ?? "todas";
+  if (typeof filtro !== "string" || !FILTROS.includes(filtro)) return "Filtro no válido.";
+  const limite = campos["limite"] ?? 20;
+  if (
+    typeof limite !== "number" ||
+    !Number.isSafeInteger(limite) ||
+    limite < 1 ||
+    limite > MAX_CASOS
+  ) {
+    return "Límite no válido.";
+  }
+  return { clave, filtro: filtro as FiltroCasos, limite };
+}
+
+async function manejarCasos(campos: Record<string, unknown>, deps: Dependencias): Promise<Response> {
+  if (Object.keys(campos).some((k) => !CAMPOS_CASOS.includes(k))) {
+    return responder(400, { error: "Campos desconocidos." });
+  }
+  const peticion = leerPeticionCasos(campos);
+  if (typeof peticion === "string") return responder(400, { error: peticion });
+  let resultado: ResultadoCasos;
+  try {
+    resultado = await deps.casos(peticion);
+  } catch {
+    return responder(500, { error: "Error del servidor." });
+  }
+  if (resultado.error) {
+    if (resultado.error.code === "22023") return responder(400, { error: "Filtro no válido." });
+    return responder(500, { error: "Error del servidor." });
+  }
+  if (resultado.casos === null) return responder(404, { error: "No existe ese agente." });
+  return responder(200, { ok: true, casos: resultado.casos });
+}
+
 export async function manejar(req: Request, deps: Dependencias): Promise<Response> {
   if (req.method === "OPTIONS") return responder(204);
   if (req.method !== "POST") return responder(405, { error: "Método no permitido." });
@@ -143,6 +204,7 @@ export async function manejar(req: Request, deps: Dependencias): Promise<Respons
     return responder(400, { error: "Cuerpo no válido." });
   }
   const campos = cuerpo as Record<string, unknown>;
+  if (campos["accion"] === "casos") return manejarCasos(campos, deps);
   if (Object.keys(campos).some((k) => !CAMPOS.includes(k))) {
     return responder(400, { error: "Campos desconocidos." });
   }

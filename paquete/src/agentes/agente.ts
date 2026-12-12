@@ -5,14 +5,18 @@
 
 import { ErrorPasarela, llamarPasarela, type Herramienta } from "./pasarela.js"
 import {
+  columnasDeMedida,
   componerSistema,
   configEfectiva,
+  errorDeExito,
   costeMicros,
   leerConfig,
   mensajeDeError,
   mensajeDeParada,
   puedeEjecutar,
   type Autonomia,
+  type Exito,
+  type Medida,
   type MotivoParada,
   type PorDefecto,
 } from "./logica.js"
@@ -38,6 +42,11 @@ export type DefinicionAgente<E, S> = {
   validar: (datos: unknown, entrada: E) => S
   /** Qué se guarda en el rastro. Por defecto, la entrada y la salida tal cual: quita aquí los datos personales. */
   rastro?: { entrada?: (entrada: E) => unknown; salida?: (salida: S, respuesta: unknown) => unknown }
+  /**
+   * Qué es un acierto y qué campos de la propuesta puede corregir una persona (GRL-1012). Lo que dice
+   * `queEsUnAcierto` va también en la fila de agente_config (que_es_acierto) y se lee en Control Center.
+   */
+  exito: Exito
   /** Las autonomías que soporta el código de este agente. Control Center solo puede elegir entre estas. */
   autonomias: readonly Autonomia[]
   porDefecto: PorDefecto
@@ -51,6 +60,8 @@ export function definirAgente<E, S>(d: DefinicionAgente<E, S>): DefinicionAgente
   if (!(d.tipo in TIPOS)) throw new Error(`Tipo de agente desconocido: ${String(d.tipo)}`)
   if (d.autonomias.length === 0 || !d.autonomias.includes(d.porDefecto.autonomia))
     throw new Error(`La autonomía por defecto de ${d.clave} no está entre las que soporta.`)
+  const exito = errorDeExito(d.exito)
+  if (exito) throw new Error(`Éxito del agente ${d.clave} no válido: ${exito}.`)
   return d
 }
 
@@ -170,8 +181,18 @@ export function crearAgentes(opciones: {
     return { estado: "ok", salida, autonomia: config.autonomia, modelo: respuesta.modelo, ejecucionId }
   }
 
-  /** Apunta qué se hizo con lo que propuso el agente. Si no queda rastro, lanza: la decisión no se pierde en silencio. */
-  async function registrarDecision(ejecucionId: string, decision: unknown, quien: Quien): Promise<void> {
+  /**
+   * Apunta qué se hizo con lo que propuso el agente y, con `medida` (GRL-1012), cómo salió: acierto, corregida o
+   * rechazada, los campos corregidos y el comentario de quien lo revisó. Si no queda rastro, lanza: la decisión no se
+   * pierde en silencio.
+   */
+  async function registrarDecision(
+    ejecucionId: string,
+    decision: unknown,
+    quien: Quien,
+    medida?: Medida,
+  ): Promise<void> {
+    const columnas = medida ? columnasDeMedida(medida) : {}
     const { error } = await admin
       .from("agente_decision")
       .insert({
@@ -179,6 +200,7 @@ export function crearAgentes(opciones: {
         decision,
         quien: quien.tipo,
         creado_por: quien.tipo === "persona" ? quien.usuarioId : null,
+        ...columnas,
       })
       .select("id")
       .single()

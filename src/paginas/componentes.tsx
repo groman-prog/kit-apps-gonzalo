@@ -8,10 +8,12 @@ import { CargandoLista, ErrorCarga, VacioFiltro, VacioPrimerUso } from "../../re
 import { ConmutadorVista } from "../../registry/kit/conmutador-vista"
 import { PrioridadBarras } from "../../registry/kit/marcas"
 import { useState } from "react"
+import { ComentarPropuesta } from "../../paquete/src/agentes-pantalla"
 import type { Vista } from "../../registry/kit/conmutador-vista"
 
 export function PaginaComponentes() {
   const [vista, setVista] = useState<Vista>("lista")
+  const [comentario, setComentario] = useState("")
   return (
     <Cascaron migas={[{ etiqueta: "Componentes" }]}>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -77,6 +79,10 @@ export function PaginaComponentes() {
           <section className="flex flex-col gap-3">
             <h2 className="text-sm font-semibold">Cargando</h2>
             <CargandoLista />
+          </section>
+          <section className="flex flex-col gap-3">
+            <h2 className="text-sm font-semibold">Comentar la propuesta de la IA</h2>
+            <ComentarPropuesta valor={comentario} alCambiar={setComentario} />
           </section>
         </div>
       </div>

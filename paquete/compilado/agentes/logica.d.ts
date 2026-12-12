@@ -77,3 +77,37 @@ export declare function costeMicros(uso: {
 } | null, precio: ConfigAgente["precio"]): number | null;
 /** El mensaje de un error para el rastro y la pantalla, en una línea y corto. */
 export declare function mensajeDeError(error: unknown): string;
+/** Cómo salió una propuesta: se usó tal cual, se usó con cambios o no se usó. */
+export type ResultadoPropuesta = "acierto" | "corregida" | "rechazada";
+export declare const RESULTADOS: readonly ResultadoPropuesta[];
+/** «revision»: lo que decidió la persona al revisarla. «despues»: lo que confirman más tarde los datos de la app. */
+export type Etapa = "revision" | "despues";
+/** Qué es un acierto para un agente y qué campos de su propuesta puede corregir una persona. */
+export type Exito = {
+    queEsUnAcierto: string;
+    campos: readonly string[];
+};
+/** La medida de una decisión: va con el rastro de la decisión, en sus columnas propias. */
+export type Medida = {
+    resultado: ResultadoPropuesta;
+    etapa?: Etapa;
+    /** Para una propuesta de varias filas: cuántas estaban bien y cuántas había. */
+    aciertos?: number;
+    total?: number;
+    camposCorregidos?: readonly string[];
+    /** La opinión de quien revisó, sin nombres de personas. Vacío cuenta como sin comentario. */
+    comentario?: string | null;
+};
+export declare const MAX_COMENTARIO = 2000;
+/** Comprueba la definición de éxito de un agente. Devuelve el motivo del error o null si vale. */
+export declare function errorDeExito(exito: Exito | undefined): string | null;
+/** Las columnas de agente_decision para una medida, ya comprobada. Lanza un Error en español si no vale. */
+export declare function columnasDeMedida(medida: Medida): Record<string, unknown>;
+/**
+ * Compara lo que propuso el agente con lo que quedó al final, campo a campo. Sin final, la propuesta no se usó:
+ * «rechazada». Si coincide en todos los campos, «acierto»; si no, «corregida» con los campos que cambiaron.
+ */
+export declare function compararPropuesta(propuesto: Record<string, unknown>, final: Record<string, unknown> | null, campos: readonly string[]): {
+    resultado: ResultadoPropuesta;
+    camposCorregidos: string[];
+};

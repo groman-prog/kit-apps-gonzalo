@@ -1,5 +1,5 @@
 import { type Herramienta } from "./pasarela.js";
-import { type Autonomia, type MotivoParada, type PorDefecto } from "./logica.js";
+import { type Autonomia, type Exito, type Medida, type MotivoParada, type PorDefecto } from "./logica.js";
 import { type ClaveTipo } from "./tipos.js";
 /** Quién ha lanzado la ejecución: una persona desde una pantalla, una tarea programada o una prueba desde CC. */
 export type Origen = "persona" | "tarea" | "prueba";
@@ -27,6 +27,11 @@ export type DefinicionAgente<E, S> = {
         entrada?: (entrada: E) => unknown;
         salida?: (salida: S, respuesta: unknown) => unknown;
     };
+    /**
+     * Qué es un acierto y qué campos de la propuesta puede corregir una persona (GRL-1012). Lo que dice
+     * `queEsUnAcierto` va también en la fila de agente_config (que_es_acierto) y se lee en Control Center.
+     */
+    exito: Exito;
     /** Las autonomías que soporta el código de este agente. Control Center solo puede elegir entre estas. */
     autonomias: readonly Autonomia[];
     porDefecto: PorDefecto;
@@ -84,6 +89,6 @@ export declare function crearAgentes(opciones: {
         usuarioId?: string | null;
         origen?: Origen;
     }) => Promise<Resultado<S>>;
-    registrarDecision: (ejecucionId: string, decision: unknown, quien: Quien) => Promise<void>;
+    registrarDecision: (ejecucionId: string, decision: unknown, quien: Quien, medida?: Medida) => Promise<void>;
 };
 export {};

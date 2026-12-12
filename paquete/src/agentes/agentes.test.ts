@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest"
 
 import {
   CABECERA_INSTRUCCIONES,
+  columnasDeMedida,
+  compararPropuesta,
   componerSistema,
   configEfectiva,
   costeMicros,
@@ -172,6 +174,7 @@ const agente = definirAgente<{ texto: string; secreto: string }, { eleccion: str
     return { eleccion: d.eleccion }
   },
   rastro: { entrada: (e) => ({ texto: e.texto }) },
+  exito: { queEsUnAcierto: "La persona confirma la elección sin cambiarla.", campos: ["eleccion"] },
   autonomias: ["propone"],
   porDefecto,
 })
@@ -277,6 +280,25 @@ describe("crearAgentes", () => {
       tabla: "agente_decision",
       fila: { ejecucion_id: "e-1", decision: { aceptadas: 2 }, quien: "persona", creado_por: "u-1" },
     })
+    const medida = cliente()
+    await crearAgentes({ admin: medida.admin, clavePasarela: () => "k" }).registrarDecision(
+      "e-2",
+      { filas: 10 },
+      { tipo: "persona", usuarioId: "u-1" },
+      { resultado: "corregida", aciertos: 8, total: 10, camposCorregidos: ["eleccion", "eleccion"], comentario: "  Ojo.  " },
+    )
+    expect(medida.insertados[0]?.fila).toEqual({
+      ejecucion_id: "e-2",
+      decision: { filas: 10 },
+      quien: "persona",
+      creado_por: "u-1",
+      resultado: "corregida",
+      etapa: "revision",
+      aciertos: 8,
+      total: 10,
+      campos_corregidos: ["eleccion"],
+      comentario: "Ojo.",
+    })
     const mal = cliente({ errorInsert: "permiso" })
     await expect(
       crearAgentes({ admin: mal.admin, clavePasarela: () => "k" }).registrarDecision("e-1", {}, { tipo: "agente" }),
@@ -288,5 +310,47 @@ describe("definirAgente", () => {
   it("rechaza claves raras y autonomías por defecto que no soporta", () => {
     expect(() => definirAgente({ ...agente, clave: "Con Espacios" })).toThrow()
     expect(() => definirAgente({ ...agente, autonomias: ["actua"] })).toThrow()
+  })
+  it("exige qué es un acierto y campos corregibles sin repetir", () => {
+    expect(() => definirAgente({ ...agente, exito: { queEsUnAcierto: " ", campos: [] } })).toThrow("Éxito")
+    expect(() => definirAgente({ ...agente, exito: { queEsUnAcierto: "Bien.", campos: ["a", "a"] } })).toThrow()
+    expect(() => definirAgente({ ...agente, exito: undefined as never })).toThrow("falta qué es un acierto")
+  })
+})
+
+describe("medir el éxito", () => {
+  it("compararPropuesta: tal cual, con cambios o sin usar", () => {
+    const propuesto = { cliente: "C-1", kilos: 100, lineas: [{ p: 1 }] }
+    expect(compararPropuesta(propuesto, { ...propuesto, lineas: [{ p: 1 }] }, ["cliente", "kilos", "lineas"])).toEqual({
+      resultado: "acierto",
+      camposCorregidos: [],
+    })
+    expect(compararPropuesta(propuesto, { ...propuesto, kilos: 90 }, ["cliente", "kilos"])).toEqual({
+      resultado: "corregida",
+      camposCorregidos: ["kilos"],
+    })
+    expect(compararPropuesta(propuesto, { cliente: "C-1" }, ["kilos"])).toEqual({
+      resultado: "corregida",
+      camposCorregidos: ["kilos"],
+    })
+    expect(compararPropuesta(propuesto, null, ["kilos"])).toEqual({ resultado: "rechazada", camposCorregidos: [] })
+  })
+  it("columnasDeMedida: comprueba y limpia", () => {
+    expect(columnasDeMedida({ resultado: "acierto" })).toEqual({
+      resultado: "acierto",
+      etapa: "revision",
+      aciertos: null,
+      total: null,
+      campos_corregidos: null,
+      comentario: null,
+    })
+    expect(columnasDeMedida({ resultado: "acierto", etapa: "despues", comentario: "   " })).toMatchObject({
+      etapa: "despues",
+      comentario: null,
+    })
+    expect(() => columnasDeMedida({ resultado: "regular" as never })).toThrow("no es válido")
+    expect(() => columnasDeMedida({ resultado: "corregida", aciertos: 11, total: 10 })).toThrow("no cuadran")
+    expect(() => columnasDeMedida({ resultado: "corregida", total: 0 })).toThrow("no cuadran")
+    expect(() => columnasDeMedida({ resultado: "acierto", comentario: "x".repeat(2001) })).toThrow("2000")
   })
 })
