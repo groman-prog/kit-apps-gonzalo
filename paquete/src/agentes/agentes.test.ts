@@ -311,6 +311,10 @@ describe("definirAgente", () => {
     expect(() => definirAgente({ ...agente, clave: "Con Espacios" })).toThrow()
     expect(() => definirAgente({ ...agente, autonomias: ["actua"] })).toThrow()
   })
+  it("acepta los tipos de TIPOS, también el revisor de lectura, y rechaza los demás", () => {
+    expect(definirAgente({ ...agente, tipo: "revisar_lectura" }).tipo).toBe("revisar_lectura")
+    expect(() => definirAgente({ ...agente, tipo: "inventado" as never })).toThrow("Tipo de agente desconocido")
+  })
   it("exige qué es un acierto y campos corregibles sin repetir", () => {
     expect(() => definirAgente({ ...agente, exito: { queEsUnAcierto: " ", campos: [] } })).toThrow("Éxito")
     expect(() => definirAgente({ ...agente, exito: { queEsUnAcierto: "Bien.", campos: ["a", "a"] } })).toThrow()
