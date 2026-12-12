@@ -14,8 +14,12 @@ Reglas:
   cuatro apps con el kit de la carpeta). Su resumen va en «## Prueba» de la PR.
 - «Se ve: sí» quiere decir que la tanda que lo lleve a las apps necesita capturas a 390 y 1440.
 
-## Sin versión todavía
+## 1.1.0 (12 dic 2026)
 
+- GRL-1016 (para GRL-1014): tipo de agente nuevo `revisar_lectura` («Revisor de lectura») en `TIPOS` de `kit-apps-gonzalo/agentes`
+  (sí de Gonzalo del 12 dic 2026). Lee por su cuenta un documento que ya leyó un programa con reglas fijas; la app
+  compara las dos lecturas y lo que no coincide queda como duda. Primer agente: el de pedidos del correo de Core
+  Arrebola. Menor. Se ve: no. En las apps: nada, salvo fijar el commit si van a usarlo.
 - GRL-1013: migración del molde `20261213000110_agentes_consumo.sql`, con su deshacer y su prueba
   `rls_agentes_consumo.sql`: cada día del resumen de agentes lleva el tiempo (medio y máximo, sin paradas) y quién
   lanzó las ejecuciones (persona, tarea o prueba). Guía en `docs/agentes.md`. Se ve: no (lo pinta Control Center).
