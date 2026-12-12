@@ -26,6 +26,8 @@ end $$;
 reset role;
 
 -- ---------- El servidor (service_role) siembra, apunta y decide ----------
+-- Sin la sesión de antes: el servidor escribe sin usuario (en Terrats, el disparador firmaría con él).
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 set local role service_role;
 do $$
 declare

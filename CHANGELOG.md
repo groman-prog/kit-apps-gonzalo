@@ -16,6 +16,9 @@ Reglas:
 
 ## Sin versión todavía
 
+- GRL-1012: la prueba del molde `rls_agentes_exito.sql` limpia la sesión antes de la parte del servidor (en Terrats,
+  el disparador que firma las filas usaba el usuario del bloque anterior). Se ve: no. Las apps ya la tienen así.
+
 ## 1.0.0 (12 dic 2026)
 
 - GRL-1012: los agentes de IA miden su éxito y recogen opiniones. Mayor: `definirAgente` exige `exito`
