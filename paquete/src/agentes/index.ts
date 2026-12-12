@@ -25,7 +25,17 @@ export {
   type PorDefecto,
   type ResultadoPropuesta,
 } from "./logica.js"
-export { ErrorPasarela, llamarPasarela, PASARELA, type Herramienta, type MotivoPasarela } from "./pasarela.js"
+export {
+  ErrorPasarela,
+  llamarPasarela,
+  PASARELA,
+  parteArchivo,
+  parteTexto,
+  TIPOS_ADJUNTO,
+  type Herramienta,
+  type MotivoPasarela,
+  type ParteMensaje,
+} from "./pasarela.js"
 export { TIPOS, type ClaveTipo, type TipoAgente } from "./tipos.js"
 export {
   crearAgentes,
