@@ -7,4 +7,9 @@ export const TIPOS = {
         nombre: "Clasificador",
         queHace: "Elige de una lista cerrada, con su confianza y su motivo.",
     },
+    revisar_lectura: {
+        clave: "revisar_lectura",
+        nombre: "Revisor de lectura",
+        queHace: "Lee por su cuenta un documento que ya leyó un programa con reglas fijas. La app compara las dos lecturas y lo que no coincide queda como duda para una persona.",
+    },
 };
