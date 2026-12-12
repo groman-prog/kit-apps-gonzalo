@@ -16,6 +16,25 @@ Reglas:
 
 ## Sin versión todavía
 
+## 1.0.0 (12 dic 2026)
+
+- GRL-1012: los agentes de IA miden su éxito y recogen opiniones. Mayor: `definirAgente` exige `exito`
+  (`{ queEsUnAcierto, campos }`); sin él, el agente falla al cargar.
+  - `kit-apps-gonzalo/agentes`: `registrarDecision(id, decision, quien, medida)` con `resultado` (`acierto`,
+    `corregida` o `rechazada`), `etapa`, `aciertos` y `total`, `camposCorregidos` y `comentario`; piezas nuevas
+    `compararPropuesta`, `columnasDeMedida`, `errorDeExito`, `RESULTADOS` y `MAX_COMENTARIO`.
+  - `kit-apps-gonzalo/agentes-pantalla` (nuevo): `ComentarPropuesta`, el botón y el diálogo comunes para comentar
+    una propuesta (botón Guardar y aviso de cambios sin guardar). Muestra en `/componentes`.
+  - Molde: migración `20261212000109_agentes_exito.sql` (columnas `que_es_acierto` y de la medida en
+    `agente_decision`, cifras de éxito por día y por versión en el resumen y `agente_casos_para_control_center`),
+    su deshacer y `rls_agentes_exito.sql`; `rls_agentes.sql` ya no exige la lista exacta de campos del resumen.
+    La puerta `agentes-control-center` gana la acción `casos` (solo lee).
+  - Plantilla `plantillas/agente-nuevo/ficha-de-alta.md`, receta `agente-nuevo` y `docs/agentes.md` al día.
+  - Se ve: sí, en las pantallas donde se revisa una propuesta («Comentar la propuesta»). En las apps con agentes
+    (hoy Terrats): copiar la migración, su deshacer y su prueba, poner `rls_agentes.sql` al día, añadir `exito` a
+    cada agente y sembrar `que_es_acierto`, actualizar la puerta y desplegarla, y mandar la medida en cada
+    decisión. Las demás apps no cambian.
+
 - **Receta para crear un agente de IA (GRL-998).** Guía `docs/agentes.md` y receta común `agente-nuevo`
   (`base/comunes/skills/agente-nuevo/SKILL.md`, nueva en `base/comunes.json`): todos los agentes se crean con
   `kit-apps-gonzalo/agentes` y se gobiernan desde Control Center. Se ve: no. En las apps: copiar la receta con la

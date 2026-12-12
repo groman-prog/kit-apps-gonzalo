@@ -3,7 +3,7 @@
 // escribe el servidor. El agente lo define la app (texto base, formato de salida y comprobaciones); Control Center
 // manda el interruptor, el modelo, las instrucciones, la autonomía y los topes, que la app guarda en agente_config.
 import { ErrorPasarela, llamarPasarela } from "./pasarela.js";
-import { componerSistema, configEfectiva, costeMicros, leerConfig, mensajeDeError, mensajeDeParada, puedeEjecutar, } from "./logica.js";
+import { columnasDeMedida, componerSistema, configEfectiva, errorDeExito, costeMicros, leerConfig, mensajeDeError, mensajeDeParada, puedeEjecutar, } from "./logica.js";
 import { TIPOS } from "./tipos.js";
 const CLAVE_VALIDA = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** Comprueba la definición al cargar el módulo: un error aquí es un error de programación, no de la IA. */
@@ -14,6 +14,9 @@ export function definirAgente(d) {
         throw new Error(`Tipo de agente desconocido: ${String(d.tipo)}`);
     if (d.autonomias.length === 0 || !d.autonomias.includes(d.porDefecto.autonomia))
         throw new Error(`La autonomía por defecto de ${d.clave} no está entre las que soporta.`);
+    const exito = errorDeExito(d.exito);
+    if (exito)
+        throw new Error(`Éxito del agente ${d.clave} no válido: ${exito}.`);
     return d;
 }
 const COLUMNAS_CONFIG = "clave, activo, modelo, instrucciones, version, autonomia, tope_gasto_dia_micros, tope_tiempo_ms, precio_entrada_micros_millon, precio_salida_micros_millon";
@@ -102,8 +105,13 @@ export function crearAgentes(opciones) {
         });
         return { estado: "ok", salida, autonomia: config.autonomia, modelo: respuesta.modelo, ejecucionId };
     }
-    /** Apunta qué se hizo con lo que propuso el agente. Si no queda rastro, lanza: la decisión no se pierde en silencio. */
-    async function registrarDecision(ejecucionId, decision, quien) {
+    /**
+     * Apunta qué se hizo con lo que propuso el agente y, con `medida` (GRL-1012), cómo salió: acierto, corregida o
+     * rechazada, los campos corregidos y el comentario de quien lo revisó. Si no queda rastro, lanza: la decisión no se
+     * pierde en silencio.
+     */
+    async function registrarDecision(ejecucionId, decision, quien, medida) {
+        const columnas = medida ? columnasDeMedida(medida) : {};
         const { error } = await admin
             .from("agente_decision")
             .insert({
@@ -111,6 +119,7 @@ export function crearAgentes(opciones) {
             decision,
             quien: quien.tipo,
             creado_por: quien.tipo === "persona" ? quien.usuarioId : null,
+            ...columnas,
         })
             .select("id")
             .single();

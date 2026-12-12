@@ -1,4 +1,4 @@
-# Agentes de IA de las apps (GRL-998)
+# Agentes de IA de las apps (GRL-998 y GRL-1012)
 
 Todos los agentes de IA de las apps se crean de la misma forma: con la pieza común `kit-apps-gonzalo/agentes` y
 gobernados desde Control Center. Así se hicieron los dos primeros, los de la gestoría de Terrats (GRL-950 a GRL-955).
@@ -24,17 +24,23 @@ pasan cuando toque su fase.
 - **Lo que guarda cada uno.**
   - La app guarda la configuración (`agente_config`), el rastro de cada ejecución (`agente_ejecucion`) y lo que se
     decidió con cada propuesta (`agente_decision`).
-  - Control Center solo ve cifras: ejecuciones, fallos, paradas, tokens y coste estimado por día.
+  - El resumen para Control Center lleva cifras: ejecuciones, fallos, paradas, tokens, coste estimado y cómo salieron
+    las propuestas, por día y por versión. El detalle de cada caso lo lee Control Center en vivo de la app, sin
+    guardarlo (sí de Gonzalo del 12 dic 2026, que cambia el «solo cifras» del 9 dic).
 
 ## Crear un agente nuevo
 
 Receta corta para los agentes de programación: `.claude/skills/agente-nuevo/SKILL.md`.
 
+0. **Rellena con Gonzalo la ficha de alta** (`plantillas/agente-nuevo/ficha-de-alta.md`) antes de programar: qué
+   hace, qué es un acierto, dónde vive, qué se puede corregir, modelo, autonomía y topes, la prueba antes de
+   encenderlo y los síes. Va en la tarea de Linear.
 1. **Si la app aún no tiene agentes, copia la base del molde** («nada por si acaso»: solo cuando llega el primero).
-   - Migraciones `plantillas/molde/supabase/migrations/20261209000106_agentes.sql` y
-     `20261210000107_agentes_configurar.sql`, cada una con un nombre de archivo propio de la app, con su deshacer
-     (`supabase/deshacer/`) y sus pruebas (`supabase/tests/rls_agentes.sql` y `rls_agentes_configurar.sql`). La
-     primera añade el campo `agentes` al resumen para Control Center (`agentes_para_control_center`).
+   - Migraciones `plantillas/molde/supabase/migrations/20261209000106_agentes.sql`,
+     `20261210000107_agentes_configurar.sql` y `20261212000109_agentes_exito.sql`, cada una con un nombre de archivo
+     propio de la app, con su deshacer (`supabase/deshacer/`) y sus pruebas (`supabase/tests/rls_agentes.sql`,
+     `rls_agentes_configurar.sql` y `rls_agentes_exito.sql`). La primera añade el campo `agentes` al resumen para
+     Control Center (`agentes_para_control_center`); la tercera, las cifras de éxito y los casos.
    - La función `supabase/functions/agentes-control-center/` (`index.ts` y `manejador.ts`) y su prueba
      `src/test/agentes-control-center.test.ts`. En `supabase/config.toml`, el bloque
      `[functions.agentes-control-center]` con `verify_jwt = false`, como en `config.toml.molde`. Usa el mismo secreto
@@ -52,11 +58,14 @@ Receta corta para los agentes de programación: `.claude/skills/agente-nuevo/SKI
    - `validar`: comprueba la respuesta contra listas cerradas y contra la base, y cruza siempre por código, nunca por
      nombre. Si no vale, lanza un error en español.
    - `rastro`: qué se guarda de la entrada y de la salida. Quita aquí los datos personales.
+   - `exito`: qué es un acierto (`queEsUnAcierto`) y qué campos de la propuesta puede corregir una persona
+     (`campos`), sacados de la ficha de alta. Sin él, falla al cargar.
    - `autonomias` y `porDefecto` (modelo, autonomía y tiempo): Control Center solo puede elegir entre las autonomías
      que soporta el código.
    - Ejemplo: `src/lib/terrats/agentes-gestoria.ts` de Terrats, con sus pruebas.
 3. **Siembra su fila** en `agente_config` con una migración aditiva (`insert … on conflict (clave) do nothing`):
-   - `clave`, `tipo`, `nombre`, `que_hace` y `autonomias`;
+   - `clave`, `tipo`, `nombre`, `que_hace`, `que_es_acierto` (el mismo texto que `exito.queEsUnAcierto`) y
+     `autonomias`;
    - un modelo de los permitidos en Control Center (tabla `modelos_ia`);
    - la autonomía «propone», salvo sí de Gonzalo;
    - el tope de tiempo, el tope de gasto en millonésimas de crédito (5 créditos al día son `5000000`) y los precios del
@@ -64,10 +73,33 @@ Receta corta para los agentes de programación: `.claude/skills/agente-nuevo/SKI
    - `version` se queda en 0: la primera versión la crea Control Center al primer cambio desde la ficha.
 4. **Llámalo solo desde el servidor** con `ejecutar(definición, entrada, { usuarioId, origen })`.
    - El resultado puede ser `ok`, `parada` (apagado o tope), `fallo` o `no_valida`; la pantalla dice cada uno en llano.
-   - Lo que hace la persona con la propuesta se apunta con `registrarDecision`. En «actúa solo», lo apunta el propio
-     agente.
+   - Lo que hace la persona con la propuesta se apunta con `registrarDecision`, con su medida (ver «Medir el éxito»).
+     En «actúa solo», lo apunta el propio agente.
 5. **Publica la app y pide a Lovable que despliegue las funciones** (`deploy_project` no las despliega). El agente
    aparece solo en la vista Agentes de Control Center en cuanto la app manda su resumen.
+
+## Medir el éxito y recoger opiniones (GRL-1012)
+
+Cada agente mide cómo salen sus propuestas desde el primer día. Es lo que lee después el mejorador (una sesión de
+Claude Code que Gonzalo lanza a mano) para proponer instrucciones nuevas.
+
+- **En la pantalla donde se revisa** va el botón común «Comentar la propuesta»: `ComentarPropuesta` de
+  `kit-apps-gonzalo/agentes-pantalla`. Es controlado: la app guarda el texto y lo manda con la decisión. Pide «sin
+  nombres de personas».
+- **Cada decisión lleva su medida**: `registrarDecision(id, decision, quien, medida)` con
+  - `resultado`: `acierto` (se usó tal cual), `corregida` (con cambios) o `rechazada` (no se usó);
+    `compararPropuesta(propuesto, final, exito.campos)` lo calcula campo a campo;
+  - `camposCorregidos`: qué cambió la persona;
+  - `aciertos` y `total`, si la propuesta tiene varias filas (por ejemplo, 48 de 50 bien);
+  - `comentario`, hasta 2.000 caracteres;
+  - `etapa`: `revision` por defecto, o `despues` para lo que confirman más tarde los datos de la app.
+- **Lo que manda la app**: el resumen añade a cada agente `que_es_acierto`, por día las decisiones, aciertos,
+  corregidas, rechazadas y filas bien de cada total, por versión lo mismo (90 días), los campos más corregidos y el
+  número de comentarios (35 días). Sin el texto de los comentarios: el resumen también lo leen los bots.
+- **Los casos**: la puerta `agentes-control-center` tiene la acción `casos` (`{ accion: "casos", clave, filtro,
+  limite }`; filtro `todas`, `aciertos`, `corregidas`, `rechazadas` o `fallos`; como mucho 50). Devuelve cada caso
+  con su entrada y salida (lo que guarda el `rastro`, ya sin datos de personas), sus decisiones y sus comentarios.
+  Solo lee.
 
 ## Cómo se gobierna desde Control Center
 
@@ -77,11 +109,14 @@ Receta corta para los agentes de programación: `.claude/skills/agente-nuevo/SKI
   - Debajo, las versiones, con «Volver a esta» y «Reenviar» si una no llegó a la app. Nada se borra.
 - **Modelos.** Solo los de `modelos_ia` con `permitido` y retención cero. Un modelo nuevo se añade con una migración de
   Control Center, con su precio del catálogo de la pasarela de Lovable y la fecha en que se leyó.
+- **Éxito y casos.** La ficha enseña qué es un acierto, la tasa por semana y por versión, los campos más corregidos,
+  los comentarios y el coste por acierto, y la lista de casos con su detalle, leída de la app.
 - **Avisos en «Pendiente de ti».** Salen y desaparecen solos:
   - agente parado hoy por el tope;
   - tres fallos o más hoy;
   - ajustes que no han llegado a la app;
-  - modelo que ya no está permitido.
+  - modelo que ya no está permitido;
+  - la tasa de acierto de la última semana cae más de 15 puntos frente a la anterior (con 10 decisiones o más).
 
 ## Reglas fijas (decisiones de Gonzalo del 9 dic 2026)
 
@@ -105,5 +140,6 @@ Receta corta para los agentes de programación: `.claude/skills/agente-nuevo/SKI
 
 ## Pendiente
 
-- Ver el trabajo de cada ejecución desde Control Center, leído en vivo de la app (fase 5 del plan de agentes).
-- «Probar ahora» una versión antes de activarla.
+- «Probar con casos pasados»: repetir los últimos casos resueltos con unas instrucciones candidatas antes de
+  activarlas (tope de 2 créditos por prueba, sí de Gonzalo del 12 dic 2026).
+- El mejorador: receta `mejorar-agente` para Claude Code y propuestas pendientes en Control Center que solo deja él.

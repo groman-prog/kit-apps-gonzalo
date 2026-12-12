@@ -147,10 +147,13 @@ begin
   if a is null then
     raise exception 'FALLO: falta el agente de la prueba: %', j;
   end if;
-  if (select array_agg(k order by k) from jsonb_object_keys(a) k)
-     <> array['activo', 'actualizado_en', 'autonomia', 'autonomias', 'clave', 'dias', 'modelo', 'nombre', 'que_hace',
-              'tipo', 'tope_gasto_dia_micros', 'tope_tiempo_ms', 'ultima_vez', 'ultimo_estado', 'version'] then
-    raise exception 'FALLO: cada agente debía traer exactamente sus campos (sin instrucciones ni precios): %', a;
+  -- GRL-1012 añade las cifras de éxito: se exigen estos campos y que nunca vayan las instrucciones ni los precios.
+  if not (select array_agg(k) from jsonb_object_keys(a) k)
+         @> array['activo', 'actualizado_en', 'autonomia', 'autonomias', 'clave', 'dias', 'modelo', 'nombre',
+                  'que_hace', 'tipo', 'tope_gasto_dia_micros', 'tope_tiempo_ms', 'ultima_vez', 'ultimo_estado',
+                  'version']
+     or a ?| array['instrucciones', 'precio_entrada_micros_millon', 'precio_salida_micros_millon'] then
+    raise exception 'FALLO: cada agente debía traer sus campos (sin instrucciones ni precios): %', a;
   end if;
   if (a->>'version')::int <> 1 or jsonb_array_length(a->'dias') <> 2 then
     raise exception 'FALLO: versión o días mal: %', a;

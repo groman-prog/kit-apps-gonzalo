@@ -2,19 +2,28 @@
 export {
   AUTONOMIAS,
   CABECERA_INSTRUCCIONES,
+  columnasDeMedida,
+  compararPropuesta,
   componerSistema,
   configEfectiva,
   costeMicros,
+  errorDeExito,
   leerConfig,
+  MAX_COMENTARIO,
   mensajeDeParada,
   puedeEjecutar,
+  RESULTADOS,
   TIEMPO_MAXIMO_MS,
   TIEMPO_MINIMO_MS,
   type Autonomia,
   type ConfigAgente,
   type ConfigEfectiva,
+  type Etapa,
+  type Exito,
+  type Medida,
   type MotivoParada,
   type PorDefecto,
+  type ResultadoPropuesta,
 } from "./logica.js"
 export { ErrorPasarela, llamarPasarela, PASARELA, type Herramienta, type MotivoPasarela } from "./pasarela.js"
 export { TIPOS, type ClaveTipo, type TipoAgente } from "./tipos.js"

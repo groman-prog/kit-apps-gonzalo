@@ -95,3 +95,65 @@ export function mensajeDeError(error) {
     const t = error instanceof Error ? error.message : typeof error === "string" ? error : "";
     return ((t.split("\n")[0] ?? "").trim() || "Error sin mensaje").slice(0, 500);
 }
+export const RESULTADOS = ["acierto", "corregida", "rechazada"];
+export const MAX_COMENTARIO = 2000;
+/** Comprueba la definición de éxito de un agente. Devuelve el motivo del error o null si vale. */
+export function errorDeExito(exito) {
+    if (!exito)
+        return "falta qué es un acierto (exito)";
+    const que = exito.queEsUnAcierto.trim();
+    if (que.length === 0 || que.length > 500)
+        return "qué es un acierto debe tener entre 1 y 500 caracteres";
+    if (exito.campos.some((c) => c.trim() === "" || c.length > 60))
+        return "hay un campo corregible vacío o muy largo";
+    if (new Set(exito.campos).size !== exito.campos.length)
+        return "hay campos corregibles repetidos";
+    return null;
+}
+/** Las columnas de agente_decision para una medida, ya comprobada. Lanza un Error en español si no vale. */
+export function columnasDeMedida(medida) {
+    if (!RESULTADOS.includes(medida.resultado))
+        throw new Error("El resultado de la propuesta no es válido.");
+    const { aciertos, total } = medida;
+    const valido = (n) => n === undefined || (Number.isSafeInteger(n) && n >= 0);
+    const descuadre = aciertos !== undefined && total !== undefined && aciertos > total;
+    if (!valido(aciertos) || !valido(total) || total === 0 || descuadre)
+        throw new Error("Los aciertos y el total de la propuesta no cuadran.");
+    const campos = [...new Set(medida.camposCorregidos ?? [])];
+    if (campos.length > 50)
+        throw new Error("Hay demasiados campos corregidos.");
+    const comentario = (medida.comentario ?? "").trim();
+    if (comentario.length > MAX_COMENTARIO)
+        throw new Error(`El comentario no puede pasar de ${MAX_COMENTARIO} caracteres.`);
+    return {
+        resultado: medida.resultado,
+        etapa: medida.etapa ?? "revision",
+        aciertos: aciertos ?? null,
+        total: total ?? null,
+        campos_corregidos: campos.length > 0 ? campos : null,
+        comentario: comentario || null,
+    };
+}
+function igual(a, b) {
+    if (a === b)
+        return true;
+    if (a === null || b === null || typeof a !== "object" || typeof b !== "object")
+        return false;
+    if (Array.isArray(a) !== Array.isArray(b))
+        return false;
+    const ka = Object.keys(a).sort();
+    const kb = Object.keys(b).sort();
+    if (ka.length !== kb.length || ka.some((k, i) => k !== kb[i]))
+        return false;
+    return ka.every((k) => igual(a[k], b[k]));
+}
+/**
+ * Compara lo que propuso el agente con lo que quedó al final, campo a campo. Sin final, la propuesta no se usó:
+ * «rechazada». Si coincide en todos los campos, «acierto»; si no, «corregida» con los campos que cambiaron.
+ */
+export function compararPropuesta(propuesto, final, campos) {
+    if (final === null)
+        return { resultado: "rechazada", camposCorregidos: [] };
+    const camposCorregidos = campos.filter((c) => !igual(propuesto[c] ?? null, final[c] ?? null));
+    return { resultado: camposCorregidos.length === 0 ? "acierto" : "corregida", camposCorregidos };
+}

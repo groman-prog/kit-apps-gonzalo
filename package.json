@@ -1,7 +1,7 @@
 {
   "name": "kit-apps-gonzalo",
   "private": true,
-  "version": "0.12.0",
+  "version": "1.0.0",
   "type": "module",
   "exports": {
     "./prueba": {
@@ -39,6 +39,10 @@
     "./agentes": {
       "types": "./paquete/compilado/agentes/index.d.ts",
       "import": "./paquete/compilado/agentes/index.js"
+    },
+    "./agentes-pantalla": {
+      "types": "./paquete/compilado/agentes-pantalla/index.d.ts",
+      "import": "./paquete/compilado/agentes-pantalla/index.js"
     },
     "./version": {
       "types": "./paquete/compilado/version/index.d.ts",
