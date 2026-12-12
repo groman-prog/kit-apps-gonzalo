@@ -101,6 +101,24 @@ Claude Code que Gonzalo lanza a mano) para proponer instrucciones nuevas.
   con su entrada y salida (lo que guarda el `rastro`, ya sin datos de personas), sus decisiones y sus comentarios.
   Solo lee.
 
+## Ver qué hace y cuánto consume (GRL-1013)
+
+Vale para cualquier agente hecho con esta receta, sin código propio en Control Center.
+
+- **Lo que manda la app**: cada día del resumen lleva, además de ejecuciones, fallos, paradas, tokens y gasto,
+  - `duracion_media_ms` y `duracion_max_ms`: cuánto tardó, sin las paradas por tope (no llegan a llamar a la IA);
+  - `por_persona`, `por_tarea` y `por_prueba`: quién lanzó las ejecuciones (`origen` de `agente_ejecucion`).
+  Lo pone la migración del molde `…_agentes_consumo.sql`. Solo cifras: leerlas no gasta IA.
+- **Lo que enseña Control Center**: el bloque «Actividad y consumo», el primero de la ficha:
+  - hoy: ejecuciones, fallos, paradas y gasto frente al tope;
+  - el mes: gasto, ejecuciones y gasto medio por ejecución;
+  - 35 días: tokens y quién las lanza; tiempo medio y máximo de 7 días;
+  - dos gráficas de 35 días (ejecuciones por día y gasto por día, con el tope), con su tabla «Ver los datos».
+  Los casos dicen además quién lanzó cada uno, cuánto tardó y cuánto costó.
+- **Actualizar**: botón «Actualizar» en la vista Agentes y en la ficha. Mientras están abiertas y la pestaña se ve,
+  se actualizan solas cada 10 minutos.
+- El gasto es **estimado** (tokens por el precio de `modelos_ia`), no lo que cobra Lovable.
+
 ## Cómo se gobierna desde Control Center
 
 - **Ficha del agente.**

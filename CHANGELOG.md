@@ -16,6 +16,10 @@ Reglas:
 
 ## Sin versión todavía
 
+- GRL-1013: migración del molde `20261213000110_agentes_consumo.sql`, con su deshacer y su prueba
+  `rls_agentes_consumo.sql`: cada día del resumen de agentes lleva el tiempo (medio y máximo, sin paradas) y quién
+  lanzó las ejecuciones (persona, tarea o prueba). Guía en `docs/agentes.md`. Se ve: no (lo pinta Control Center).
+  En las apps con agentes: copiar la migración con su nombre, con copia previa y deshacer.
 - GRL-1012: la prueba del molde `rls_agentes_exito.sql` limpia la sesión antes de la parte del servidor (en Terrats,
   el disparador que firma las filas usaba el usuario del bloque anterior). Se ve: no. Las apps ya la tienen así.
 
