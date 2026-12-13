@@ -16,6 +16,9 @@ Reglas:
 
 ## 1.1.0 (12 dic 2026)
 
+- GRL-1025: receta común nueva `consultar-bot` (Claude pregunta a Lovi o a Ramón por el buzón de Tana, con una clave por bot; sí de
+  Gonzalo del 13 dic 2026, sin Jefe ni Alfred) y paso nuevo en `publicar`: si la PR cambia lo que ven los bots, se avisa a Lovi
+  con esa receta. Se ve: no. En las apps: tanda de lo común.
 - GRL-1023: Base v3 en `base/bloque-base.md` (plan «Trabajar con la IA con mucho menos esfuerzo tuyo», etapa 1, aprobado por
   Gonzalo el 13 dic 2026). Tres cosas nuevas: ninguna conversación de Claude termina con una pregunta suelta (va a
   «Pendiente de ti»); un encargo es una conversación, lo que dura se guarda en Linear o en `docs/` y las tareas
