@@ -19,8 +19,26 @@ Son dos controles con nombre fijo, «Sigue la Base» y «Seguridad». El panel �
 ## Lo común se copia solo (GRL-929)
 
 Los archivos que tienen que ser iguales en las cuatro apps viven en el kit y se listan en `base/comunes.json`
-(ruta en la app, ruta en el kit y huellas de las versiones anteriores). Hoy: `docs/guia.md`, `.gitleaks.toml` y
-`.github/dependabot.yml`.
+(ruta en la app, ruta en el kit y huellas de las versiones anteriores). Hoy: `docs/guia.md`, `.gitleaks.toml`,
+`.github/dependabot.yml`, los fallos (`src/lib/fallos*.ts`), las recetas de Claude (`.claude/skills/`) y, desde GRL-1026,
+`docs/estandar-construccion.md`, `docs/datos-confirmados-comunes.md` y los workflows de los agentes.
+
+## Las reglas, en un solo sitio (GRL-1026)
+
+Las reglas de los agentes están en el bloque BASE de `AGENTS.md` y en lo común de esta lista; en ningún otro sitio.
+
+- **Estándar de construcción** (`base/comunes/docs/estandar-construccion.md`): igual en todas las apps.
+- **Datos confirmados:** lo que vale para todas las apps está en `docs/datos-confirmados-comunes.md` (común); cada
+  `docs/datos-confirmados.md` guarda solo lo propio de su app.
+- **Workflows de los agentes** (`base/comunes/workflows/`: `claude-code.yml`, `claude-opus.yml`, `claude-fable.yml` y
+  `aviso-fin-claude.yml`): no llevan reglas, solo «lee AGENTS.md». El de Playwright solo se instala si la app tiene
+  `e2e/comprobar.spec.ts`.
+- **Un solo aviso de fin:** `aviso-fin-claude.yml` pasa la tarea GRL a «In review» con un comentario en Linear; si la PR
+  o el issue no citan tarea, comenta en GitHub. Ya no hay comentario para Lovi, ni PR de avisos, ni webhook.
+- **`avisar-lovi.yml` se retira:** Lovi ya no revisa las PR (Base v3). Se borra de cada app cuando se pegan los workflows.
+- **Los workflows los pega Gonzalo:** desde el entorno de Claude no se puede subir a `.github/workflows/`. Las versiones
+  que había en cada app están en `anteriores`, así que «Sigue la Base» da aviso, no rojo, hasta que se peguen. Cuando
+  estén pegados en todas, se pueden vaciar esas huellas.
 
 - **Copiar a una app:** `bun <kit>/scripts/base-sincronizar.ts <carpeta de la app>`. Solo escribe lo que no está igual.
 - **Qué mira «Sigue la Base»:** igual que el kit, en orden; igual que una versión anterior del kit, aviso (la app se ha
@@ -73,8 +91,8 @@ Si una app necesita algo distinto, Gonzalo lo aprueba y se apunta en `base.excep
 
 - Se cambia aquí, con PR y CI en verde: en cuanto llega a `main`, llega solo a las cuatro apps.
 - Por qué `main` y no una etiqueta: desde el entorno de Claude no se pueden subir etiquetas, y una etiqueta que se mueve obligaría a Gonzalo a moverla en cada cambio.
-- El bloque BASE se cambia en `base/bloque-base.md` y en las cuatro apps a la vez; si sube de versión (`v3`), también en el conocimiento del workspace de Lovable.
-- Al subir de versión, la anterior se guarda en `base/bloque-base-anterior.md` y «Sigue la Base» la admite, igual letra a letra y con un aviso, hasta `BASE_ANTERIOR_HASTA` (`scripts/base-comprobar.ts`). Así una app que aún no se puede tocar no se pone en rojo mientras las demás se ponen al día. Vigente: v3 (una sola bandeja y conversaciones cortas, GRL-1023, plan aprobado por Gonzalo el 13 dic 2026); la v2 se admite hasta el 15 ene 2027.
+- El bloque BASE se cambia en `base/bloque-base.md` y en las cuatro apps a la vez; si sube de versión (`v4`), también en el conocimiento del workspace de Lovable.
+- Al subir de versión, la anterior se guarda en `base/bloque-base-anterior.md` y «Sigue la Base» la admite, igual letra a letra y con un aviso, hasta `BASE_ANTERIOR_HASTA` (`scripts/base-comprobar.ts`). Así una app que aún no se puede tocar no se pone en rojo mientras las demás se ponen al día. Vigente: v4 (las reglas en un solo sitio, GRL-1026, sí de Gonzalo del 13 dic 2026); la v3 se admite hasta el 15 ene 2027.
 - Añadir, quitar o cambiar un paso de un control se hace en `base/ci.sh` y no obliga a pegar nada en las apps.
 - Solo un control con nombre nuevo (además de «Sigue la Base» y «Seguridad») o un permiso nuevo obligaría a pegar otra vez el archivo en las cuatro. Antes de proponerlo, mira si cabe como paso de uno de los dos.
 - Las reglas de la tabla, el formulario, el formato y la IA se añadirán cuando existan esas piezas del kit.

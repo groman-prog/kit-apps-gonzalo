@@ -11,6 +11,12 @@
     {"archivo": ".claude/skills/base-de-datos/SKILL.md", "origen": "base/comunes/skills/base-de-datos/SKILL.md", "anteriores": []},
     {"archivo": ".claude/skills/tanda/SKILL.md", "origen": "base/comunes/skills/tanda/SKILL.md", "anteriores": []},
     {"archivo": ".claude/skills/agente-nuevo/SKILL.md", "origen": "base/comunes/skills/agente-nuevo/SKILL.md", "anteriores": ["c2d7deb3c0c1c0b03bf22abb6fb33e716c0cdc8bb7c78a18f7f2cd4a2d8dd49a"], "nuevo": true},
-    {"archivo": ".claude/skills/consultar-bot/SKILL.md", "origen": "base/comunes/skills/consultar-bot/SKILL.md", "anteriores": [], "nuevo": true}
+    {"archivo": ".claude/skills/consultar-bot/SKILL.md", "origen": "base/comunes/skills/consultar-bot/SKILL.md", "anteriores": [], "nuevo": true},
+    {"archivo": "docs/estandar-construccion.md", "origen": "base/comunes/docs/estandar-construccion.md", "anteriores": ["f7a4e9fd0b33e6d9dc2b4fee574ca6fca63c69454f50192054bd4327198800ab", "da288a2fad1427a09f47b88fc13683c9e0e53ae0f19a3b4d24a3dc3645013b39"], "nuevo": true},
+    {"archivo": "docs/datos-confirmados-comunes.md", "origen": "base/comunes/docs/datos-confirmados-comunes.md", "anteriores": [], "nuevo": true},
+    {"archivo": ".github/workflows/claude-code.yml", "origen": "base/comunes/workflows/claude-code.yml", "anteriores": ["c386250f11bb5ca771d588b2d64aa20d45887f24e118539fcd8ed6966961717b", "dbd8299a3523143e23a6526446f4fb8e59818c2acd845a95ee2faa62ec110041", "fab372c856f00414722107a1707ee2dc84bcd82faca3c177ebc42ef08506d8e3"]},
+    {"archivo": ".github/workflows/claude-opus.yml", "origen": "base/comunes/workflows/claude-opus.yml", "anteriores": ["1b273920c18e35374c0c61234079afcec8eb3559738304090c889450b592b5b5", "1ff2a84f117966757b843bb39cc15badf72e58563c752652f2076c3c616bb179", "dd479e8ac847f567b5ce6cccab99e151502eaa3150f55cf105f9e937f660e6f2"]},
+    {"archivo": ".github/workflows/claude-fable.yml", "origen": "base/comunes/workflows/claude-fable.yml", "anteriores": ["21cd812a8d9303c5fe7c6b2a28c28c6d4f23ab100645a975a521e64131d45cc7", "e100533a97199fe5de653f4090789b6ba06e6ac3686764387ec2f66f1759c5c8"], "nuevo": true},
+    {"archivo": ".github/workflows/aviso-fin-claude.yml", "origen": "base/comunes/workflows/aviso-fin-claude.yml", "anteriores": ["2bc65dae7750931fbc15bed95d6bb3ca450604897604d8bef02af710ad29620e"]}
   ]
 }

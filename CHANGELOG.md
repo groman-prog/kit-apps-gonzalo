@@ -16,6 +16,13 @@ Reglas:
 
 ## 1.1.0 (12 dic 2026)
 
+- GRL-1026: las reglas en un solo sitio (plan «Trabajar con la IA con mucho menos esfuerzo tuyo», etapa 3, sí de Gonzalo
+  del 13 dic 2026). Base v4: se leen `docs/estandar-construccion.md` y `docs/datos-confirmados-comunes.md`, y las reglas
+  solo viven en la Base y en lo común. Comunes nuevos: el estándar, los datos confirmados comunes y los workflows de los
+  agentes (`claude-code.yml`, `claude-opus.yml`, `claude-fable.yml`, `aviso-fin-claude.yml`), que ya solo dicen «lee
+  AGENTS.md». El aviso de fin deja un solo aviso (la tarea de Linear a «In review»; sin tarea, un comentario) y se retira
+  `avisar-lovi.yml`. La v3 se admite hasta el 15 ene 2027. Se ve: no. En las apps: tanda de lo común y del bloque v4;
+  Gonzalo pega los workflows una vez y borra `avisar-lovi.yml`.
 - GRL-1025: receta común nueva `consultar-bot` (Claude pregunta a Lovi o a Ramón por el buzón de Tana, con una clave por bot; sí de
   Gonzalo del 13 dic 2026, sin Jefe ni Alfred) y paso nuevo en `publicar`: si la PR cambia lo que ven los bots, se avisa a Lovi
   con esa receta. Se ve: no. En las apps: tanda de lo común.

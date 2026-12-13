@@ -1,10 +1,11 @@
-<!-- BASE:BEGIN v3. Igual en las cuatro apps. No se cambia en una sola: se cambia en todas a la vez. -->
+<!-- BASE:BEGIN v4. Igual en todas las apps. No se cambia en una sola: se cambia en todas a la vez. -->
 ## Base común
 
 ### El encargo
 - Llega en un issue de GitHub o en una tarea de Linear con código GRL. Sin código o sin entenderlo, para y pregunta. Si choca con una decisión o una norma, para y pregunta en la PR.
 - Lo que no está en el encargo, en docs/decisiones.md ni en este archivo no se construye. Si falta algo, haz el resto y escribe «Falta:» en la PR.
-- Antes de empezar, lee docs/decisiones.md, la guía de diseño y docs/datos-confirmados.md si existen. Al acabar, actualiza docs/datos-confirmados.md en la misma PR: solo lo comprobado tres veces, con la fecha en cada línea. Si no existe, no lo crees.
+- Antes de empezar, lee docs/estandar-construccion.md (hacer solo lo pedido manda sobre todo lo demás), docs/datos-confirmados-comunes.md, docs/decisiones.md, la guía de diseño y docs/datos-confirmados.md si existen. Al acabar, actualiza docs/datos-confirmados.md en la misma PR: solo lo propio de la app comprobado tres veces, con la fecha en cada línea; lo que vale para todas las apps va al kit. Si no existe, no lo crees.
+- Las reglas están solo aquí y en lo común del kit (base/comunes.json: guía, estándar, datos comunes, recetas y workflows de los agentes). Los workflows de los agentes no llevan reglas: remiten a este archivo. Lo común se cambia en el kit, nunca en una sola app.
 
 ### Rama y PR
 - Rama con el prefijo del agente (claude/, codex/, cursor/) o la que te dé el entorno. Antes, mira si ya hay una PR para ese código GRL.

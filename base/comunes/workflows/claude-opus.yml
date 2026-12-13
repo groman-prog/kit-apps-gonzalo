@@ -1,0 +1,91 @@
+# Común a todas las apps (GRL-1026): viene del kit (base/comunes/workflows) y no se cambia en una sola app.
+# Las reglas no van aquí: están en AGENTS.md.
+name: Claude Code Opus
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  issues:
+    types: [opened, assigned]
+  pull_request_review:
+    types: [submitted]
+
+jobs:
+  claude:
+    if: |
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@opus')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@opus')) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@opus')) ||
+      (github.event_name == 'issues' && (contains(github.event.issue.body, '@opus') || contains(github.event.issue.title, '@opus')))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Instalar Bun (desde npm, sin depender de las descargas de GitHub)
+        run: |
+          for i in 1 2 3; do npm install -g bun@1.4.4 && break; echo "Reintento $i"; sleep 15; done
+          bun --version
+          echo "BUN_PATH=$(readlink -f "$(command -v bun)")" >> "$GITHUB_ENV"
+      - run: bun install
+      # Solo en las apps con guion de comprobación (e2e/comprobar.spec.ts).
+      - name: Caché de navegadores de Playwright
+        if: hashFiles('e2e/comprobar.spec.ts') != ''
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - name: Instalar Chromium para npm run comprobar
+        if: hashFiles('e2e/comprobar.spec.ts') != ''
+        run: bunx playwright install --with-deps chromium
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          path_to_bun_executable: ${{ env.BUN_PATH }}
+          restrict_untrusted_prs: "false"
+          trigger_phrase: "@opus"
+          # Modo automatico (auto mode) de Claude Code: lo que no cubre --allowedTools lo revisa
+          # el clasificador de seguridad de Claude Code en vez de denegarse. Va despues del
+          # --permission-mode acceptEdits que pone la accion, asi que lo sustituye.
+          # --disallowedTools manda siempre, tambien en modo automatico: no leer .env, no
+          # fusionar a main, ni usar gh api, git -C ni la CLI de Supabase.
+          #
+          # No pongas Bash(git push *) ni Bash(*git-push.sh origin main) en disallowed:
+          # claude-code-action v1 (SHA f3b070c, wrapperDenyRules en modes/tag) trata
+          # Bash(git push *) como denegacion total de git push y anade
+          # Bash(<action>/scripts/git-push.sh:*) a disallowed. Esa regla gana a
+          # allowedTools y bloquea el push a claude/* (GRL-432, GRL-434, GRL-435,
+          # GRL-436; tambien en comentarios sobre una PR, p. ej. #194).
+          # En su lugar, deniega solo el git push directo a main (y --force/-f).
+          # La accion copia esas reglas al wrapper (p. ej. git-push.sh origin main*),
+          # que no cubre origin claude/* ni origin HEAD.
+          #
+          # En allowed solo las llamadas que documenta la accion en los logs:
+          # origin claude/* (p. ej. claude/issue-185-20261114-2305) y origin HEAD
+          # (el script, aun asi, solo actualiza la rama de la sesion:
+          # SOURCE:refs/heads/$BRANCH). No uses Bash(*git-push.sh *): el repo no
+          # tiene proteccion de ramas y ese patron dejaria invocar
+          # git-push.sh origin main.
+          # El merge a main sigue bloqueado con Bash(gh pr merge *).
+          #
+          # restrict_untrusted_prs: false. Por defecto la accion lo deja en true.
+          # Las PR las abre Claude (bot, sin write access), y al comentar @sonnet
+          # en la PR la accion deniega bun, npx, npm, etc. aunque esten en
+          # allowedTools (aviso en el run 43653392148 de #194). En este repo no
+          # hay PRs de colaboradores externos; Gonzalo es quien lanza a Claude.
+          claude_args: |
+            --model opus
+            --permission-mode auto
+            --disallowedTools "Read(.env),Read(.env.*),Bash(git push origin main*),Bash(git push origin HEAD:main*),Bash(git push origin HEAD:refs/heads/main*),Bash(git push origin refs/heads/main*),Bash(git push origin +main*),Bash(git push --force *),Bash(git push --force-with-lease *),Bash(git push -f *),Bash(git push * origin main*),Bash(git push * HEAD:main*),Bash(git push * refs/heads/main*),Bash(git checkout main*),Bash(git switch main*),Bash(gh pr merge *),Bash(supabase *),Bash(npx supabase *),Bash(bunx supabase *),Bash(printenv*),Bash(env),Bash(gh api:*),Bash(git -C:*)"
+            --allowedTools "Bash(bun run test),Bash(bun run build),Bash(bun run lint),Bash(bun install),Bash(rg:*),Bash(*git-push.sh origin claude/*),Bash(*git-push.sh origin HEAD),Bash(npx tsc *),Bash(bunx tsc *),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr edit:*),Bash(git diff:*),Bash(git log:*),Bash(git status),Bash(npm run comprobar),Bash(bun run comprobar),Bash(npx playwright *),Bash(bunx playwright *)"
+            --append-system-prompt "Antes de nada, lee AGENTS.md (y CLAUDE.md si existe) y síguelo: ahí están todas las reglas (encargo, rama, PR, pruebas, capturas, quién publica y qué necesita el sí de Gonzalo). Este texto no añade reglas. Solo lo propio de este entorno: sube la rama con git-push.sh después de cada commit y ejecuta los comandos largos en primer plano, esperando a que acaben."

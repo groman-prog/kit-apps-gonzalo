@@ -46,16 +46,16 @@ describe("base comprobar: bloque BASE (GRL-827)", () => {
 
   it("sin AGENTS.md, sin bloque, con dos o sin cerrar: rojo", () => {
     expect(comprobarBloque(null, VIGENTE)[0].motivo).toContain("No hay AGENTS.md")
-    expect(comprobarBloque("# App\n", VIGENTE)[0].motivo).toContain("No tiene el bloque BASE (vigente: v3)")
+    expect(comprobarBloque("# App\n", VIGENTE)[0].motivo).toContain("No tiene el bloque BASE (vigente: v4)")
     expect(comprobarBloque(agentes(VIGENTE + "\n" + VIGENTE), VIGENTE)[0].motivo).toContain("más de un")
     const abierto = VIGENTE.replace("<!-- BASE:END -->", "")
     expect(comprobarBloque(agentes(abierto), VIGENTE)[0].motivo).toContain("no se cierra")
   })
 
   it("otra versión u otra letra: rojo, con la línea donde cambia", () => {
-    const v0 = VIGENTE.replace("BASE:BEGIN v3", "BASE:BEGIN v0")
+    const v0 = VIGENTE.replace("BASE:BEGIN v4", "BASE:BEGIN v0")
     expect(comprobarBloque(agentes(v0), VIGENTE)[0].motivo).toBe(
-      "La Base de esta app es la v0 y la vigente es la v3.",
+      "La Base de esta app es la v0 y la vigente es la v4.",
     )
     const cambiado = VIGENTE.replace("## Base común", "## Base comun")
     const [h] = comprobarBloque(agentes(cambiado), VIGENTE)
@@ -67,15 +67,15 @@ describe("base comprobar: bloque BASE (GRL-827)", () => {
 describe("base comprobar: la versión anterior, con plazo (GRL-928)", () => {
   const previo = (hoy: string) => ({ texto: ANTERIOR, hasta: "2026-12-31", hoy })
 
-  it("el kit guarda la anterior: es la v2 y la vigente, la v3", () => {
-    expect(ANTERIOR).toContain("<!-- BASE:BEGIN v2.")
-    expect(VIGENTE).toContain("<!-- BASE:BEGIN v3.")
+  it("el kit guarda la anterior: es la v3 y la vigente, la v4", () => {
+    expect(ANTERIOR).toContain("<!-- BASE:BEGIN v3.")
+    expect(VIGENTE).toContain("<!-- BASE:BEGIN v4.")
   })
 
   it("la anterior, igual letra a letra y dentro de plazo: en orden, con aviso", () => {
     expect(comprobarBloque(agentes(ANTERIOR), VIGENTE, previo("2026-12-31"))).toEqual([])
     expect(avisoDeBloqueAnterior(agentes(ANTERIOR), previo("2026-12-09"))).toBe(
-      "La Base de esta app es la v2, la anterior. Se admite hasta el 2026-12-31: ponla al día antes.",
+      "La Base de esta app es la v3, la anterior. Se admite hasta el 2026-12-31: ponla al día antes.",
     )
     // La vigente no da aviso.
     expect(avisoDeBloqueAnterior(agentes(), previo("2026-12-09"))).toBeNull()
@@ -83,7 +83,7 @@ describe("base comprobar: la versión anterior, con plazo (GRL-928)", () => {
 
   it("pasado el plazo, o con otra letra, o sin anterior: rojo", () => {
     expect(comprobarBloque(agentes(ANTERIOR), VIGENTE, previo("2027-01-01"))[0].motivo).toBe(
-      "La Base de esta app es la v2 y la vigente es la v3.",
+      "La Base de esta app es la v3 y la vigente es la v4.",
     )
     const tocada = ANTERIOR.replace("## Base común", "## Base comun")
     expect(comprobarBloque(agentes(tocada), VIGENTE, previo("2026-12-09"))).toHaveLength(1)
@@ -94,7 +94,7 @@ describe("base comprobar: la versión anterior, con plazo (GRL-928)", () => {
     const raiz = app({ ...COMUNES, "AGENTS.md": agentes(ANTERIOR), "src/a.tsx": "export const a = 1\n" })
     const r = comprobarApp(raiz, VIGENTE, "2026-12-09", { texto: ANTERIOR, hasta: "2026-12-31" })
     expect(r.hallazgos).toEqual([])
-    expect(r.avisos).toEqual([expect.stringContaining("Aviso  AGENTS.md  [bloque-base] La Base de esta app es la v2")])
+    expect(r.avisos).toEqual([expect.stringContaining("Aviso  AGENTS.md  [bloque-base] La Base de esta app es la v3")])
 
     const cli = spawnSync("bun", ["scripts/base-comprobar.ts", raiz], { encoding: "utf8" })
     if (hoyEnMadrid() <= BASE_ANTERIOR_HASTA) {

@@ -1,0 +1,323 @@
+# Común a todas las apps (GRL-1026): viene del kit (base/comunes/workflows) y no se cambia en una sola app.
+# Un solo aviso por ejecución: si la PR o el issue citan una tarea GRL, la tarea pasa a «In review»
+# con un comentario en Linear; si no, un comentario en la PR o en el issue.
+name: Aviso de fin de Claude
+
+on:
+  workflow_run:
+    workflows:
+      - "Claude Code"
+      - "Claude Code Opus"
+      - "Claude Code Fable"
+    types:
+      - completed
+
+# El comentario de GitHub (solo sin tarea GRL) lo publica GITHUB_TOKEN (github-actions[bot]):
+# no dispara otros workflows del repo.
+permissions:
+  pull-requests: write
+  issues: write
+  contents: read
+  actions: read
+
+jobs:
+  avisar:
+    if: github.event.workflow_run.conclusion != 'skipped'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Avisar del resultado (Linear o, sin tarea, la PR)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          DISPLAY_TITLE: ${{ github.event.workflow_run.display_title }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+
+          # «success» de Claude solo quiere decir que la ejecución no dio error: no que
+          # haya dejado una PR (caso GRL-664, 27 nov 2026: dos ejecuciones «con éxito»
+          # sin PR). Por eso el texto final lo decide preparar_cuerpo, más abajo, al
+          # saber ya qué PR o issue toca: «éxito» solo si hay PR y nada raro.
+          RESULTADO="${CONCLUSION}"
+          if [ "${CONCLUSION}" = "success" ]; then
+            RESULTADO="éxito"
+            cuerpo="<!-- aviso-fin --> Claude ha terminado: éxito"
+          else
+            RESULTADO="fallo"
+            cuerpo="<!-- aviso-fin --> Claude ha terminado: fallo (${RUN_URL})"
+          fi
+
+          # Aviso por Linear: al terminar Claude, sus tareas GRL pasan a «In review»
+          # con el resultado en un comentario, como pide la Base. Devuelve 0 si ha avisado
+          # al menos una tarea; 1 si no hay tarea GRL o no se ha podido avisar.
+          linear() {
+            curl -sS https://api.linear.app/graphql -H "Authorization: ${LINEAR_API_KEY}" \
+              -H 'Content-Type: application/json' -d "$1"
+          }
+          aviso_linear() {
+            local n="$1" avisadas=0
+            [ -z "${LINEAR_API_KEY:-}" ] && { echo "Sin LINEAR_API_KEY: no se avisa por Linear."; return 1; }
+            local titulo cuerpo_n codigos url
+            titulo="$(gh api "repos/${REPO}/issues/${n}" --jq '.title' || true)"
+            cuerpo_n="$(gh api "repos/${REPO}/issues/${n}" --jq '.body // ""' || true)"
+            url="$(gh api "repos/${REPO}/issues/${n}" --jq '.html_url' || true)"
+            codigos="$( { printf '%s\n' "${titulo}"; printf '%s\n' "${cuerpo_n}" | grep -iE '^(fixes|closes|#) ' || true; } | grep -oE 'GRL-[0-9]+' | sort -u || true)"
+            [ -z "${codigos}" ] && { echo "Sin tarea GRL en #${n}: no se avisa por Linear."; return 1; }
+            for c in ${codigos}; do
+              local datos estado equipo ir ip
+              datos="$(linear "{\"query\":\"{ issue(id:\\\"${c}\\\"){ id state{ name type } team{ states{ nodes{ id name } } } } }\"}")" || continue
+              estado="$(printf '%s' "${datos}" | jq -r '.data.issue.state.name // empty')"
+              tipo="$(printf '%s' "${datos}" | jq -r '.data.issue.state.type // empty')"
+              id="$(printf '%s' "${datos}" | jq -r '.data.issue.id // empty')"
+              ir="$(printf '%s' "${datos}" | jq -r '.data.issue.team.states.nodes[] | select(.name|ascii_downcase=="in review") | .id' | head -n1)"
+              ip="$(printf '%s' "${datos}" | jq -r '.data.issue.team.states.nodes[] | select(.name|ascii_downcase=="in progress") | .id' | head -n1)"
+              if [ -z "${id}" ] || [ -z "${ir}" ] || [ "${tipo}" = "completed" ] || [ "${tipo}" = "canceled" ]; then
+                echo "${c}: no se toca (estado ${estado:-desconocido})."; continue
+              fi
+              # Si ya estaba en revisión, se pasa un momento por «In Progress» para que haya cambio de estado.
+              if [ "$(printf '%s' "${estado}" | tr 'A-Z' 'a-z')" = "in review" ] && [ -n "${ip}" ]; then
+                linear "{\"query\":\"mutation{ issueUpdate(id:\\\"${id}\\\",input:{stateId:\\\"${ip}\\\"}){success} }\"}" >/dev/null || true
+              fi
+              linear "$(jq -cn --arg id "${id}" --arg body "$(printf '%s\n\n%s' "${cuerpo#<!-- aviso-fin --> }" "${url}")" \
+                '{query:"mutation($id:String!,$b:String!){ commentCreate(input:{issueId:$id,body:$b}){success} }",variables:{id:$id,b:$body}}')" >/dev/null || true
+              linear "{\"query\":\"mutation{ issueUpdate(id:\\\"${id}\\\",input:{stateId:\\\"${ir}\\\"}){success} }\"}" >/dev/null || true
+              echo "${c}: pasada a In review y avisada en Linear."
+              avisadas=1
+            done
+            [ "${avisadas}" = "1" ]
+          }
+
+          # Un solo aviso: la tarea de Linear si la hay; si no, un comentario en la PR o el issue.
+          comentar() {
+            local n="$1"
+            if aviso_linear "${n}"; then
+              return 0
+            fi
+            gh api "repos/${REPO}/issues/${n}/comments" -f body="${cuerpo}" >/dev/null
+            echo "Comentario publicado en #${n}."
+          }
+
+          pr_abierta_del_issue() {
+            local n="$1"
+            gh pr list --repo "${REPO}" --state open --limit 100 \
+              --json number,headRefName,body \
+              | jq -r --arg n "${n}" '
+                def rama: (.headRefName | test("^claude/issue-" + $n + "-"));
+                def cita: ((.body // "") | test("(?i)(?:^|\\s)(?:closes|close|closed|fixes|fix|fixed|resolves|resolve|resolved)[:\\s]+#" + $n + "\\b"));
+                (map(select(rama)) + map(select(cita))) | first | .number // empty
+              '
+          }
+
+          localizar_por_titulo() {
+            local titulo="${DISPLAY_TITLE}"
+            local recortado="${titulo%…}"
+            recortado="${recortado%...}"
+            local truncado=0
+            if [ "${recortado}" != "${titulo}" ]; then
+              truncado=1
+            fi
+
+            gh api "repos/${REPO}/issues?state=all&sort=updated&per_page=100" \
+              | jq -c --arg full "${titulo}" --arg t "${recortado}" --argjson trunc "${truncado}" '
+                map({
+                  number,
+                  title,
+                  pull: (.pull_request != null),
+                  state: (.state | ascii_downcase)
+                })
+                | map(select(
+                    .title == $full
+                    or .title == $t
+                    or ($trunc == 1 and $t != "" and (.title | startswith($t)))
+                  ))
+                | (map(select(.pull and .state == "open"))
+                   + map(select(.pull))
+                   + map(select(.state == "open"))
+                   + .)
+                | first // empty
+              '
+          }
+
+          localizar_por_registros() {
+            local tmp
+            tmp="$(mktemp -d)"
+            if ! gh api "repos/${REPO}/actions/runs/${RUN_ID}/logs" > "${tmp}/logs.zip" 2>/dev/null; then
+              rm -rf "${tmp}"
+              return 0
+            fi
+            if ! unzip -p "${tmp}/logs.zip" > "${tmp}/logs.txt" 2>/dev/null; then
+              rm -rf "${tmp}"
+              return 0
+            fi
+            local linea n=""
+            linea="$(
+              grep -E -o 'Successfully fetched (issue|PR|pull request) #[0-9]+' "${tmp}/logs.txt" | head -n 1 || true
+            )"
+            if [ -n "${linea}" ]; then
+              n="$(printf '%s' "${linea}" | grep -E -o '[0-9]+$')"
+            else
+              n="$(grep -E -o '<issue_number>[0-9]+</issue_number>' "${tmp}/logs.txt" | head -n 1 | grep -E -o '[0-9]+' || true)"
+            fi
+            rm -rf "${tmp}"
+            printf '%s' "${n}"
+          }
+
+          # ---- Comprobación de que «éxito» es verdad ------------------------------
+          REGISTRO=""
+          leer_registro() {
+            [ -n "${REGISTRO}" ] && return 0
+            local tmp
+            tmp="$(mktemp -d)"
+            if gh api "repos/${REPO}/actions/runs/${RUN_ID}/logs" > "${tmp}/logs.zip" 2>/dev/null \
+              && unzip -p "${tmp}/logs.zip" > "${tmp}/logs.txt" 2>/dev/null; then
+              REGISTRO="${tmp}/logs.txt"
+            fi
+            return 0
+          }
+
+          # Texto del comentario de seguimiento de Claude en esta ejecución (el que
+          # lleva el enlace a /actions/runs/RUN_ID), mirando en los números que se pasen.
+          comentario_de_claude() {
+            local x
+            for x in "$@"; do
+              [ -z "${x}" ] && continue
+              gh api "repos/${REPO}/issues/${x}/comments" --paginate \
+                | jq -r --arg r "/actions/runs/${RUN_ID}" \
+                  '.[] | select(.user.login == "claude[bot]" and ((.body // "") | contains($r))) | .body' \
+                2>/dev/null | head -c 20000 || true
+            done
+          }
+
+          # Fija cuerpo y RESULTADO.  $1 = issue (o vacío), $2 = PR (o vacío).
+          preparar_cuerpo() {
+            local issue="$1" pr="$2"
+            [ "${CONCLUSION}" = "success" ] || return 0
+
+            local avisos="" sin_pr=0 txt pend ramas ref b ahead enlace_rama rama_run
+            [ -z "${pr}" ] && sin_pr=1
+
+            # a) Lista de tareas de Claude con casillas sin marcar, o comentario sin tocar.
+            txt="$(comentario_de_claude "${issue}" "${pr}" || true)"
+            pend="$(printf '%s\n' "${txt}" | grep -cE '^[[:space:]]*- \[ \]' || true)"
+            if [ "${pend:-0}" -gt 0 ]; then
+              avisos="${avisos}- Su lista de tareas termina con ${pend} casilla(s) sin marcar.\n"
+            fi
+            if printf '%s' "${txt}" | grep -qF "I'll analyze this and get back to you"; then
+              avisos="${avisos}- Claude no dejó resumen: su comentario sigue con el texto inicial («I'll analyze this and get back to you»).\n"
+            fi
+
+            # b) Si no hay PR: ¿subió algo a alguna rama del issue?
+            if [ "${sin_pr}" = "1" ]; then
+              local con_trabajo="" n_commits
+              if [ -n "${issue}" ]; then
+                ramas="$(gh api "repos/${REPO}/git/matching-refs/heads/claude/issue-${issue}-" --jq '.[].ref' 2>/dev/null | sed 's#^refs/heads/##' || true)"
+                for b in ${ramas}; do
+                  n_pr="$(gh pr list --repo "${REPO}" --head "${b}" --state all --limit 1 --json number --jq 'length' 2>/dev/null || echo 0)"
+                  [ "${n_pr}" != "0" ] && continue
+                  enlace_rama="$(jq -rn --arg b "${b}" '$b|@uri')"
+                  ahead="$(gh api "repos/${REPO}/compare/${DEFAULT_BRANCH}...${enlace_rama}" --jq '.ahead_by' 2>/dev/null || echo 0)"
+                  if [ "${ahead:-0}" -gt 0 ]; then
+                    con_trabajo="${con_trabajo}- Rama \`${b}\`: ${ahead} commit(s) sin PR. Abrir la PR: https://github.com/${REPO}/compare/${DEFAULT_BRANCH}...${b}?expand=1\n"
+                  fi
+                done
+              fi
+              leer_registro
+              rama_run=""
+              if [ -n "${REGISTRO}" ]; then
+                rama_run="$(grep -E -o 'Creating local branch [^ ]+ for issue' "${REGISTRO}" | head -n 1 | awk '{print $4}' || true)"
+              fi
+              if [ -n "${con_trabajo}" ]; then
+                avisos="${avisos}${con_trabajo}"
+                if [ -n "${rama_run}" ] && ! gh api "repos/${REPO}/branches/$(jq -rn --arg b "${rama_run}" '$b|@uri')" >/dev/null 2>&1; then
+                  avisos="${avisos}- Esta ejecución creó la rama nueva \`${rama_run}\` desde ${DEFAULT_BRANCH} y no subió nada: no partió del trabajo anterior. Un comentario en un issue siempre abre rama nueva; para seguir sobre una rama hay que abrir su PR y llamar al agente desde la PR.\n"
+                fi
+                RESULTADO="SIN PR (hay trabajo subido a una rama)"
+              else
+                avisos="${avisos}- No hay PR ni commits de Claude en ninguna rama claude/issue-${issue:-?}-*: no subió nada (¿era solo una consulta o se perdió la ejecución?).\n"
+                RESULTADO="SIN PR y sin cambios subidos"
+              fi
+            elif [ -n "${avisos}" ]; then
+              RESULTADO="éxito con avisos"
+            fi
+
+            # c) Datos del registro (turnos y duración), solo si hay algo raro que explicar.
+            if [ -n "${avisos}" ]; then
+              leer_registro
+              if [ -n "${REGISTRO}" ]; then
+                local turnos dur_ms sub
+                turnos="$(grep -E -o '"num_turns": [0-9]+' "${REGISTRO}" | head -n 1 | grep -E -o '[0-9]+$' || true)"
+                dur_ms="$(grep -E -o '"duration_ms": [0-9]+' "${REGISTRO}" | head -n 1 | grep -E -o '[0-9]+$' || true)"
+                sub="$(grep -E -o '"subtype": "(success|error_[a-z_]+)"' "${REGISTRO}" | head -n 1 | cut -d'"' -f4 || true)"
+                if [ -n "${turnos}" ]; then
+                  avisos="${avisos}- Datos de la ejecución: ${turnos} turnos, $(( ${dur_ms:-0} / 60000 )) min, resultado «${sub:-?}». Registro: ${RUN_URL}\n"
+                fi
+              fi
+              cuerpo="$(printf '<!-- aviso-fin --> Claude ha terminado: %s\n\n%b' "${RESULTADO}" "${avisos}")"
+            fi
+          }
+
+          # 1) Si la ejecución ya trae una PR asociada, esa.
+          pr_run="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}" --jq '.pull_requests[0].number // empty')"
+          if [ -n "${pr_run}" ]; then
+            preparar_cuerpo "" "${pr_run}"
+            comentar "${pr_run}"
+            exit 0
+          fi
+
+          # 2) Si no corrió en la rama por defecto, la PR de esa rama.
+          if [ -n "${HEAD_BRANCH}" ] && [ "${HEAD_BRANCH}" != "${DEFAULT_BRANCH}" ]; then
+            pr_rama="$(
+              gh pr list --repo "${REPO}" --head "${HEAD_BRANCH}" --state all --limit 5 \
+                --json number,state \
+                | jq -r '(map(select(.state=="OPEN")) + .) | first | .number // empty'
+            )"
+            if [ -n "${pr_rama}" ]; then
+              preparar_cuerpo "" "${pr_rama}"
+              comentar "${pr_rama}"
+              exit 0
+            fi
+          fi
+
+          # 3) Localizar el issue o la PR por el título de la ejecución.
+          destino="$(localizar_por_titulo || true)"
+          if [ -n "${destino}" ]; then
+            numero="$(printf '%s' "${destino}" | jq -r '.number')"
+            es_pr="$(printf '%s' "${destino}" | jq -r '.pull')"
+            if [ "${es_pr}" = "true" ]; then
+              preparar_cuerpo "" "${numero}"
+              comentar "${numero}"
+              exit 0
+            fi
+            pr_rel="$(pr_abierta_del_issue "${numero}" || true)"
+            if [ -n "${pr_rel}" ]; then
+              preparar_cuerpo "${numero}" "${pr_rel}"
+              comentar "${pr_rel}"
+              exit 0
+            fi
+            preparar_cuerpo "${numero}" ""
+            comentar "${numero}"
+            exit 0
+          fi
+
+          # 4) Último recurso: el número sale en el registro de Claude.
+          n_reg="$(localizar_por_registros || true)"
+          if [ -n "${n_reg}" ]; then
+            pr_rel="$(pr_abierta_del_issue "${n_reg}" || true)"
+            if [ -n "${pr_rel}" ]; then
+              preparar_cuerpo "${n_reg}" "${pr_rel}"
+              comentar "${pr_rel}"
+              exit 0
+            fi
+            preparar_cuerpo "${n_reg}" ""
+            comentar "${n_reg}"
+            exit 0
+          fi
+
+          echo "No se ha encontrado PR ni issue para la ejecución ${RUN_ID} (${DISPLAY_TITLE}). No se comenta."
+          exit 1
