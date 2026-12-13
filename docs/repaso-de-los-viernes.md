@@ -52,7 +52,7 @@ en borrador con el título `GRL-1028: reglas propuestas del <fecha>`.
    - Descarta «nada» y lo que no dice qué costó.
 2. **Agrupa** lo que dice lo mismo con otras palabras. Un grupo cuenta si se repite **dos veces o más** en la ventana,
    o si es un «Claude · FALLO». Lo suelto no se propone: apúntalo en el informe como «visto una vez».
-3. **Mira antes si ya está resuelto:** busca en `base/bloque-base.md`, `docs/guia.md`, las recetas de
+3. **Mira antes si ya está resuelto:** busca en `base/bloque-base.md`, `base/comunes/docs/estandar-construccion.md`, `docs/guia.md`, las recetas de
    `base/comunes/skills/`, este documento y el `AGENTS.md` de la app. Si la regla existe y no se cumple, la propuesta
    es hacerla cumplir (un paso de un control, una línea en una receta), no repetirla.
 4. **Escribe una sola PR al kit**, en borrador, rama `claude/repaso-viernes-<AAAA-MM-DD>`, título
