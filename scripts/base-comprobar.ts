@@ -31,7 +31,7 @@ export type Excepcion = {
 }
 
 export const REGLAS = {
-  "bloque-base": "El bloque BASE de AGENTS.md es el vigente, igual en las cuatro apps.",
+  "bloque-base": "El bloque BASE de AGENTS.md es el vigente, igual en todas las apps.",
   "sin-dialogos-del-navegador": "Sin alert, confirm ni prompt: AlertDialog o Dialog.",
   excepciones: "base.excepciones.json bien escrito y sin excepciones caducadas.",
   "sin-sesion-de-mentira": "La sesión de mentira del kit (kit-apps-gonzalo/e2e) solo se usa en e2e/, nunca en src/.",
@@ -112,7 +112,7 @@ export function comprobarBloque(
   if (distinta !== -1) {
     return fallo(
       app.desde + distinta,
-      "El bloque BASE no es igual al vigente. Se cambia en el kit y en las cuatro apps a la vez, nunca en una sola.",
+      "El bloque BASE no es igual al vigente. Se cambia en el kit y en todas las apps a la vez, nunca en una sola.",
     )
   }
   return []
