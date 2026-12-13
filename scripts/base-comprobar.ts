@@ -44,7 +44,7 @@ const REGLAS_CON_EXCEPCION = new Set(["bloque-base", "sin-dialogos-del-navegador
 export const ARCHIVO_EXCEPCIONES = "base.excepciones.json"
 
 /** Último día (en Madrid) en que se admite la versión anterior del bloque BASE. */
-export const BASE_ANTERIOR_HASTA = "2026-12-31"
+export const BASE_ANTERIOR_HASTA = "2027-01-15"
 
 /** La versión anterior del bloque, admitida hasta una fecha mientras las apps se ponen al día. */
 export type BloqueAnterior = { texto: string; hasta: string; hoy: string }
