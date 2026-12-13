@@ -16,6 +16,12 @@ Reglas:
 
 ## 1.1.0 (12 dic 2026)
 
+- GRL-1023: Base v3 en `base/bloque-base.md` (plan «Trabajar con la IA con mucho menos esfuerzo tuyo», etapa 1, aprobado por
+  Gonzalo el 13 dic 2026). Tres cosas nuevas: ninguna conversación de Claude termina con una pregunta suelta (va a
+  «Pendiente de ti»); un encargo es una conversación, lo que dura se guarda en Linear o en `docs/` y las tareas
+  programadas abren conversación nueva; y el modelo más capaz solo para base de datos, dinero, acceso y piezas nuevas.
+  La v2 se guarda en `base/bloque-base-anterior.md` y se admite hasta el 15 ene 2027. Se ve: no. En las apps: pasar el
+  bloque BASE de `AGENTS.md` a v3 (tanda) y ponerlo también en el conocimiento del workspace de Lovable.
 - GRL-1016 (para GRL-1014): tipo de agente nuevo `revisar_lectura` («Revisor de lectura») en `TIPOS` de `kit-apps-gonzalo/agentes`
   (sí de Gonzalo del 12 dic 2026). Lee por su cuenta un documento que ya leyó un programa con reglas fijas; la app
   compara las dos lecturas y lo que no coincide queda como duda. Primer agente: el de pedidos del correo de Core

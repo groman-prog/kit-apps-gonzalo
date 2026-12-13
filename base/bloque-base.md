@@ -1,4 +1,4 @@
-<!-- BASE:BEGIN v2. Igual en las cuatro apps. No se cambia en una sola: se cambia en todas a la vez. -->
+<!-- BASE:BEGIN v3. Igual en las cuatro apps. No se cambia en una sola: se cambia en todas a la vez. -->
 ## Base común
 
 ### El encargo
@@ -70,6 +70,7 @@
   - Lo que necesita su sí: se para solo esa parte, se apunta en «Pendiente de ti» como «decidir», con sus opciones y la recomendada, y se sigue con lo demás.
   - Un sí vale para lo que se preguntó, no para lo siguiente que se le parezca. Si no está claro si algo necesita su sí, se trata como si lo necesitara.
   - Lo que Gonzalo conteste en «Pendiente de ti» vale como su sí, igual que en la conversación, siempre que diga claramente qué aprueba.
+  - Ninguna conversación de Claude termina con una pregunta suelta. Lo que espera a Gonzalo, necesite o no su sí, se apunta en «Pendiente de ti» con sus opciones y la recomendada, y el mensaje final dice que está ahí.
 
 ### Quién publica
 - Los agentes de GitHub dejan la PR en borrador y la tarea en «In review». Nunca publican, ni tocan la base, los secretos o el acceso.
@@ -83,9 +84,15 @@
   7. Informe en Linear: «Claude · PUBLICADO», «Claude · EN REVISIÓN» o «Claude · FALLO». Si algo sale mal, para, escribe «Claude · FALLO» y avisa a Gonzalo.
 - Lovi ya no revisa estas PR: lee el informe y repasa a las 18:30.
 
+### Conversaciones y coste (Claude, en el Proyecto de Gonzalo)
+- Un encargo, una conversación. Al publicar y dejar el informe, se cierra: lo siguiente va en una conversación nueva.
+- Lo que tiene que durar (un plan, una decisión, el estado de un trabajo largo) se guarda en un documento de Linear o en docs/, no en la conversación: una conversación nueva tiene que poder seguir solo con eso.
+- Las tareas programadas abren una conversación nueva en cada pasada. Nunca despiertan una conversación que ya existe.
+- El modelo más capaz, solo para la base de datos, el dinero, el acceso y el diseño de piezas nuevas. Textos, estilos, documentos, revisiones programadas y búsquedas, con uno más barato.
+
 ### Linear
 - Las tareas están en el equipo GRL, en el proyecto de cada app. Llevan la etiqueta del agente («Claude» o «codex»). Si escribes con la cuenta de Gonzalo, empieza cada comentario por el nombre del agente («Claude:», «Codex:»).
 - PR en borrador: «In Progress». PR abierta: «In review». Fusionada no es publicada: «Done» solo cuando está publicada y comprobada.
-- Encargo directo de Gonzalo sin tarea: búscala y, si no existe, créala antes de tocar nada (objetivo, lo que se ve al terminar y proyecto de la app). Claude pregunta las dudas en la conversación; los agentes de GitHub, en la tarea.
+- Encargo directo de Gonzalo sin tarea: búscala y, si no existe, créala antes de tocar nada (objetivo, lo que se ve al terminar y proyecto de la app). Claude pregunta las dudas en la conversación y deja en «Pendiente de ti» las que queden sin contestar; los agentes de GitHub, en la tarea.
 - Al terminar: trae main con un merge, repite tests y build, sube la rama, pasa la tarea a «In review» y deja un comentario «terminado» con el enlace a la PR y «Lo que me costó:».
 <!-- BASE:END -->
