@@ -29,4 +29,5 @@ Los datos de cada app (proyecto de Lovable, dirección publicada, proyecto de Li
    - Las rutas públicas de servidor, sin clave, tienen que dar 401.
    - Si se desplegó una función de servidor, comprueba que responde con lo nuevo. Si solo se ve con sesión, pide a Gonzalo que lo mire y dilo en el informe.
    - Si a los 15 minutos no lleva el commit nuevo, inténtalo una vez más.
-8. **Cerrar.** Escribe «Claude · PUBLICADO» con lo comprobado y pasa la tarea a «Done». Si algo no cuadra, «Claude · FALLO» y avisa a Gonzalo en llano.
+8. **Avisar a Lovi si cambia lo que ve (GRL-1025).** Si la PR toca lo que usan los bots en Control Center (`supabase/functions/mcp`, `avisar-lovi`, `resumen-apps`, `sincronizar-reportes`, `ultimas-prs` o `docs/mcp.md`), avísale con la receta `consultar-bot` («Avisar a Lovi de un cambio que ve»). No hace falta esperar su respuesta para cerrar; cita la consulta en el informe.
+9. **Cerrar.** Escribe «Claude · PUBLICADO» con lo comprobado y pasa la tarea a «Done». Si algo no cuadra, «Claude · FALLO» y avisa a Gonzalo en llano.
