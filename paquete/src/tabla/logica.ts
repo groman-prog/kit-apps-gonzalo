@@ -296,6 +296,11 @@ export function calcularTotales<F>(filas: readonly F[], columnas: readonly Colum
 
 const redondear = (n: number) => Math.round(n * 1e6) / 1e6
 
+/** GRL-1053: un número por debajo de cero en una columna de número o de importe (para pintarlo en rojo, CO5). */
+export function esNegativo(tipo: TipoColumna, v: ValorCelda): boolean {
+  return (tipo === "numero" || tipo === "importe") && typeof v === "number" && Number.isFinite(v) && v < 0
+}
+
 // ---- Columnas: anchos, visibles, fijas y orden (TA13, TA15, TA25, TA26) ----
 
 export const limitarAncho = (px: number): number => Math.min(ANCHO_MAX, Math.max(ANCHO_MIN, Math.round(px)))

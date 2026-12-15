@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { CabeceraPantalla, Tabla, type ColumnaTabla } from "../../paquete/src/tabla"
+import { CabeceraPantalla, Tabla, formatoCelda, type ColumnaTabla } from "../../paquete/src/tabla"
 import { Cascaron } from "./cascaron"
 
 // Página de muestra de la tabla común (GRL-837), con datos inventados.
@@ -38,14 +38,38 @@ function datos(n: number): Hojilla[] {
   })
 }
 
+/** Horas previstas por hojilla, para el desvío de muestra (GRL-1053): por debajo, el desvío sale en rojo. */
+const HORAS_PREVISTAS = 150
+
+/** Precio medio por hora de unas filas: importe entre horas (media ponderada, no media de precios). */
+function precioMedio(filas: readonly Hojilla[]): number | null {
+  const horas = filas.reduce((s, f) => s + f.horas, 0)
+  return horas ? Math.round((filas.reduce((s, f) => s + f.importe, 0) / horas) * 100) / 100 : null
+}
+
 const COLUMNAS: ColumnaTabla<Hojilla>[] = [
   { id: "codigo", titulo: "Código", tipo: "texto", valor: (f) => f.codigo, ancho: 96, prioridad: 1, agrupable: false },
-  { id: "trabajador", titulo: "Trabajador", tipo: "texto", valor: (f) => f.trabajador, ancho: 180, prioridad: 2 },
+  { id: "trabajador", titulo: "Trabajador", tipo: "texto", valor: (f) => f.trabajador, ancho: 180, prioridad: 3 },
   { id: "obra", titulo: "Obra", tipo: "lista", valor: (f) => f.obra, ancho: 160, prioridad: 4 },
   { id: "estado", titulo: "Estado", tipo: "lista", valor: (f) => f.estado, opciones: ESTADOS, ancho: 128, prioridad: 3 },
   { id: "horas", titulo: "Horas", tipo: "numero", valor: (f) => f.horas, total: "suma", ancho: 88, prioridad: 5 },
   { id: "extras", titulo: "Extras", tipo: "numero", valor: (f) => f.extras, total: "suma", ancho: 88 },
+  { id: "desvio", titulo: "Desvío", tipo: "numero", valor: (f) => f.horas - HORAS_PREVISTAS, total: "suma", negativoEnRojo: true, ancho: 96, prioridad: 2 },
   { id: "importe", titulo: "Importe", tipo: "importe", valor: (f) => f.importe, total: "suma", ancho: 120 },
+  {
+    id: "precio",
+    titulo: "Precio por hora",
+    tipo: "importe",
+    valor: (f) => Math.round((f.importe / f.horas) * 100) / 100,
+    total: precioMedio,
+    celdaTotal: (total) => (
+      <>
+        <span className="mr-1 font-normal text-muted-foreground">media</span>
+        {formatoCelda("importe", total)}
+      </>
+    ),
+    ancho: 132,
+  },
   { id: "entrega", titulo: "Entrega", tipo: "fecha", valor: (f) => f.entrega, ancho: 112 },
 ]
 

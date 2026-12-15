@@ -14,6 +14,15 @@ Reglas:
   cuatro apps con el kit de la carpeta). Su resumen va en «## Prueba» de la PR.
 - «Se ve: sí» quiere decir que la tanda que lo lleve a las apps necesita capturas a 390 y 1440.
 
+## 1.3.0 (15 dic 2026)
+
+- GRL-1053: colores en la tabla común (encargo de Gonzalo del 15 dic 2026). Dos propiedades nuevas de columna:
+  `negativoEnRojo` pinta en rojo, con el «−» y un icono de aviso, los negativos de las celdas, del total del pie y de
+  los subtotales de grupo (CO3, CO5, TI9); `celdaTotal` deja que la app pinte el total y los subtotales a su manera
+  (por ejemplo, verde si es real y amarillo si es estimado), igual que `celda` en las filas. Los totales calculados
+  (por ejemplo, una media ponderada) ya se podían hacer con `total` como función. Se ve: sí, solo donde una app lo
+  use. En las apps: nada hasta que una pantalla lo pida (la primera, Costes de Core, GRL-982).
+
 ## 1.2.0 (12 dic 2026)
 
 - GRL-1021: un agente puede leer un PDF o una imagen. En `kit-apps-gonzalo/agentes`, `mensaje` puede devolver partes
