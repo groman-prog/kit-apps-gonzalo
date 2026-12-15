@@ -12,10 +12,13 @@ import { IconoAgrupar, IconoAviso, IconoBuscar, IconoCerrar, IconoChevron, Icono
 import { ANCHO_MAX, ANCHO_MIN, COLUMNAS_VACIAS, MAX_FIJAS, MAX_ORDEN, agruparFilas, alternarFija, aplicarVista, calcularTotales, columnasAPintar, esNegativo, esAgrupable, fijasEnVigor, filtroActivo, filtroVacio, filtrosActivos, hayCambiosColumnas, hayCambiosVista, vistaDeFabrica, idsEnOrden, limitarAncho, llevarColumna, moverColumna, opcionesDeColumna, ordenAlPulsar, textoFiltro, } from "./logica.js";
 import { formatoFecha, formatoImporte, formatoNumero } from "../formato.js";
 import { usePreferenciaTabla } from "./use-preferencia-tabla.js";
+import { PanelHijas } from "./panel-hijas.js";
 const ANCHO_TIPO = { texto: 200, numero: 96, importe: 120, fecha: 104, lista: 140 };
 const ALTO_FILA = 32;
 const PASO_CARGA = 100;
 const ANCHO_ESTRECHO = 640;
+/** Sangría por nivel de las filas hijas (TA7): 20 px, definida solo aquí. */
+export const PASO_NIVEL = 20;
 const alineaDerecha = (tipo) => tipo === "numero" || tipo === "importe" || tipo === "fecha";
 /** Texto de una celda según su tipo, con números y fechas en español de España. */
 export function formatoCelda(tipo, v) {
@@ -38,7 +41,7 @@ function Negativo({ children }) {
     return (_jsxs("span", { "data-negativo": "", className: "inline-flex max-w-full items-center gap-1 text-destructive", children: [_jsx(IconoAviso, { className: "size-3.5 shrink-0" }), _jsx("span", { className: "min-w-0 truncate", children: children })] }));
 }
 export function Tabla(props) {
-    const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true } = props;
+    const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda } = props;
     const textoVistaInicial = JSON.stringify(vistaInicial ?? {});
     const fabricaVista = useMemo(() => vistaDeFabrica(JSON.parse(textoVistaInicial)), [textoVistaInicial]);
     const ids = useMemo(() => columnas.map((c) => c.id), [columnas]);
@@ -100,7 +103,7 @@ export function Tabla(props) {
         }
         return res;
     }, [pintadas, anchoDe]);
-    const resultado = useMemo(() => aplicarVista(filas, columnas, vista, visiblesUsuario), [filas, columnas, vista, visiblesUsuario]);
+    const resultado = useMemo(() => aplicarVista(filas, columnas, vista, visiblesUsuario, textoBusqueda), [filas, columnas, vista, visiblesUsuario, textoBusqueda]);
     const columnaGrupo = vista.grupo ? columnas.find((c) => c.id === vista.grupo && esAgrupable(c)) : undefined;
     const grupoOrdenado = columnaGrupo ? vista.orden.some((o) => o.id === columnaGrupo.id) : false;
     const grupos = useMemo(() => (columnaGrupo ? agruparFilas(resultado, columnaGrupo, grupoOrdenado) : null), [resultado, columnaGrupo, grupoOrdenado]);
@@ -108,6 +111,36 @@ export function Tabla(props) {
     const hayTotales = columnas.some((c) => c.total);
     const activos = filtrosActivos(vista, columnas);
     const plegados = useMemo(() => new Set(vista.plegados), [vista.plegados]);
+    // Filas que se despliegan (GRL-1054). Las abiertas no se guardan: al entrar, todas plegadas. En pantalla estrecha,
+    // las hijas se abren en un panel a pantalla completa en vez de debajo de la fila.
+    const [desplegadas, setDesplegadas] = useState(() => new Set());
+    const [panelDe, setPanelDe] = useState(null);
+    const estrecha = anchoCaja > 0 && anchoCaja < ANCHO_ESTRECHO;
+    const nombreHijas = hijas?.nombrePlural ?? "líneas";
+    const nombreDeFila = (fila) => {
+        if (hijas?.nombreFila)
+            return hijas.nombreFila(fila);
+        const c = columnas[0];
+        return c ? formatoCelda(c.tipo, c.texto ? c.texto(fila) : c.valor(fila)) : idFila(fila);
+    };
+    const tieneHijas = (fila) => (hijas ? hijas.de(fila).length > 0 : false);
+    const abrirHijas = (fila, abrir) => {
+        const clave = idFila(fila);
+        if (estrecha) {
+            setPanelDe(abrir ? clave : null);
+            return;
+        }
+        setDesplegadas((d) => {
+            if (d.has(clave) === abrir)
+                return d;
+            const nuevo = new Set(d);
+            if (abrir)
+                nuevo.add(clave);
+            else
+                nuevo.delete(clave);
+            return nuevo;
+        });
+    };
     // Carga por partes (TA29): se pintan las primeras filas y se añaden al llegar al final.
     const [limite, setLimite] = useState(PASO_CARGA);
     useEffect(() => setLimite(PASO_CARGA), [vista.orden, vista.filtros, vista.busqueda, vista.grupo]);
@@ -204,12 +237,39 @@ export function Tabla(props) {
             alPulsarFila(fila);
             return;
         }
+        // Filas que se despliegan (TA19): derecha abre, izquierda cierra; sin detalle, Intro también.
+        if (hijas && tieneHijas(fila) && (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Enter")) {
+            e.preventDefault();
+            const abierta = desplegadas.has(idFila(fila));
+            abrirHijas(fila, e.key === "Enter" ? estrecha || !abierta : e.key === "ArrowRight");
+            return;
+        }
         if (e.key !== "ArrowDown" && e.key !== "ArrowUp")
             return;
         e.preventDefault();
-        const todas = Array.from(caja.current?.querySelectorAll("tbody tr[data-fila]") ?? []);
-        const i = todas.indexOf(e.currentTarget);
-        todas[e.key === "ArrowDown" ? i + 1 : i - 1]?.focus();
+        moverFoco(e.currentTarget, e.key === "ArrowDown" ? 1 : -1);
+    };
+    const moverFoco = (desde, paso) => {
+        // Arriba y abajo pasan también por las hijas que se pueden abrir (TA19).
+        const todas = Array.from(caja.current?.querySelectorAll("tbody tr[data-fila], tbody tr[data-hija][tabindex]") ?? []);
+        todas[todas.indexOf(desde) + paso]?.focus();
+    };
+    // Teclado en una hija: Intro abre su detalle; izquierda vuelve a su fila; arriba y abajo mueven.
+    const teclaHija = (e, padre, hija) => {
+        if (e.target !== e.currentTarget)
+            return;
+        if (e.key === "Enter" && hijas?.alPulsar) {
+            e.preventDefault();
+            hijas.alPulsar(hija, padre);
+        }
+        else if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            caja.current?.querySelector(`tbody tr[data-fila="${CSS.escape(idFila(padre))}"]`)?.focus();
+        }
+        else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            moverFoco(e.currentTarget, e.key === "ArrowDown" ? 1 : -1);
+        }
     };
     const anchoTotal = pintadas.reduce((s, p) => s + anchoDe(p.columna), 0);
     const numColumnas = pintadas.length + 1;
@@ -255,12 +315,39 @@ export function Tabla(props) {
         const texto = formatoCelda(c.tipo, c.texto ? c.texto(fila) : valor);
         const contenido = c.celda ? c.celda(fila) : c.negativoEnRojo && esNegativo(c.tipo, valor) ? _jsx(Negativo, { children: texto }) : texto;
         const ultimaFija = fija && pintadas[i + 1] && !pintadas[i + 1].fija;
-        return (_jsxs("td", { className: `h-8 truncate px-2 align-middle whitespace-nowrap ${alineaDerecha(c.tipo) ? "text-right tabular-nums" : ""} ${fija ? "sticky z-10 bg-background group-hover/fila:bg-muted group-aria-selected/fila:bg-accent" : "relative"} ${ultimaFija ? "border-r border-border" : ""}`, style: estiloCelda(c, fija), children: [i === 0 && marcada ? _jsx("span", { "aria-hidden": "true", className: "absolute inset-y-0 left-0 w-0.5 bg-ring" }) : null, contenido] }, c.id));
+        return (_jsxs("td", { className: `h-8 truncate px-2 align-middle whitespace-nowrap ${alineaDerecha(c.tipo) ? "text-right tabular-nums" : ""} ${fija ? "sticky z-10 bg-background group-hover/fila:bg-muted group-aria-selected/fila:bg-accent" : "relative"} ${ultimaFija ? "border-r border-border" : ""}`, style: estiloCelda(c, fija), children: [i === 0 && marcada ? _jsx("span", { "aria-hidden": "true", className: "absolute inset-y-0 left-0 w-0.5 bg-ring" }) : null, i === 0 && hijas ? conExpansor(fila, contenido) : contenido] }, c.id));
+    };
+    // Chevron de 16 px con zona de 32 x 32 (TA8, TA9); las filas sin hijas llevan su hueco. No propaga el clic (TA18).
+    const conExpansor = (fila, contenido) => {
+        const clave = idFila(fila);
+        const abierta = !estrecha && desplegadas.has(clave);
+        const nombre = nombreDeFila(fila);
+        return (_jsxs("span", { className: "-ml-2 flex min-w-0 items-center", children: [tieneHijas(fila) ? (_jsx("button", { type: "button", tabIndex: -1, "aria-expanded": estrecha ? undefined : abierta, "aria-haspopup": estrecha ? "dialog" : undefined, "aria-label": `${abierta ? "Ocultar" : "Ver"} ${nombreHijas} de ${nombre}`, "data-kit": "expansor", className: "flex size-8 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring", onClick: (e) => {
+                        e.stopPropagation();
+                        abrirHijas(fila, estrecha || !abierta);
+                    }, children: _jsx(IconoChevron, { abierto: abierta }) })) : (_jsx("span", { "aria-hidden": "true", className: "size-8 shrink-0" })), _jsx("span", { className: "min-w-0 truncate", children: contenido })] }));
+    };
+    // Fila hija (TA6, TA7, TA11): mismas columnas que el padre, sangrada un nivel, y vacía donde la columna no la pinta.
+    const filaHija = (padre, hija, clavePadre) => {
+        const idH = hijas.idHija(hija);
+        return (_jsxs("tr", { "data-hija": idH, "data-de": clavePadre, "aria-level": 2, tabIndex: hijas.alPulsar ? -1 : undefined, onClick: hijas.alPulsar ? () => hijas.alPulsar(hija, padre) : undefined, onKeyDown: (e) => teclaHija(e, padre, hija), className: `group/fila text-sm hover:bg-muted ${hijas.alPulsar ? "cursor-pointer" : ""} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`, children: [pintadas.map((p, i) => {
+                    const c = p.columna;
+                    const ultimaFija = p.fija && pintadas[i + 1] && !pintadas[i + 1].fija;
+                    const contenido = c.celdaHija ? c.celdaHija(hija, padre) : null;
+                    return (_jsx("td", { className: `h-8 truncate px-2 align-middle whitespace-nowrap ${alineaDerecha(c.tipo) ? "text-right tabular-nums" : ""} ${p.fija ? "sticky z-10 bg-background group-hover/fila:bg-muted" : ""} ${ultimaFija ? "border-r border-border" : ""}`, style: estiloCelda(c, p.fija), children: i === 0 ? _jsx("span", { className: "block min-w-0 truncate", style: { paddingLeft: PASO_NIVEL }, children: contenido }) : contenido }, c.id));
+                }), _jsx("td", { "aria-hidden": "true" })] }, `h:${clavePadre}:${idH}`));
     };
     const filaDatos = (fila, indice) => {
         const clave = idFila(fila);
         const marcada = seleccionada === clave;
-        return (_jsxs("tr", { "data-fila": clave, "aria-selected": alPulsarFila ? marcada : undefined, tabIndex: alPulsarFila ? (marcada || (!seleccionada && indice === 0) ? 0 : -1) : undefined, onClick: alPulsarFila ? () => alPulsarFila(fila) : undefined, onKeyDown: (e) => teclaFila(e, fila), className: `group/fila text-sm ${alPulsarFila ? "cursor-pointer" : ""} hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`, children: [pintadas.map((p, i) => celdaDato(p.columna, p.fija, fila, i, marcada)), _jsx("td", { "aria-hidden": "true" })] }, clave));
+        // Sin detalle propio, pulsar una fila que se despliega la abre o la cierra.
+        const conHijas = tieneHijas(fila);
+        const alPulsar = alPulsarFila ? () => alPulsarFila(fila) : conHijas ? () => abrirHijas(fila, estrecha || !desplegadas.has(clave)) : undefined;
+        const enfocable = Boolean(alPulsarFila || hijas);
+        const abierta = conHijas && !estrecha && desplegadas.has(clave);
+        // Siempre dentro del mismo Fragment: así la fila no se monta de nuevo al desplegarse y no pierde el foco.
+        const filaPadre = (_jsxs("tr", { "data-fila": clave, "aria-selected": alPulsarFila ? marcada : undefined, "aria-level": hijas ? 1 : undefined, "aria-expanded": conHijas && !estrecha ? abierta : undefined, tabIndex: enfocable ? (marcada || (!seleccionada && indice === 0) ? 0 : -1) : undefined, onClick: alPulsar, onKeyDown: (e) => teclaFila(e, fila), className: `group/fila text-sm ${alPulsar ? "cursor-pointer" : ""} hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`, children: [pintadas.map((p, i) => celdaDato(p.columna, p.fija, fila, i, marcada)), _jsx("td", { "aria-hidden": "true" })] }));
+        return (_jsxs(Fragment, { children: [filaPadre, abierta && hijas ? hijas.de(fila).map((h) => filaHija(fila, h, clave)) : null] }, clave));
     };
     const textoTotal = (c, v) => (v === null ? "" : c.formatoTotal ? c.formatoTotal(v) : formatoCelda(c.tipo, v));
     const celdaDeTotal = (c, v, filasTotal) => {
@@ -306,6 +393,9 @@ export function Tabla(props) {
         cuerpo = resultado.slice(0, limite).map((f, i) => filaDatos(f, i));
     }
     const menuEstrecho = anchoCaja > 0 && anchoCaja < ANCHO_ESTRECHO;
+    // Panel de las hijas en el móvil: la fila abierta (si sigue en la vista) y las columnas que pintan algo en la hija.
+    const panelAbierto = panelDe === null ? undefined : resultado.find((f) => idFila(f) === panelDe);
+    const columnasHija = visiblesUsuario.filter((c) => c.celdaHija);
     return (_jsxs("section", { "aria-label": titulo, "data-kit": "tabla", "data-tabla": id, className: "isolate flex min-w-0 flex-col gap-2", children: [_jsxs("div", { className: "flex min-w-0 items-center gap-1.5 max-sm:flex-wrap", children: [_jsxs("label", { htmlFor: idBuscar, className: "sr-only", children: ["Buscar en ", titulo.toLowerCase()] }), _jsxs("div", { className: "relative min-w-24 flex-1 sm:max-w-64", children: [_jsx("span", { className: "pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-muted-foreground", children: _jsx(IconoBuscar, {}) }), _jsx("input", { id: idBuscar, type: "search", placeholder: "Buscar", value: vista.busqueda, onChange: (e) => {
                                     const busqueda = e.target.value;
                                     cambiarVista((v) => ({ ...v, busqueda }));
@@ -313,7 +403,16 @@ export function Tabla(props) {
                             anclaFiltro.current = menuFiltros.boton.current;
                             setFiltroAbierto(null);
                             menuFiltros.setAbierto((a) => !a);
-                        }, children: [_jsx(IconoFiltro, {}), _jsx("span", { className: menuEstrecho ? "sr-only" : "", children: "Filtros" }), activos.length ? _jsx("span", { className: "tabular-nums", children: activos.length }) : null] }), _jsxs("button", { ref: menuOrden.boton, type: "button", "aria-expanded": menuOrden.abierto, "aria-label": `Ordenar${vista.orden.length ? ` (${vista.orden.length})` : ""}`, className: `${claseBoton} ${vista.orden.length ? claseBotonActivo : ""}`, onClick: () => menuOrden.setAbierto((a) => !a), children: [_jsx(IconoOrdenar, {}), _jsx("span", { className: menuEstrecho ? "sr-only" : "", children: "Ordenar" }), vista.orden.length ? _jsx("span", { className: "tabular-nums", children: vista.orden.length }) : null] }), _jsxs("button", { ref: menuGrupo.boton, type: "button", "aria-expanded": menuGrupo.abierto, "aria-label": `Agrupar${columnaGrupo ? ` por ${columnaGrupo.titulo}` : ""}`, className: `${claseBoton} ${columnaGrupo ? claseBotonActivo : ""}`, onClick: () => menuGrupo.setAbierto((a) => !a), children: [_jsx(IconoAgrupar, {}), _jsx("span", { className: menuEstrecho ? "sr-only" : "", children: "Agrupar" })] }), _jsxs("button", { ref: menuColumnas.boton, type: "button", "aria-expanded": menuColumnas.abierto, "aria-label": `Columnas, ${visiblesUsuario.length} de ${columnas.length} visibles`, className: `${claseBoton} ${cambiosColumnas ? claseBotonActivo : ""}`, onClick: () => menuColumnas.setAbierto((a) => !a), children: [_jsx(IconoColumnas, {}), _jsx("span", { className: menuEstrecho ? "sr-only" : "", children: "Columnas" }), _jsxs("span", { className: menuEstrecho ? "sr-only" : "text-muted-foreground tabular-nums", children: [visiblesUsuario.length, "/", columnas.length] })] }), exportable ? (_jsxs("button", { ref: menuExportar.boton, type: "button", "aria-expanded": menuExportar.abierto, "aria-label": "Exportar", title: "Exportar lo que se ve", className: claseBoton, disabled: resultado.length === 0, onClick: () => menuExportar.setAbierto((a) => !a), children: [_jsx(IconoExportar, {}), _jsx("span", { className: menuEstrecho ? "sr-only" : "", children: "Exportar" })] })) : null, acciones ? _jsx("div", { "data-kit": "tabla-acciones", className: "ml-auto flex shrink-0 items-center gap-1.5 max-sm:ml-0 max-sm:w-full", children: acciones }) : null] }), activos.length > 0 || cambiosVista ? (_jsxs("div", { className: "flex min-w-0 flex-wrap items-center gap-1.5 text-sm", children: [activos.map(({ columna, filtro }) => (_jsxs("span", { "data-chip": columna.id, className: "inline-flex h-7 max-w-full items-center gap-1 rounded-md border border-border bg-muted pr-0.5 pl-2 max-sm:h-8", children: [_jsxs("button", { type: "button", className: "min-w-0 truncate hover:underline", onClick: (e) => abrirFiltroDe(columna.id, e.currentTarget), children: [_jsxs("span", { className: "font-medium", children: [columna.titulo, ":"] }), " ", textoFiltro(filtro)] }), _jsx("button", { type: "button", "aria-label": `Quitar el filtro de ${columna.titulo}`, className: "flex size-6 shrink-0 items-center justify-center rounded-sm hover:bg-background", onClick: () => ponerFiltro(columna.id, filtroVacio(columna.tipo)), children: _jsx(IconoCerrar, {}) })] }, columna.id))), activos.length > 0 ? (_jsx("button", { type: "button", className: "h-7 rounded-md px-1.5 text-muted-foreground hover:text-foreground hover:underline", onClick: quitarFiltros, children: "Quitar filtros" })) : null, cambiosVista ? (_jsx("button", { type: "button", className: "ml-auto h-7 rounded-md px-1.5 text-muted-foreground hover:text-foreground hover:underline", onClick: () => cambiarVista(() => fabricaVista), children: "Restablecer vista" })) : null] })) : null, _jsx("div", { ref: caja, "data-kit": "tabla-scroll", className: "relative min-h-0 overflow-auto rounded-md border border-border bg-background", style: { maxHeight: altoMax ?? undefined, scrollPaddingTop: ALTO_FILA * (grupos ? 2 : 1), scrollPaddingLeft: Object.values(izquierdas).length ? anchoTotalFijas(pintadas, anchoDe) : undefined }, "aria-busy": cargando || undefined, children: _jsxs("table", { className: "w-full table-fixed border-separate border-spacing-0", style: { minWidth: anchoTotal }, "aria-label": titulo, "aria-rowcount": resultado.length + 1, children: [_jsxs("colgroup", { children: [pintadas.map((p) => (_jsx("col", { style: { width: anchoDe(p.columna) } }, p.columna.id))), _jsx("col", {})] }), _jsx("thead", { children: _jsxs("tr", { children: [pintadas.map((p, i) => cabecera(p.columna, p.fija, i)), _jsx("th", { "aria-hidden": "true", className: "sticky top-0 z-20 bg-muted" })] }) }), _jsxs("tbody", { children: [cuerpo, resultado.length > 0 && (limite < resultado.length || hayMas) ? (_jsx("tr", { ref: centinela, "aria-hidden": "true", children: _jsx("td", { colSpan: numColumnas, className: "h-8 px-2 text-sm text-muted-foreground", children: _jsx("span", { className: "sticky left-2", children: cargandoMas ? "Cargando más…" : "" }) }) })) : null] }), hayTotales && resultado.length > 0 ? (_jsx("tfoot", { children: _jsxs("tr", { className: "text-sm font-medium", children: [pintadas.map((p, i) => (_jsx("td", { className: `sticky bottom-0 h-8 truncate border-t border-border bg-muted px-2 whitespace-nowrap ${alineaDerecha(p.columna.tipo) ? "text-right tabular-nums" : ""} ${p.fija ? "z-30" : "z-20"}`, style: estiloCelda(p.columna, p.fija), children: i === 0 ? `Total (${resultado.length})` : p.columna.total ? (_jsxs(_Fragment, { children: [p.columna.total === "media" ? _jsx("span", { className: "mr-1 font-normal text-muted-foreground", children: "media" }) : null, celdaDeTotal(p.columna, totales[p.columna.id] ?? null, resultado)] })) : null }, p.columna.id))), _jsx("td", { "aria-hidden": "true", className: "sticky bottom-0 border-t border-border bg-muted" })] }) })) : null] }) }), _jsx(Desplegable, { abierto: menuFiltros.abierto, ancla: anclaFiltro, alCerrar: (foco) => {
+                        }, children: [_jsx(IconoFiltro, {}), _jsx("span", { className: menuEstrecho ? "sr-only" : "", children: "Filtros" }), activos.length ? _jsx("span", { className: "tabular-nums", children: activos.length }) : null] }), _jsxs("button", { ref: menuOrden.boton, type: "button", "aria-expanded": menuOrden.abierto, "aria-label": `Ordenar${vista.orden.length ? ` (${vista.orden.length})` : ""}`, className: `${claseBoton} ${vista.orden.length ? claseBotonActivo : ""}`, onClick: () => menuOrden.setAbierto((a) => !a), children: [_jsx(IconoOrdenar, {}), _jsx("span", { className: menuEstrecho ? "sr-only" : "", children: "Ordenar" }), vista.orden.length ? _jsx("span", { className: "tabular-nums", children: vista.orden.length }) : null] }), _jsxs("button", { ref: menuGrupo.boton, type: "button", "aria-expanded": menuGrupo.abierto, "aria-label": `Agrupar${columnaGrupo ? ` por ${columnaGrupo.titulo}` : ""}`, className: `${claseBoton} ${columnaGrupo ? claseBotonActivo : ""}`, onClick: () => menuGrupo.setAbierto((a) => !a), children: [_jsx(IconoAgrupar, {}), _jsx("span", { className: menuEstrecho ? "sr-only" : "", children: "Agrupar" })] }), _jsxs("button", { ref: menuColumnas.boton, type: "button", "aria-expanded": menuColumnas.abierto, "aria-label": `Columnas, ${visiblesUsuario.length} de ${columnas.length} visibles`, className: `${claseBoton} ${cambiosColumnas ? claseBotonActivo : ""}`, onClick: () => menuColumnas.setAbierto((a) => !a), children: [_jsx(IconoColumnas, {}), _jsx("span", { className: menuEstrecho ? "sr-only" : "", children: "Columnas" }), _jsxs("span", { className: menuEstrecho ? "sr-only" : "text-muted-foreground tabular-nums", children: [visiblesUsuario.length, "/", columnas.length] })] }), exportable ? (_jsxs("button", { ref: menuExportar.boton, type: "button", "aria-expanded": menuExportar.abierto, "aria-label": "Exportar", title: "Exportar lo que se ve", className: claseBoton, disabled: resultado.length === 0, onClick: () => menuExportar.setAbierto((a) => !a), children: [_jsx(IconoExportar, {}), _jsx("span", { className: menuEstrecho ? "sr-only" : "", children: "Exportar" })] })) : null, acciones ? _jsx("div", { "data-kit": "tabla-acciones", className: "ml-auto flex shrink-0 items-center gap-1.5 max-sm:ml-0 max-sm:w-full", children: acciones }) : null] }), activos.length > 0 || cambiosVista ? (_jsxs("div", { className: "flex min-w-0 flex-wrap items-center gap-1.5 text-sm", children: [activos.map(({ columna, filtro }) => (_jsxs("span", { "data-chip": columna.id, className: "inline-flex h-7 max-w-full items-center gap-1 rounded-md border border-border bg-muted pr-0.5 pl-2 max-sm:h-8", children: [_jsxs("button", { type: "button", className: "min-w-0 truncate hover:underline", onClick: (e) => abrirFiltroDe(columna.id, e.currentTarget), children: [_jsxs("span", { className: "font-medium", children: [columna.titulo, ":"] }), " ", textoFiltro(filtro)] }), _jsx("button", { type: "button", "aria-label": `Quitar el filtro de ${columna.titulo}`, className: "flex size-6 shrink-0 items-center justify-center rounded-sm hover:bg-background", onClick: () => ponerFiltro(columna.id, filtroVacio(columna.tipo)), children: _jsx(IconoCerrar, {}) })] }, columna.id))), activos.length > 0 ? (_jsx("button", { type: "button", className: "h-7 rounded-md px-1.5 text-muted-foreground hover:text-foreground hover:underline", onClick: quitarFiltros, children: "Quitar filtros" })) : null, cambiosVista ? (_jsx("button", { type: "button", className: "ml-auto h-7 rounded-md px-1.5 text-muted-foreground hover:text-foreground hover:underline", onClick: () => cambiarVista(() => fabricaVista), children: "Restablecer vista" })) : null] })) : null, _jsx("div", { ref: caja, "data-kit": "tabla-scroll", className: "relative min-h-0 overflow-auto rounded-md border border-border bg-background", style: { maxHeight: altoMax ?? undefined, scrollPaddingTop: ALTO_FILA * (grupos ? 2 : 1), scrollPaddingLeft: Object.values(izquierdas).length ? anchoTotalFijas(pintadas, anchoDe) : undefined }, "aria-busy": cargando || undefined, children: _jsxs("table", { className: "w-full table-fixed border-separate border-spacing-0", style: { minWidth: anchoTotal }, "aria-label": titulo, "aria-rowcount": hijas ? undefined : resultado.length + 1, role: hijas ? "treegrid" : undefined, children: [_jsxs("colgroup", { children: [pintadas.map((p) => (_jsx("col", { style: { width: anchoDe(p.columna) } }, p.columna.id))), _jsx("col", {})] }), _jsx("thead", { children: _jsxs("tr", { children: [pintadas.map((p, i) => cabecera(p.columna, p.fija, i)), _jsx("th", { "aria-hidden": "true", className: "sticky top-0 z-20 bg-muted" })] }) }), _jsxs("tbody", { children: [cuerpo, resultado.length > 0 && (limite < resultado.length || hayMas) ? (_jsx("tr", { ref: centinela, "aria-hidden": "true", children: _jsx("td", { colSpan: numColumnas, className: "h-8 px-2 text-sm text-muted-foreground", children: _jsx("span", { className: "sticky left-2", children: cargandoMas ? "Cargando más…" : "" }) }) })) : null] }), hayTotales && resultado.length > 0 ? (_jsx("tfoot", { children: _jsxs("tr", { className: "text-sm font-medium", children: [pintadas.map((p, i) => (_jsx("td", { className: `sticky bottom-0 h-8 truncate border-t border-border bg-muted px-2 whitespace-nowrap ${alineaDerecha(p.columna.tipo) ? "text-right tabular-nums" : ""} ${p.fija ? "z-30" : "z-20"}`, style: estiloCelda(p.columna, p.fija), children: i === 0 ? `Total (${resultado.length})` : p.columna.total ? (_jsxs(_Fragment, { children: [p.columna.total === "media" ? _jsx("span", { className: "mr-1 font-normal text-muted-foreground", children: "media" }) : null, celdaDeTotal(p.columna, totales[p.columna.id] ?? null, resultado)] })) : null }, p.columna.id))), _jsx("td", { "aria-hidden": "true", className: "sticky bottom-0 border-t border-border bg-muted" })] }) })) : null] }) }), panelAbierto && hijas ? (_jsx(PanelHijas, { titulo: `${nombreHijas.charAt(0).toUpperCase()}${nombreHijas.slice(1)} de ${nombreDeFila(panelAbierto)}`, alCerrar: () => setPanelDe(null), hijas: hijas.de(panelAbierto).map((h) => {
+                    const [primera, ...resto] = columnasHija;
+                    const alPulsar = hijas.alPulsar;
+                    return {
+                        id: hijas.idHija(h),
+                        nombre: primera?.celdaHija ? primera.celdaHija(h, panelAbierto) : hijas.idHija(h),
+                        alAbrir: alPulsar ? () => alPulsar(h, panelAbierto) : undefined,
+                        campos: resto.map((c) => ({ id: c.id, titulo: c.titulo, derecha: alineaDerecha(c.tipo), contenido: c.celdaHija(h, panelAbierto) })),
+                    };
+                }) })) : null, _jsx(Desplegable, { abierto: menuFiltros.abierto, ancla: anclaFiltro, alCerrar: (foco) => {
                     menuFiltros.setAbierto(false);
                     if (foco)
                         requestAnimationFrame(() => anclaFiltro.current?.focus());

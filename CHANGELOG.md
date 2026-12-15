@@ -14,6 +14,19 @@ Reglas:
   cuatro apps con el kit de la carpeta). Su resumen va en «## Prueba» de la PR.
 - «Se ve: sí» quiere decir que la tanda que lo lleve a las apps necesita capturas a 390 y 1440.
 
+## 1.4.0 (15 dic 2026)
+
+- GRL-1054: la tabla común despliega filas (sí de Gonzalo del 15 dic 2026). Con `hijas` (`de`, `idHija`, `nombrePlural`,
+  `nombreFila`) y `celdaHija` en cada columna, una fila lleva un chevron (TA8, TA9) y, en el ordenador, sus hijas salen
+  debajo con las mismas columnas, sangradas 20 px (`PASO_NIVEL`, TA7), y se pueden editar ahí mismo; en una pantalla
+  estrecha se abren en un panel a pantalla completa con «Volver» (excepción a TA6 aprobada por Gonzalo). Teclado:
+  derecha abre, izquierda cierra (TA19). Las filas abiertas no se recuerdan y «Exportar» baja solo las filas padre.
+  Con `hijas.alPulsar`, pulsar una hija (o Intro) abre su detalle; en el panel del móvil, su nombre es un botón, y
+  un control marcado con `data-cierra-panel` cierra el panel. `textoBusqueda` añade a la búsqueda texto que no sale en
+  las columnas (por ejemplo, los formatos y lotes de las líneas).
+  Página de muestra nueva: `/tabla-pedidos`. No cambia nada en las tablas que no pasan `hijas`. Se ve: sí (solo donde
+  se use). En las apps: nada hasta que una pantalla lo use (Asignación a pedido y Expediciones de Core, GRL-979 y GRL-980).
+
 ## 1.3.0 (15 dic 2026)
 
 - GRL-1053: colores en la tabla común (encargo de Gonzalo del 15 dic 2026). Dos propiedades nuevas de columna:

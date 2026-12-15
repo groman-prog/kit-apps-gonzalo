@@ -78,6 +78,11 @@ describe("filtros y búsqueda (TA23, TA24)", () => {
     expect(cumpleBusqueda(filas[1], col, "acido")).toBe(true)
     expect(idsDe(aplicarVista(filas, col, { ...VISTA_VACIA, busqueda: "nave valid" }))).toBe("3")
   })
+  it("busca también en el texto extra de la app (GRL-1054: las líneas de un pedido)", () => {
+    expect(cumpleBusqueda(filas[1], col, "malla")).toBe(false)
+    expect(cumpleBusqueda(filas[1], col, "malla", () => "Malla 2 kg")).toBe(true)
+    expect(idsDe(aplicarVista(filas, col, { ...VISTA_VACIA, busqueda: "malla" }, col, (f) => (f === filas[1] ? "Malla 2 kg" : "")))).toBe(idsDe([filas[1]]))
+  })
   it("opciones de lista: las declaradas en su orden", () => {
     expect(opcionesDeColumna(col[4], filas)).toEqual(["Sin entregar", "Entregada", "Validada"])
     expect(opcionesDeColumna(col[0], filas)).toEqual(["Almacén Prueba", "Bloque Ácido", "Nave Ejemplo"])

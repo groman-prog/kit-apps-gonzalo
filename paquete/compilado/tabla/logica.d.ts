@@ -94,10 +94,11 @@ export declare function filtrosActivos<F>(vista: EstadoVista, columnas: readonly
 }[];
 /** Texto de una celda tal y como se ve y se busca. */
 export declare function textoCelda<F>(columna: ColumnaLogica<F>, fila: F): string;
-/** Búsqueda de la tabla (TA24): todas las palabras deben salir en alguna de las columnas visibles. */
-export declare function cumpleBusqueda<F>(fila: F, columnasVisibles: readonly ColumnaLogica<F>[], busqueda: string): boolean;
+/** Búsqueda de la tabla (TA24): todas las palabras deben salir en alguna de las columnas visibles o en el texto
+ * extra que da la app (`masTexto`, por ejemplo los formatos y lotes de las líneas de un pedido; GRL-1054). */
+export declare function cumpleBusqueda<F>(fila: F, columnasVisibles: readonly ColumnaLogica<F>[], busqueda: string, masTexto?: (fila: F) => string): boolean;
 /** Filtros (todos a la vez), búsqueda y orden. */
-export declare function aplicarVista<F>(filas: readonly F[], columnas: readonly ColumnaLogica<F>[], vista: EstadoVista, visibles?: readonly ColumnaLogica<F>[]): F[];
+export declare function aplicarVista<F>(filas: readonly F[], columnas: readonly ColumnaLogica<F>[], vista: EstadoVista, visibles?: readonly ColumnaLogica<F>[], masTexto?: (fila: F) => string): F[];
 /** Opciones de una lista: las declaradas o las de las filas (de la A a la Z), con «Sin dato» al final si hay vacías. */
 export declare function opcionesDeColumna<F>(columna: ColumnaLogica<F>, filas: readonly F[]): string[];
 export type Grupo<F> = {

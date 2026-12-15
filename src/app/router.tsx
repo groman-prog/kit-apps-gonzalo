@@ -6,6 +6,7 @@ import { PaginaNueva } from "@/paginas/nueva"
 import { PaginaAjustes } from "@/paginas/ajustes"
 import { PaginaComponentes } from "@/paginas/componentes"
 import { PaginaTabla } from "@/paginas/tabla"
+import { PaginaTablaPedidos } from "@/paginas/tabla-pedidos"
 import { PaginaFormulario } from "@/paginas/formulario"
 
 const raiz = createRootRoute({
@@ -55,6 +56,12 @@ const tabla = createRoute({
   component: PaginaTabla,
 })
 
+const tablaPedidos = createRoute({
+  getParentRoute: () => raiz,
+  path: "/tabla-pedidos",
+  component: PaginaTablaPedidos,
+})
+
 const formulario = createRoute({
   getParentRoute: () => raiz,
   path: "/formulario",
@@ -62,7 +69,7 @@ const formulario = createRoute({
 })
 
 export const router = createRouter({
-  routeTree: raiz.addChildren([indice, tareas, nueva, ajustes, componentes, tabla, formulario]),
+  routeTree: raiz.addChildren([indice, tareas, nueva, ajustes, componentes, tabla, tablaPedidos, formulario]),
   defaultPreload: false,
 })
 
