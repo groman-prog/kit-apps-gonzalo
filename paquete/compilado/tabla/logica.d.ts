@@ -114,6 +114,8 @@ export declare const esAgrupable: <F>(c: ColumnaLogica<F>) => boolean;
 export declare function agruparFilas<F>(filas: readonly F[], columna: ColumnaLogica<F>, ordenada?: boolean): Grupo<F>[];
 /** Totales de las columnas que lo piden, de las filas dadas. Una columna sin números da null. */
 export declare function calcularTotales<F>(filas: readonly F[], columnas: readonly ColumnaLogica<F>[]): Record<string, number | null>;
+/** GRL-1053: un número por debajo de cero en una columna de número o de importe (para pintarlo en rojo, CO5). */
+export declare function esNegativo(tipo: TipoColumna, v: ValorCelda): boolean;
 export declare const limitarAncho: (px: number) => number;
 /** Ids en el orden de la persona: los guardados que existen, y después los nuevos, en su orden de fábrica. */
 export declare function idsEnOrden(idsFabrica: readonly string[], orden: readonly string[]): string[];

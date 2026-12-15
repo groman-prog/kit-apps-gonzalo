@@ -118,3 +118,22 @@ test("exporta a CSV la vista actual: esas columnas, esas filas y ese orden", asy
   const horas = lineas.slice(1).map((l) => Number((l.split(";")[iHoras] ?? "").replace(",", ".")))
   expect(horas).toEqual([...horas].sort((a, b) => b - a))
 })
+
+test("los negativos salen en rojo con icono, en las celdas y en el total (GRL-1053)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await abrir(page)
+  const col = await tabla(page).locator("thead th").evaluateAll((ths) => ths.findIndex((th) => th.textContent?.trim() === "Desvío"))
+  expect(col).toBeGreaterThan(-1)
+  const celdas = cuerpo(page).locator(`td:nth-child(${col + 1})`)
+  const negativa = celdas.filter({ hasText: "−" }).first()
+  await expect(negativa.locator("[data-negativo] svg")).toBeVisible()
+  const positiva = celdas.filter({ hasNotText: "−" }).first()
+  await expect(positiva.locator("[data-negativo]")).toHaveCount(0)
+  const rojo = await negativa.locator("[data-negativo]").evaluate((el) => getComputedStyle(el).color)
+  const normal = await positiva.evaluate((el) => getComputedStyle(el).color)
+  expect(rojo).not.toBe(normal)
+  const total = tabla(page).locator(`tfoot td:nth-child(${col + 1})`)
+  const textoTotal = (await total.textContent()) ?? ""
+  await expect(total.locator("[data-negativo]")).toHaveCount(textoTotal.includes("−") ? 1 : 0)
+  await expect(tabla(page).locator("tfoot")).toContainText("media")
+})

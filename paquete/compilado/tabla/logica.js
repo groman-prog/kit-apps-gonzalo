@@ -228,6 +228,10 @@ export function calcularTotales(filas, columnas) {
     return res;
 }
 const redondear = (n) => Math.round(n * 1e6) / 1e6;
+/** GRL-1053: un número por debajo de cero en una columna de número o de importe (para pintarlo en rojo, CO5). */
+export function esNegativo(tipo, v) {
+    return (tipo === "numero" || tipo === "importe") && typeof v === "number" && Number.isFinite(v) && v < 0;
+}
 // ---- Columnas: anchos, visibles, fijas y orden (TA13, TA15, TA25, TA26) ----
 export const limitarAncho = (px) => Math.min(ANCHO_MAX, Math.max(ANCHO_MIN, Math.round(px)));
 /** Ids en el orden de la persona: los guardados que existen, y después los nuevos, en su orden de fábrica. */

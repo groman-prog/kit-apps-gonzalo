@@ -13,5 +13,5 @@ export const IconoFlechaArriba = () => (_jsxs(Icono, { children: [_jsx("path", {
 export const IconoFlechaAbajo = () => (_jsxs(Icono, { children: [_jsx("path", { d: "M12 5v14" }), _jsx("path", { d: "m19 12-7 7-7-7" })] }));
 export const IconoChincheta = ({ suelta }) => (_jsxs(Icono, { children: [_jsx("path", { d: "M12 17v5" }), _jsx("path", { d: "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" }), suelta ? _jsx("path", { d: "m2 2 20 20" }) : null] }));
 export const IconoChevron = ({ abierto }) => (_jsx(Icono, { style: { transform: abierto ? "rotate(90deg)" : undefined }, children: _jsx("path", { d: "m9 18 6-6-6-6" }) }));
-export const IconoAviso = () => (_jsxs(Icono, { children: [_jsx("circle", { cx: "12", cy: "12", r: "10" }), _jsx("path", { d: "M12 8v4" }), _jsx("path", { d: "M12 16h.01" })] }));
+export const IconoAviso = (props) => (_jsxs(Icono, { ...props, children: [_jsx("circle", { cx: "12", cy: "12", r: "10" }), _jsx("path", { d: "M12 8v4" }), _jsx("path", { d: "M12 16h.01" })] }));
 export const IconoMas = () => (_jsxs(Icono, { children: [_jsx("path", { d: "M5 12h14" }), _jsx("path", { d: "M12 5v14" })] }));

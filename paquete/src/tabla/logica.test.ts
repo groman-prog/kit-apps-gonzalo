@@ -6,6 +6,7 @@ import {
   alternarFija,
   aplicarVista,
   calcularTotales,
+  esNegativo,
   columnasAPintar,
   cumpleBusqueda,
   hayCambiosColumnas,
@@ -156,5 +157,18 @@ describe("columnas (TA13, TA25, TA26, TA30)", () => {
     expect(hayCambiosColumnas({ ...COLUMNAS_VACIAS, orden: ids }, ids)).toBe(false)
     expect(hayCambiosColumnas({ ...COLUMNAS_VACIAS, ocultas: ["fecha"] }, ids, ["fecha"])).toBe(false)
     expect(hayCambiosColumnas({ ...COLUMNAS_VACIAS, anchos: { obra: 200 } }, ids)).toBe(true)
+  })
+})
+
+describe("esNegativo (GRL-1053)", () => {
+  it("solo los números por debajo de cero en columnas de número o de importe", () => {
+    expect(esNegativo("numero", -0.5)).toBe(true)
+    expect(esNegativo("importe", -120)).toBe(true)
+    expect(esNegativo("importe", 0)).toBe(false)
+    expect(esNegativo("numero", 3)).toBe(false)
+    expect(esNegativo("numero", null)).toBe(false)
+    expect(esNegativo("numero", Number.NaN)).toBe(false)
+    expect(esNegativo("texto", -1)).toBe(false)
+    expect(esNegativo("numero", "-3")).toBe(false)
   })
 })
