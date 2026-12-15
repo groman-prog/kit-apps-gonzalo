@@ -27,6 +27,22 @@ Reglas:
   Página de muestra nueva: `/tabla-pedidos`. No cambia nada en las tablas que no pasan `hijas`. Se ve: sí (solo donde
   se use). En las apps: nada hasta que una pantalla lo use (Asignación a pedido y Expediciones de Core, GRL-979 y GRL-980).
 
+## 1.3.0 (15 dic 2026)
+
+- GRL-1053: colores en la tabla común (encargo de Gonzalo del 15 dic 2026). Dos propiedades nuevas de columna:
+  `negativoEnRojo` pinta en rojo, con el «−» y un icono de aviso, los negativos de las celdas, del total del pie y de
+  los subtotales de grupo (CO3, CO5, TI9); `celdaTotal` deja que la app pinte el total y los subtotales a su manera
+  (por ejemplo, verde si es real y amarillo si es estimado), igual que `celda` en las filas. Los totales calculados
+  (por ejemplo, una media ponderada) ya se podían hacer con `total` como función. Se ve: sí, solo donde una app lo
+  use. En las apps: nada hasta que una pantalla lo pida (la primera, Costes de Core, GRL-982).
+
+## 1.2.0 (12 dic 2026)
+
+- GRL-1021: un agente puede leer un PDF o una imagen. En `kit-apps-gonzalo/agentes`, `mensaje` puede devolver partes
+  en lugar de texto, con `parteTexto` y `parteArchivo` (PDF como «file», JPG y PNG como «image_url»; otro tipo lanza
+  un error). Primer agente: el de facturas del correo de CSE. Menor. Se ve: no. En las apps: nada, salvo fijar el
+  commit si van a usarlo.
+
 ## 1.1.0 (12 dic 2026)
 
 - GRL-1026: las reglas en un solo sitio (plan «Trabajar con la IA con mucho menos esfuerzo tuyo», etapa 3, sí de Gonzalo

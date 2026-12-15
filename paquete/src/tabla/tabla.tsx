@@ -44,6 +44,7 @@ import {
   aplicarVista,
   calcularTotales,
   columnasAPintar,
+  esNegativo,
   esAgrupable,
   fijasEnVigor,
   filtroActivo,
@@ -81,6 +82,16 @@ export type ColumnaTabla<F, H = never> = ColumnaLogica<F> & {
   prioridad?: number
   /** Texto del total al pie. Si falta, el número con el formato del tipo. */
   formatoTotal?: (total: number) => string
+  /**
+   * GRL-1053: negativos en rojo, con el «−» delante y un icono de aviso (CO3, CO5, TI9), en las celdas y en los totales.
+   * Solo en columnas de número o de importe. Si la columna tiene `celda` o `celdaTotal`, esa parte la pinta la app.
+   */
+  negativoEnRojo?: boolean
+  /**
+   * GRL-1053: lo que se pinta en el total del pie y en los subtotales de grupo, con su color si hace falta (por ejemplo,
+   * verde si es real y amarillo si es estimado). Recibe el total y las filas que suma. Si falta, `formatoTotal`.
+   */
+  celdaTotal?: (total: number | null, filas: readonly F[]) => ReactNode
   /** Valor para Excel, si no es el de la celda. */
   exportar?: (fila: F) => string | number | null
   /** Lo que se pinta bajo esta columna en una fila hija (GRL-1054). Sin ella, la celda de la hija va vacía (TA11). */
@@ -162,6 +173,15 @@ export function formatoCelda(tipo: ColumnaLogica<unknown>["tipo"], v: ValorCelda
   return String(v)
 }
 
+/** GRL-1053: un negativo en rojo, con icono de aviso además del «−» (el color nunca es la única señal, CO3). */
+function Negativo({ children }: { children: ReactNode }) {
+  return (
+    <span data-negativo="" className="inline-flex max-w-full items-center gap-1 text-destructive">
+      <IconoAviso className="size-3.5 shrink-0" />
+      <span className="min-w-0 truncate">{children}</span>
+    </span>
+  )
+}
 
 export function Tabla<F, H = never>(props: TablaProps<F, H>) {
   const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda } = props
@@ -502,7 +522,9 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
   }
 
   const celdaDato = (c: ColumnaTabla<F>, fija: boolean, fila: F, i: number, marcada: boolean) => {
-    const contenido = c.celda ? c.celda(fila) : formatoCelda(c.tipo, c.texto ? c.texto(fila) : c.valor(fila))
+    const valor = c.valor(fila)
+    const texto = formatoCelda(c.tipo, c.texto ? c.texto(fila) : valor)
+    const contenido = c.celda ? c.celda(fila) : c.negativoEnRojo && esNegativo(c.tipo, valor) ? <Negativo>{texto}</Negativo> : texto
     const ultimaFija = fija && pintadas[i + 1] && !pintadas[i + 1].fija
     return (
       <td
@@ -613,6 +635,11 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
   }
 
   const textoTotal = (c: ColumnaTabla<F>, v: number | null) => (v === null ? "" : c.formatoTotal ? c.formatoTotal(v) : formatoCelda(c.tipo, v))
+  const celdaDeTotal = (c: ColumnaTabla<F>, v: number | null, filasTotal: readonly F[]): ReactNode => {
+    if (c.celdaTotal) return c.celdaTotal(v, filasTotal)
+    const texto = textoTotal(c, v)
+    return c.negativoEnRojo && esNegativo(c.tipo, v) ? <Negativo>{texto}</Negativo> : texto
+  }
 
   const filaGrupo = (clave: string, filasGrupo: F[]) => {
     const abierto = !plegados.has(clave)
@@ -640,7 +667,7 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
         </th>
         {pintadas.slice(tramo).map((p) => (
           <td key={p.columna.id} className={`sticky top-8 z-10 h-8 bg-muted px-2 font-medium whitespace-nowrap ${alineaDerecha(p.columna.tipo) ? "text-right tabular-nums" : ""}`}>
-            {p.columna.total ? textoTotal(p.columna, sub[p.columna.id] ?? null) : null}
+            {p.columna.total ? celdaDeTotal(p.columna, sub[p.columna.id] ?? null, filasGrupo) : null}
           </td>
         ))}
         <td aria-hidden="true" className="sticky top-8 bg-muted" />
@@ -874,7 +901,7 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
                     {i === 0 ? `Total (${resultado.length})` : p.columna.total ? (
                       <>
                         {p.columna.total === "media" ? <span className="mr-1 font-normal text-muted-foreground">media</span> : null}
-                        {textoTotal(p.columna, totales[p.columna.id] ?? null)}
+                        {celdaDeTotal(p.columna, totales[p.columna.id] ?? null, resultado)}
                       </>
                     ) : null}
                   </td>

@@ -3,6 +3,20 @@
 // una herramienta (salida estructurada); aquí se leen sus argumentos como JSON. No se validan: eso lo hace el agente.
 /** Punto de conexión de la pasarela de IA de Lovable (compatible con la API de chat de OpenAI). */
 export const PASARELA = "https://ai.gateway.lovable.dev/v1/chat/completions";
+/** Tipos de archivo que se pueden mandar a la IA como adjunto. */
+export const TIPOS_ADJUNTO = ["application/pdf", "image/jpeg", "image/png"];
+export function parteTexto(texto) {
+    return { type: "text", text: texto };
+}
+/** Un PDF va como «file» y una imagen como «image_url», los dos en base64. Otro tipo lanza un error. */
+export function parteArchivo(p) {
+    if (!TIPOS_ADJUNTO.includes(p.mime))
+        throw new Error(`Este tipo de archivo no se puede mandar a la IA: ${p.mime}.`);
+    const url = `data:${p.mime};base64,${p.base64}`;
+    return p.mime === "application/pdf"
+        ? { type: "file", file: { filename: p.nombre, file_data: url } }
+        : { type: "image_url", image_url: { url } };
+}
 /** Error de la pasarela con un mensaje en español que se puede enseñar tal cual. */
 export class ErrorPasarela extends Error {
     motivo;

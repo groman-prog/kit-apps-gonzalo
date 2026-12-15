@@ -1,3 +1,4 @@
+import type { SVGProps } from "react";
 export declare const IconoBuscar: () => import("react").JSX.Element;
 export declare const IconoFiltro: () => import("react").JSX.Element;
 export declare const IconoOrdenar: () => import("react").JSX.Element;
@@ -13,5 +14,5 @@ export declare const IconoChincheta: ({ suelta }: {
 export declare const IconoChevron: ({ abierto }: {
     abierto: boolean;
 }) => import("react").JSX.Element;
-export declare const IconoAviso: () => import("react").JSX.Element;
+export declare const IconoAviso: (props: SVGProps<SVGSVGElement>) => import("react").JSX.Element;
 export declare const IconoMas: () => import("react").JSX.Element;

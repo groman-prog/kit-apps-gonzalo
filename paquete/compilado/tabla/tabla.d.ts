@@ -12,6 +12,16 @@ export type ColumnaTabla<F, H = never> = ColumnaLogica<F> & {
     prioridad?: number;
     /** Texto del total al pie. Si falta, el número con el formato del tipo. */
     formatoTotal?: (total: number) => string;
+    /**
+     * GRL-1053: negativos en rojo, con el «−» delante y un icono de aviso (CO3, CO5, TI9), en las celdas y en los totales.
+     * Solo en columnas de número o de importe. Si la columna tiene `celda` o `celdaTotal`, esa parte la pinta la app.
+     */
+    negativoEnRojo?: boolean;
+    /**
+     * GRL-1053: lo que se pinta en el total del pie y en los subtotales de grupo, con su color si hace falta (por ejemplo,
+     * verde si es real y amarillo si es estimado). Recibe el total y las filas que suma. Si falta, `formatoTotal`.
+     */
+    celdaTotal?: (total: number | null, filas: readonly F[]) => ReactNode;
     /** Valor para Excel, si no es el de la celda. */
     exportar?: (fila: F) => string | number | null;
     /** Lo que se pinta bajo esta columna en una fila hija (GRL-1054). Sin ella, la celda de la hija va vacía (TA11). */
