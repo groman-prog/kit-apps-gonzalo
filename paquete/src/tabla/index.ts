@@ -1,5 +1,5 @@
 // Tabla común (GRL-837): `import { Tabla } from "kit-apps-gonzalo/tabla"`.
-export { Tabla, formatoCelda, type ColumnaTabla, type TablaProps } from "./tabla.js"
+export { PASO_NIVEL, Tabla, formatoCelda, type ColumnaTabla, type FilasHijas, type TablaProps } from "./tabla.js"
 export { CabeceraPantalla } from "./cabecera-pantalla.js"
 export { crearXlsx, descargarXlsx, nombreArchivo, type HojaExcel } from "./excel.js"
 export { celdaCsv, crearCsv, descargarCsv, nombreArchivoCsv, SEPARADOR_CSV, type HojaCsv } from "./csv.js"

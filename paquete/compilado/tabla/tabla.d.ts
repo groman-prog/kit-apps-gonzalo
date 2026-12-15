@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { type ColumnaLogica, type EstadoVista, type ValorCelda } from "./logica.js";
 import type { AlmacenPreferencias } from "./preferencias.js";
-export type ColumnaTabla<F> = ColumnaLogica<F> & {
+export type ColumnaTabla<F, H = never> = ColumnaLogica<F> & {
     /** Lo que se pinta en la celda. Si falta, el texto de la celda con el formato del tipo. */
     celda?: (fila: F) => ReactNode;
     /** Ancho de fábrica en px (TA1). */
@@ -14,13 +14,25 @@ export type ColumnaTabla<F> = ColumnaLogica<F> & {
     formatoTotal?: (total: number) => string;
     /** Valor para Excel, si no es el de la celda. */
     exportar?: (fila: F) => string | number | null;
+    /** Lo que se pinta bajo esta columna en una fila hija (GRL-1054). Sin ella, la celda de la hija va vacía (TA11). */
+    celdaHija?: (hija: H, padre: F) => ReactNode;
 };
-export type TablaProps<F> = {
+/** Filas que se despliegan (GRL-1054, TA6 a TA10): un pedido con sus líneas debajo, en las mismas columnas. */
+export type FilasHijas<F, H> = {
+    /** Las hijas de una fila (las líneas de un pedido). Una fila sin hijas no lleva chevron, solo su hueco (TA8). */
+    de: (fila: F) => readonly H[];
+    idHija: (hija: H) => string;
+    /** «líneas»: para «Ver líneas de PED-0042» y el panel del móvil. De fábrica, «líneas». */
+    nombrePlural?: string;
+    /** Nombre de la fila en el chevron y en el panel del móvil («PED-0042»). Si falta, el texto de la primera columna. */
+    nombreFila?: (fila: F) => string;
+};
+export type TablaProps<F, H = never> = {
     /** Nombre fijo de la tabla: con él se guarda lo que la persona cambia (TA31). No lo cambies sin motivo. */
     id: string;
     /** Nombre accesible y nombre del Excel: «Hojillas», «Fichajes»… */
     titulo: string;
-    columnas: readonly ColumnaTabla<F>[];
+    columnas: readonly ColumnaTabla<F, H>[];
     filas: readonly F[];
     idFila: (fila: F) => string;
     /** Dónde guardar las preferencias. Sin almacén, en el navegador. */
@@ -53,7 +65,12 @@ export type TablaProps<F> = {
     vistaInicial?: Partial<EstadoVista>;
     /** Botón «Exportar» (CSV y Excel de la vista actual, TA28). De fábrica, sí: `false` lo quita (GRL-988). */
     exportable?: boolean;
+    /** Filas que se despliegan (GRL-1054). En el ordenador, las hijas salen debajo; en el móvil, en un panel a pantalla
+     * completa. Las filas abiertas no se recuerdan: al entrar, todas plegadas. Exportar baja solo las filas padre. */
+    hijas?: FilasHijas<F, H>;
 };
+/** Sangría por nivel de las filas hijas (TA7): 20 px, definida solo aquí. */
+export declare const PASO_NIVEL = 20;
 /** Texto de una celda según su tipo, con números y fechas en español de España. */
 export declare function formatoCelda(tipo: ColumnaLogica<unknown>["tipo"], v: ValorCelda): string;
-export declare function Tabla<F>(props: TablaProps<F>): import("react").JSX.Element;
+export declare function Tabla<F, H = never>(props: TablaProps<F, H>): import("react").JSX.Element;
