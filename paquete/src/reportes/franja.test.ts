@@ -26,7 +26,7 @@ describe("franjaDeRespuestas con avisos (Core Arrebola y Terrats)", () => {
 
   it("un reporte (aunque tenga dos avisos) lleva a su hilo", () => {
     const f = franjaDeRespuestas(pendientesDeAvisos([aviso("1", "reporte", "r1"), aviso("2", "reporte_hilo", "r1")]), new Set())
-    expect(f).toEqual({ texto: "Tienes una respuesta a tu reporte", boton: "Ver respuesta", reporteId: "r1", ids: ["1", "2"] })
+    expect(f).toEqual({ texto: "Tienes una respuesta a tu reporte", boton: "Ver respuesta", reporteId: "r1", reportes: 1, ids: ["1", "2"] })
   })
 
   it("varios reportes llevan a «Mis reportes»", () => {

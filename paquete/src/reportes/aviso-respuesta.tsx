@@ -4,7 +4,7 @@
 // La campanita junto a «Reportar» no cambia.
 import { useEffect, useState, type ReactNode } from "react"
 
-import { franjaDeRespuestas, guardarIds, leerIds, type Almacen, type FranjaRespuestas, type PendienteRespuesta } from "./franja.js"
+import { TEXTOS_FRANJA, franjaDeRespuestas, guardarIds, leerIds, type Almacen, type FranjaRespuestas, type PendienteRespuesta } from "./franja.js"
 
 export interface PropsEnlaceRespuesta {
   franja: FranjaRespuestas
@@ -34,7 +34,12 @@ export interface PropsAvisoRespuestaReporte {
   recordarAlVer?: boolean
   /** Márgenes según el marco de la app. */
   className?: string
+  /** Para apps con varios idiomas: traduce la clave en español (TEXTOS_FRANJA) con sus valores (`{n}`). */
+  traducir?: (texto: string, valores?: Record<string, string | number>) => string
 }
+
+const sinTraducir = (texto: string, valores?: Record<string, string | number>) =>
+  texto.replace(/\{(\w+)\}/g, (todo, clave: string) => (valores && clave in valores ? String(valores[clave]) : todo))
 
 const BOTON =
   "inline-flex h-11 shrink-0 items-center justify-center rounded-md border border-border bg-background px-3 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-8"
@@ -75,6 +80,7 @@ export function AvisoRespuestaReporte({
   clave = "avisos-respuesta",
   recordarAlVer = false,
   className = "",
+  traducir = sinTraducir,
 }: PropsAvisoRespuestaReporte) {
   const [pendientes, setPendientes] = useState<PendienteRespuesta[]>([])
   const [ocultos, setOcultos] = useState<Set<string>>(() => new Set())
@@ -103,6 +109,10 @@ export function AvisoRespuestaReporte({
   const franja = enReportes ? null : franjaDeRespuestas(pendientes, ocultos)
   if (!franja) return null
   const ids = franja.ids
+  const uno = franja.reportes === 1
+  const texto = uno ? traducir(TEXTOS_FRANJA.uno) : traducir(TEXTOS_FRANJA.varios, { n: franja.reportes })
+  const boton = traducir(uno ? TEXTOS_FRANJA.verUno : TEXTOS_FRANJA.verVarios)
+  const ocultarTexto = traducir(TEXTOS_FRANJA.ocultar)
 
   function ocultar() {
     setOcultos((actuales) => guardarIds(almacen("sessionStorage"), claveOcultos, actuales, ids))
@@ -121,9 +131,9 @@ export function AvisoRespuestaReporte({
       className={`flex shrink-0 items-center gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground ${className}`.trim()}
     >
       <Campana />
-      <span className="min-w-0 flex-1">{franja.texto}</span>
-      {enlace({ franja, className: BOTON, onClick: ver, children: franja.boton })}
-      <button type="button" className={BOTON_ICONO} aria-label="Ocultar aviso" title="Ocultar aviso" onClick={ocultar}>
+      <span className="min-w-0 flex-1">{texto}</span>
+      {enlace({ franja, className: BOTON, onClick: ver, children: boton })}
+      <button type="button" className={BOTON_ICONO} aria-label={ocultarTexto} title={ocultarTexto} onClick={ocultar}>
         <Cruz />
       </button>
     </div>

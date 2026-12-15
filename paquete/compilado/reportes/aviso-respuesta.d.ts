@@ -27,5 +27,7 @@ export interface PropsAvisoRespuestaReporte {
     recordarAlVer?: boolean;
     /** Márgenes según el marco de la app. */
     className?: string;
+    /** Para apps con varios idiomas: traduce la clave en español (TEXTOS_FRANJA) con sus valores (`{n}`). */
+    traducir?: (texto: string, valores?: Record<string, string | number>) => string;
 }
-export declare function AvisoRespuestaReporte({ ruta, leerPendientes, enlace, rutaReportes, clave, recordarAlVer, className, }: PropsAvisoRespuestaReporte): import("react").JSX.Element | null;
+export declare function AvisoRespuestaReporte({ ruta, leerPendientes, enlace, rutaReportes, clave, recordarAlVer, className, traducir, }: PropsAvisoRespuestaReporte): import("react").JSX.Element | null;

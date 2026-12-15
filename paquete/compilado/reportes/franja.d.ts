@@ -10,9 +10,19 @@ export interface FranjaRespuestas {
     boton: string;
     /** Con un solo reporte, su id (la franja abre su hilo); con varios, null (lleva a la lista). */
     reporteId: string | null;
+    /** Cuántos reportes tienen respuesta sin leer. */
+    reportes: number;
     /** Lo que se oculta con la X. */
     ids: string[];
 }
+/** Textos de la franja, con la clave en español (`{n}`, el número de reportes) para las apps con varios idiomas. */
+export declare const TEXTOS_FRANJA: {
+    readonly uno: "Tienes una respuesta a tu reporte";
+    readonly varios: "Tienes respuestas en {n} reportes";
+    readonly verUno: "Ver respuesta";
+    readonly verVarios: "Ver mis reportes";
+    readonly ocultar: "Ocultar aviso";
+};
 /** Un aviso de la tabla `notificacion` tal como lo lee la app. */
 export interface AvisoSinLeer {
     id: string;

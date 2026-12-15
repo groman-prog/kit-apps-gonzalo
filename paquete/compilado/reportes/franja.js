@@ -9,6 +9,14 @@
  *     campanita): `pendientesDeReportes`.
  */
 import { tieneNovedad, ultimaActividad } from "./logica.js";
+/** Textos de la franja, con la clave en español (`{n}`, el número de reportes) para las apps con varios idiomas. */
+export const TEXTOS_FRANJA = {
+    uno: "Tienes una respuesta a tu reporte",
+    varios: "Tienes respuestas en {n} reportes",
+    verUno: "Ver respuesta",
+    verVarios: "Ver mis reportes",
+    ocultar: "Ocultar aviso",
+};
 /** Apps con tabla `notificacion`: los avisos de respuesta a reportes propios (no los de administración). */
 export function pendientesDeAvisos(avisos) {
     return avisos
@@ -33,9 +41,15 @@ export function franjaDeRespuestas(pendientes, ocultos) {
     const reportes = new Set(visibles.map((p) => p.reporteId ?? p.id));
     const ids = visibles.map((p) => p.id);
     if (reportes.size === 1) {
-        return { texto: "Tienes una respuesta a tu reporte", boton: "Ver respuesta", reporteId: visibles[0]?.reporteId ?? null, ids };
+        return { texto: TEXTOS_FRANJA.uno, boton: TEXTOS_FRANJA.verUno, reporteId: visibles[0]?.reporteId ?? null, reportes: 1, ids };
     }
-    return { texto: `Tienes respuestas en ${reportes.size} reportes`, boton: "Ver mis reportes", reporteId: null, ids };
+    return {
+        texto: TEXTOS_FRANJA.varios.replace("{n}", String(reportes.size)),
+        boton: TEXTOS_FRANJA.verVarios,
+        reporteId: null,
+        reportes: reportes.size,
+        ids,
+    };
 }
 /** Lee la lista de ids guardada; si no hay o está rota, vacía. */
 export function leerIds(almacen, clave) {

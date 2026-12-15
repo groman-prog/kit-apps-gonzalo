@@ -22,9 +22,20 @@ export interface FranjaRespuestas {
   boton: string
   /** Con un solo reporte, su id (la franja abre su hilo); con varios, null (lleva a la lista). */
   reporteId: string | null
+  /** Cuántos reportes tienen respuesta sin leer. */
+  reportes: number
   /** Lo que se oculta con la X. */
   ids: string[]
 }
+
+/** Textos de la franja, con la clave en español (`{n}`, el número de reportes) para las apps con varios idiomas. */
+export const TEXTOS_FRANJA = {
+  uno: "Tienes una respuesta a tu reporte",
+  varios: "Tienes respuestas en {n} reportes",
+  verUno: "Ver respuesta",
+  verVarios: "Ver mis reportes",
+  ocultar: "Ocultar aviso",
+} as const
 
 /** Un aviso de la tabla `notificacion` tal como lo lee la app. */
 export interface AvisoSinLeer {
@@ -61,9 +72,15 @@ export function franjaDeRespuestas(
   const reportes = new Set(visibles.map((p) => p.reporteId ?? p.id))
   const ids = visibles.map((p) => p.id)
   if (reportes.size === 1) {
-    return { texto: "Tienes una respuesta a tu reporte", boton: "Ver respuesta", reporteId: visibles[0]?.reporteId ?? null, ids }
+    return { texto: TEXTOS_FRANJA.uno, boton: TEXTOS_FRANJA.verUno, reporteId: visibles[0]?.reporteId ?? null, reportes: 1, ids }
   }
-  return { texto: `Tienes respuestas en ${reportes.size} reportes`, boton: "Ver mis reportes", reporteId: null, ids }
+  return {
+    texto: TEXTOS_FRANJA.varios.replace("{n}", String(reportes.size)),
+    boton: TEXTOS_FRANJA.verVarios,
+    reporteId: null,
+    reportes: reportes.size,
+    ids,
+  }
 }
 
 /** Lo mínimo de `sessionStorage` o `localStorage`. */
