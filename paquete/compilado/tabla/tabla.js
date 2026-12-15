@@ -37,7 +37,7 @@ export function formatoCelda(tipo, v) {
     return String(v);
 }
 export function Tabla(props) {
-    const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas } = props;
+    const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda } = props;
     const textoVistaInicial = JSON.stringify(vistaInicial ?? {});
     const fabricaVista = useMemo(() => vistaDeFabrica(JSON.parse(textoVistaInicial)), [textoVistaInicial]);
     const ids = useMemo(() => columnas.map((c) => c.id), [columnas]);
@@ -99,7 +99,7 @@ export function Tabla(props) {
         }
         return res;
     }, [pintadas, anchoDe]);
-    const resultado = useMemo(() => aplicarVista(filas, columnas, vista, visiblesUsuario), [filas, columnas, vista, visiblesUsuario]);
+    const resultado = useMemo(() => aplicarVista(filas, columnas, vista, visiblesUsuario, textoBusqueda), [filas, columnas, vista, visiblesUsuario, textoBusqueda]);
     const columnaGrupo = vista.grupo ? columnas.find((c) => c.id === vista.grupo && esAgrupable(c)) : undefined;
     const grupoOrdenado = columnaGrupo ? vista.orden.some((o) => o.id === columnaGrupo.id) : false;
     const grupos = useMemo(() => (columnaGrupo ? agruparFilas(resultado, columnaGrupo, grupoOrdenado) : null), [resultado, columnaGrupo, grupoOrdenado]);
@@ -243,9 +243,29 @@ export function Tabla(props) {
         if (e.key !== "ArrowDown" && e.key !== "ArrowUp")
             return;
         e.preventDefault();
-        const todas = Array.from(caja.current?.querySelectorAll("tbody tr[data-fila]") ?? []);
-        const i = todas.indexOf(e.currentTarget);
-        todas[e.key === "ArrowDown" ? i + 1 : i - 1]?.focus();
+        moverFoco(e.currentTarget, e.key === "ArrowDown" ? 1 : -1);
+    };
+    const moverFoco = (desde, paso) => {
+        // Arriba y abajo pasan también por las hijas que se pueden abrir (TA19).
+        const todas = Array.from(caja.current?.querySelectorAll("tbody tr[data-fila], tbody tr[data-hija][tabindex]") ?? []);
+        todas[todas.indexOf(desde) + paso]?.focus();
+    };
+    // Teclado en una hija: Intro abre su detalle; izquierda vuelve a su fila; arriba y abajo mueven.
+    const teclaHija = (e, padre, hija) => {
+        if (e.target !== e.currentTarget)
+            return;
+        if (e.key === "Enter" && hijas?.alPulsar) {
+            e.preventDefault();
+            hijas.alPulsar(hija, padre);
+        }
+        else if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            caja.current?.querySelector(`tbody tr[data-fila="${CSS.escape(idFila(padre))}"]`)?.focus();
+        }
+        else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            moverFoco(e.currentTarget, e.key === "ArrowDown" ? 1 : -1);
+        }
     };
     const anchoTotal = pintadas.reduce((s, p) => s + anchoDe(p.columna), 0);
     const numColumnas = pintadas.length + 1;
@@ -304,7 +324,7 @@ export function Tabla(props) {
     // Fila hija (TA6, TA7, TA11): mismas columnas que el padre, sangrada un nivel, y vacía donde la columna no la pinta.
     const filaHija = (padre, hija, clavePadre) => {
         const idH = hijas.idHija(hija);
-        return (_jsxs("tr", { "data-hija": idH, "data-de": clavePadre, "aria-level": 2, className: "group/fila text-sm hover:bg-muted", children: [pintadas.map((p, i) => {
+        return (_jsxs("tr", { "data-hija": idH, "data-de": clavePadre, "aria-level": 2, tabIndex: hijas.alPulsar ? -1 : undefined, onClick: hijas.alPulsar ? () => hijas.alPulsar(hija, padre) : undefined, onKeyDown: (e) => teclaHija(e, padre, hija), className: `group/fila text-sm hover:bg-muted ${hijas.alPulsar ? "cursor-pointer" : ""} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`, children: [pintadas.map((p, i) => {
                     const c = p.columna;
                     const ultimaFija = p.fija && pintadas[i + 1] && !pintadas[i + 1].fija;
                     const contenido = c.celdaHija ? c.celdaHija(hija, padre) : null;
@@ -373,9 +393,11 @@ export function Tabla(props) {
                             menuFiltros.setAbierto((a) => !a);
                         }, children: [_jsx(IconoFiltro, {}), _jsx("span", { className: menuEstrecho ? "sr-only" : "", children: "Filtros" }), activos.length ? _jsx("span", { className: "tabular-nums", children: activos.length }) : null] }), _jsxs("button", { ref: menuOrden.boton, type: "button", "aria-expanded": menuOrden.abierto, "aria-label": `Ordenar${vista.orden.length ? ` (${vista.orden.length})` : ""}`, className: `${claseBoton} ${vista.orden.length ? claseBotonActivo : ""}`, onClick: () => menuOrden.setAbierto((a) => !a), children: [_jsx(IconoOrdenar, {}), _jsx("span", { className: menuEstrecho ? "sr-only" : "", children: "Ordenar" }), vista.orden.length ? _jsx("span", { className: "tabular-nums", children: vista.orden.length }) : null] }), _jsxs("button", { ref: menuGrupo.boton, type: "button", "aria-expanded": menuGrupo.abierto, "aria-label": `Agrupar${columnaGrupo ? ` por ${columnaGrupo.titulo}` : ""}`, className: `${claseBoton} ${columnaGrupo ? claseBotonActivo : ""}`, onClick: () => menuGrupo.setAbierto((a) => !a), children: [_jsx(IconoAgrupar, {}), _jsx("span", { className: menuEstrecho ? "sr-only" : "", children: "Agrupar" })] }), _jsxs("button", { ref: menuColumnas.boton, type: "button", "aria-expanded": menuColumnas.abierto, "aria-label": `Columnas, ${visiblesUsuario.length} de ${columnas.length} visibles`, className: `${claseBoton} ${cambiosColumnas ? claseBotonActivo : ""}`, onClick: () => menuColumnas.setAbierto((a) => !a), children: [_jsx(IconoColumnas, {}), _jsx("span", { className: menuEstrecho ? "sr-only" : "", children: "Columnas" }), _jsxs("span", { className: menuEstrecho ? "sr-only" : "text-muted-foreground tabular-nums", children: [visiblesUsuario.length, "/", columnas.length] })] }), exportable ? (_jsxs("button", { ref: menuExportar.boton, type: "button", "aria-expanded": menuExportar.abierto, "aria-label": "Exportar", title: "Exportar lo que se ve", className: claseBoton, disabled: resultado.length === 0, onClick: () => menuExportar.setAbierto((a) => !a), children: [_jsx(IconoExportar, {}), _jsx("span", { className: menuEstrecho ? "sr-only" : "", children: "Exportar" })] })) : null, acciones ? _jsx("div", { "data-kit": "tabla-acciones", className: "ml-auto flex shrink-0 items-center gap-1.5 max-sm:ml-0 max-sm:w-full", children: acciones }) : null] }), activos.length > 0 || cambiosVista ? (_jsxs("div", { className: "flex min-w-0 flex-wrap items-center gap-1.5 text-sm", children: [activos.map(({ columna, filtro }) => (_jsxs("span", { "data-chip": columna.id, className: "inline-flex h-7 max-w-full items-center gap-1 rounded-md border border-border bg-muted pr-0.5 pl-2 max-sm:h-8", children: [_jsxs("button", { type: "button", className: "min-w-0 truncate hover:underline", onClick: (e) => abrirFiltroDe(columna.id, e.currentTarget), children: [_jsxs("span", { className: "font-medium", children: [columna.titulo, ":"] }), " ", textoFiltro(filtro)] }), _jsx("button", { type: "button", "aria-label": `Quitar el filtro de ${columna.titulo}`, className: "flex size-6 shrink-0 items-center justify-center rounded-sm hover:bg-background", onClick: () => ponerFiltro(columna.id, filtroVacio(columna.tipo)), children: _jsx(IconoCerrar, {}) })] }, columna.id))), activos.length > 0 ? (_jsx("button", { type: "button", className: "h-7 rounded-md px-1.5 text-muted-foreground hover:text-foreground hover:underline", onClick: quitarFiltros, children: "Quitar filtros" })) : null, cambiosVista ? (_jsx("button", { type: "button", className: "ml-auto h-7 rounded-md px-1.5 text-muted-foreground hover:text-foreground hover:underline", onClick: () => cambiarVista(() => fabricaVista), children: "Restablecer vista" })) : null] })) : null, _jsx("div", { ref: caja, "data-kit": "tabla-scroll", className: "relative min-h-0 overflow-auto rounded-md border border-border bg-background", style: { maxHeight: altoMax ?? undefined, scrollPaddingTop: ALTO_FILA * (grupos ? 2 : 1), scrollPaddingLeft: Object.values(izquierdas).length ? anchoTotalFijas(pintadas, anchoDe) : undefined }, "aria-busy": cargando || undefined, children: _jsxs("table", { className: "w-full table-fixed border-separate border-spacing-0", style: { minWidth: anchoTotal }, "aria-label": titulo, "aria-rowcount": hijas ? undefined : resultado.length + 1, role: hijas ? "treegrid" : undefined, children: [_jsxs("colgroup", { children: [pintadas.map((p) => (_jsx("col", { style: { width: anchoDe(p.columna) } }, p.columna.id))), _jsx("col", {})] }), _jsx("thead", { children: _jsxs("tr", { children: [pintadas.map((p, i) => cabecera(p.columna, p.fija, i)), _jsx("th", { "aria-hidden": "true", className: "sticky top-0 z-20 bg-muted" })] }) }), _jsxs("tbody", { children: [cuerpo, resultado.length > 0 && (limite < resultado.length || hayMas) ? (_jsx("tr", { ref: centinela, "aria-hidden": "true", children: _jsx("td", { colSpan: numColumnas, className: "h-8 px-2 text-sm text-muted-foreground", children: _jsx("span", { className: "sticky left-2", children: cargandoMas ? "Cargando más…" : "" }) }) })) : null] }), hayTotales && resultado.length > 0 ? (_jsx("tfoot", { children: _jsxs("tr", { className: "text-sm font-medium", children: [pintadas.map((p, i) => (_jsx("td", { className: `sticky bottom-0 h-8 truncate border-t border-border bg-muted px-2 whitespace-nowrap ${alineaDerecha(p.columna.tipo) ? "text-right tabular-nums" : ""} ${p.fija ? "z-30" : "z-20"}`, style: estiloCelda(p.columna, p.fija), children: i === 0 ? `Total (${resultado.length})` : p.columna.total ? (_jsxs(_Fragment, { children: [p.columna.total === "media" ? _jsx("span", { className: "mr-1 font-normal text-muted-foreground", children: "media" }) : null, textoTotal(p.columna, totales[p.columna.id] ?? null)] })) : null }, p.columna.id))), _jsx("td", { "aria-hidden": "true", className: "sticky bottom-0 border-t border-border bg-muted" })] }) })) : null] }) }), panelAbierto && hijas ? (_jsx(PanelHijas, { titulo: `${nombreHijas.charAt(0).toUpperCase()}${nombreHijas.slice(1)} de ${nombreDeFila(panelAbierto)}`, alCerrar: () => setPanelDe(null), hijas: hijas.de(panelAbierto).map((h) => {
                     const [primera, ...resto] = columnasHija;
+                    const alPulsar = hijas.alPulsar;
                     return {
                         id: hijas.idHija(h),
                         nombre: primera?.celdaHija ? primera.celdaHija(h, panelAbierto) : hijas.idHija(h),
+                        alAbrir: alPulsar ? () => alPulsar(h, panelAbierto) : undefined,
                         campos: resto.map((c) => ({ id: c.id, titulo: c.titulo, derecha: alineaDerecha(c.tipo), contenido: c.celdaHija(h, panelAbierto) })),
                     };
                 }) })) : null, _jsx(Desplegable, { abierto: menuFiltros.abierto, ancla: anclaFiltro, alCerrar: (foco) => {

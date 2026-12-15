@@ -26,6 +26,9 @@ export type FilasHijas<F, H> = {
     nombrePlural?: string;
     /** Nombre de la fila en el chevron y en el panel del móvil («PED-0042»). Si falta, el texto de la primera columna. */
     nombreFila?: (fila: F) => string;
+    /** Pulsar una hija (o Intro sobre ella) abre su detalle. Los controles de dentro no propagan el clic (TA18). En el
+     * panel del móvil, el nombre de cada hija es un botón que cierra el panel y abre el detalle. */
+    alPulsar?: (hija: H, padre: F) => void;
 };
 export type TablaProps<F, H = never> = {
     /** Nombre fijo de la tabla: con él se guarda lo que la persona cambia (TA31). No lo cambies sin motivo. */
@@ -65,6 +68,8 @@ export type TablaProps<F, H = never> = {
     vistaInicial?: Partial<EstadoVista>;
     /** Botón «Exportar» (CSV y Excel de la vista actual, TA28). De fábrica, sí: `false` lo quita (GRL-988). */
     exportable?: boolean;
+    /** Texto que la búsqueda mira además de las columnas visibles (TA24), por ejemplo los formatos y lotes de las líneas. */
+    textoBusqueda?: (fila: F) => string;
     /** Filas que se despliegan (GRL-1054). En el ordenador, las hijas salen debajo; en el móvil, en un panel a pantalla
      * completa. Las filas abiertas no se recuerdan: al entrar, todas plegadas. Exportar baja solo las filas padre. */
     hijas?: FilasHijas<F, H>;

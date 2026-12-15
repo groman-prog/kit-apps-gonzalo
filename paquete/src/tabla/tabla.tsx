@@ -96,6 +96,9 @@ export type FilasHijas<F, H> = {
   nombrePlural?: string
   /** Nombre de la fila en el chevron y en el panel del móvil («PED-0042»). Si falta, el texto de la primera columna. */
   nombreFila?: (fila: F) => string
+  /** Pulsar una hija (o Intro sobre ella) abre su detalle. Los controles de dentro no propagan el clic (TA18). En el
+   * panel del móvil, el nombre de cada hija es un botón que cierra el panel y abre el detalle. */
+  alPulsar?: (hija: H, padre: F) => void
 }
 
 export type TablaProps<F, H = never> = {
@@ -132,6 +135,8 @@ export type TablaProps<F, H = never> = {
   vistaInicial?: Partial<EstadoVista>
   /** Botón «Exportar» (CSV y Excel de la vista actual, TA28). De fábrica, sí: `false` lo quita (GRL-988). */
   exportable?: boolean
+  /** Texto que la búsqueda mira además de las columnas visibles (TA24), por ejemplo los formatos y lotes de las líneas. */
+  textoBusqueda?: (fila: F) => string
   /** Filas que se despliegan (GRL-1054). En el ordenador, las hijas salen debajo; en el móvil, en un panel a pantalla
    * completa. Las filas abiertas no se recuerdan: al entrar, todas plegadas. Exportar baja solo las filas padre. */
   hijas?: FilasHijas<F, H>
@@ -159,7 +164,7 @@ export function formatoCelda(tipo: ColumnaLogica<unknown>["tipo"], v: ValorCelda
 
 
 export function Tabla<F, H = never>(props: TablaProps<F, H>) {
-  const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas } = props
+  const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda } = props
   const textoVistaInicial = JSON.stringify(vistaInicial ?? {})
   const fabricaVista = useMemo(() => vistaDeFabrica(JSON.parse(textoVistaInicial) as Partial<EstadoVista>), [textoVistaInicial])
   const ids = useMemo(() => columnas.map((c) => c.id), [columnas])
@@ -221,7 +226,7 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
     return res
   }, [pintadas, anchoDe])
 
-  const resultado = useMemo(() => aplicarVista(filas, columnas, vista, visiblesUsuario), [filas, columnas, vista, visiblesUsuario])
+  const resultado = useMemo(() => aplicarVista(filas, columnas, vista, visiblesUsuario, textoBusqueda), [filas, columnas, vista, visiblesUsuario, textoBusqueda])
   const columnaGrupo = vista.grupo ? columnas.find((c) => c.id === vista.grupo && esAgrupable(c)) : undefined
   const grupoOrdenado = columnaGrupo ? vista.orden.some((o) => o.id === columnaGrupo.id) : false
   const grupos = useMemo(
@@ -372,9 +377,26 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
     }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return
     e.preventDefault()
-    const todas = Array.from(caja.current?.querySelectorAll<HTMLTableRowElement>("tbody tr[data-fila]") ?? [])
-    const i = todas.indexOf(e.currentTarget)
-    todas[e.key === "ArrowDown" ? i + 1 : i - 1]?.focus()
+    moverFoco(e.currentTarget, e.key === "ArrowDown" ? 1 : -1)
+  }
+  const moverFoco = (desde: HTMLTableRowElement, paso: 1 | -1) => {
+    // Arriba y abajo pasan también por las hijas que se pueden abrir (TA19).
+    const todas = Array.from(caja.current?.querySelectorAll<HTMLTableRowElement>("tbody tr[data-fila], tbody tr[data-hija][tabindex]") ?? [])
+    todas[todas.indexOf(desde) + paso]?.focus()
+  }
+  // Teclado en una hija: Intro abre su detalle; izquierda vuelve a su fila; arriba y abajo mueven.
+  const teclaHija = (e: EventoTecla<HTMLTableRowElement>, padre: F, hija: H) => {
+    if (e.target !== e.currentTarget) return
+    if (e.key === "Enter" && hijas?.alPulsar) {
+      e.preventDefault()
+      hijas.alPulsar(hija, padre)
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault()
+      caja.current?.querySelector<HTMLTableRowElement>(`tbody tr[data-fila="${CSS.escape(idFila(padre))}"]`)?.focus()
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault()
+      moverFoco(e.currentTarget, e.key === "ArrowDown" ? 1 : -1)
+    }
   }
 
   const anchoTotal = pintadas.reduce((s, p) => s + anchoDe(p.columna), 0)
@@ -529,7 +551,16 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
   const filaHija = (padre: F, hija: H, clavePadre: string) => {
     const idH = hijas!.idHija(hija)
     return (
-      <tr key={`h:${clavePadre}:${idH}`} data-hija={idH} data-de={clavePadre} aria-level={2} className="group/fila text-sm hover:bg-muted">
+      <tr
+        key={`h:${clavePadre}:${idH}`}
+        data-hija={idH}
+        data-de={clavePadre}
+        aria-level={2}
+        tabIndex={hijas!.alPulsar ? -1 : undefined}
+        onClick={hijas!.alPulsar ? () => hijas!.alPulsar!(hija, padre) : undefined}
+        onKeyDown={(e) => teclaHija(e, padre, hija)}
+        className={`group/fila text-sm hover:bg-muted ${hijas!.alPulsar ? "cursor-pointer" : ""} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`}
+      >
         {pintadas.map((p, i) => {
           const c = p.columna
           const ultimaFija = p.fija && pintadas[i + 1] && !pintadas[i + 1].fija
@@ -861,9 +892,11 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
           alCerrar={() => setPanelDe(null)}
           hijas={hijas.de(panelAbierto).map((h) => {
             const [primera, ...resto] = columnasHija
+            const alPulsar = hijas.alPulsar
             return {
               id: hijas.idHija(h),
               nombre: primera?.celdaHija ? primera.celdaHija(h, panelAbierto) : hijas.idHija(h),
+              alAbrir: alPulsar ? () => alPulsar(h, panelAbierto) : undefined,
               campos: resto.map((c) => ({ id: c.id, titulo: c.titulo, derecha: alineaDerecha(c.tipo), contenido: c.celdaHija!(h, panelAbierto) })),
             }
           })}

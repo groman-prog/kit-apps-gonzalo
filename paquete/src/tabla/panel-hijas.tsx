@@ -15,7 +15,8 @@ export function PanelHijas({
 }: {
   /** «Líneas de PED-0042». */
   titulo: string
-  hijas: { id: string; nombre: ReactNode; campos: CampoHija[] }[]
+  /** `alAbrir`: el nombre de la hija es un botón que cierra el panel y abre su detalle. */
+  hijas: { id: string; nombre: ReactNode; campos: CampoHija[]; alAbrir?: () => void }[]
   alCerrar: () => void
 }) {
   const idTitulo = useId()
@@ -67,6 +68,10 @@ export function PanelHijas({
       data-kit="panel-hijas"
       className="fixed inset-0 z-50 flex flex-col bg-background text-foreground"
       onKeyDown={tecla}
+      // Un control de la app marcado con `data-cierra-panel` (por ejemplo, «Asignar…», que abre otro panel) cierra este.
+      onClickCapture={(e) => {
+        if (e.target instanceof Element && e.target.closest("[data-cierra-panel]")) queueMicrotask(alCerrar)
+      }}
     >
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-2">
         <button ref={volver} type="button" className={claseBotonPlano} onClick={alCerrar}>
@@ -79,7 +84,22 @@ export function PanelHijas({
       <ul className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
         {hijas.map((h) => (
           <li key={h.id} data-hija={h.id} className="pt-4">
-            <h3 className="text-sm font-medium">{h.nombre}</h3>
+            <h3 className="text-sm font-medium">
+              {h.alAbrir ? (
+                <button
+                  type="button"
+                  className="-mx-1 flex min-h-11 items-center rounded-sm px-1 text-left underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+                  onClick={() => {
+                    alCerrar()
+                    h.alAbrir?.()
+                  }}
+                >
+                  {h.nombre}
+                </button>
+              ) : (
+                h.nombre
+              )}
+            </h3>
             <dl className="mt-1 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 text-sm">
               {h.campos.map((c) => (
                 <div key={c.id} className="col-span-2 grid min-h-11 grid-cols-subgrid items-center">
