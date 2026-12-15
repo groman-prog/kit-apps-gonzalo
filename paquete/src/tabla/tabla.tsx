@@ -192,7 +192,7 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
     }
   }, [alto])
 
-  const anchoDe = useCallback((c: ColumnaTabla<F, H>) => estadoCol.anchos[c.id] ?? c.ancho ?? ANCHO_TIPO[c.tipo], [estadoCol.anchos])
+  const anchoDe = useCallback((c: ColumnaTabla<F>) => estadoCol.anchos[c.id] ?? c.ancho ?? ANCHO_TIPO[c.tipo], [estadoCol.anchos])
 
   const quitadas = useMemo(() => {
     const res = new Set<string>()
@@ -326,7 +326,7 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
   // Arrastrar la cabecera para cambiar el orden (TA26) y su borde para el ancho (TA15).
   const [arrastrando, setArrastrando] = useState<string | null>(null)
   const [destino, setDestino] = useState<{ id: string; lado: "antes" | "despues" } | null>(null)
-  const empezarAncho = (c: ColumnaTabla<F, H>, x0: number) => {
+  const empezarAncho = (c: ColumnaTabla<F>, x0: number) => {
     const w0 = anchoDe(c)
     const mover = (e: PointerEvent) => cambiarColumnas((s) => ({ ...s, anchos: { ...s.anchos, [c.id]: limitarAncho(w0 + e.clientX - x0) } }))
     const soltar = () => {
@@ -336,7 +336,7 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
     window.addEventListener("pointermove", mover)
     window.addEventListener("pointerup", soltar)
   }
-  const anchoTeclado = (c: ColumnaTabla<F, H>, e: EventoTecla) => {
+  const anchoTeclado = (c: ColumnaTabla<F>, e: EventoTecla) => {
     const paso = e.shiftKey ? 32 : 8
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault()
@@ -386,9 +386,9 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
 
   // ---- Celdas ----
 
-  const estiloCelda = (c: ColumnaTabla<F, H>, fija: boolean) => (fija ? { left: izquierdas[c.id] } : undefined)
+  const estiloCelda = (c: ColumnaTabla<F>, fija: boolean) => (fija ? { left: izquierdas[c.id] } : undefined)
 
-  const cabecera = (c: ColumnaTabla<F, H>, fija: boolean, i: number) => {
+  const cabecera = (c: ColumnaTabla<F>, fija: boolean, i: number) => {
     const regla = vista.orden.findIndex((r) => r.id === c.id)
     const dir = regla === -1 ? null : vista.orden[regla].dir
     const filtrada = filtroActivo(vista.filtros[c.id])
@@ -479,7 +479,7 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
     )
   }
 
-  const celdaDato = (c: ColumnaTabla<F, H>, fija: boolean, fila: F, i: number, marcada: boolean) => {
+  const celdaDato = (c: ColumnaTabla<F>, fija: boolean, fila: F, i: number, marcada: boolean) => {
     const contenido = c.celda ? c.celda(fila) : formatoCelda(c.tipo, c.texto ? c.texto(fila) : c.valor(fila))
     const ultimaFija = fija && pintadas[i + 1] && !pintadas[i + 1].fija
     return (
@@ -581,7 +581,7 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
     )
   }
 
-  const textoTotal = (c: ColumnaTabla<F, H>, v: number | null) => (v === null ? "" : c.formatoTotal ? c.formatoTotal(v) : formatoCelda(c.tipo, v))
+  const textoTotal = (c: ColumnaTabla<F>, v: number | null) => (v === null ? "" : c.formatoTotal ? c.formatoTotal(v) : formatoCelda(c.tipo, v))
 
   const filaGrupo = (clave: string, filasGrupo: F[]) => {
     const abierto = !plegados.has(clave)
@@ -950,7 +950,7 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
 
 const anclaFiltroEsCabecera = (ancla: HTMLElement | null, botonBarra: HTMLElement | null) => !!ancla && ancla !== botonBarra
 
-function anchoTotalFijas<C>(pintadas: { columna: C; fija: boolean }[], anchoDe: (c: C) => number) {
+function anchoTotalFijas<F>(pintadas: { columna: ColumnaTabla<F>; fija: boolean }[], anchoDe: (c: ColumnaTabla<F>) => number) {
   return pintadas.filter((p) => p.fija).reduce((s, p) => s + anchoDe(p.columna), 0)
 }
 
