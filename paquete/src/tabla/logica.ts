@@ -210,21 +210,22 @@ export function textoCelda<F>(columna: ColumnaLogica<F>, fila: F): string {
   return columna.texto ? columna.texto(fila) : comoTexto(columna.valor(fila))
 }
 
-/** Búsqueda de la tabla (TA24): todas las palabras deben salir en alguna de las columnas visibles. */
-export function cumpleBusqueda<F>(fila: F, columnasVisibles: readonly ColumnaLogica<F>[], busqueda: string): boolean {
+/** Búsqueda de la tabla (TA24): todas las palabras deben salir en alguna de las columnas visibles o en el texto
+ * extra que da la app (`masTexto`, por ejemplo los formatos y lotes de las líneas de un pedido; GRL-1054). */
+export function cumpleBusqueda<F>(fila: F, columnasVisibles: readonly ColumnaLogica<F>[], busqueda: string, masTexto?: (fila: F) => string): boolean {
   const palabras = normalizarTexto(busqueda).split(/\s+/).filter(Boolean)
   if (palabras.length === 0) return true
-  const todo = normalizarTexto(columnasVisibles.map((c) => textoCelda(c, fila)).join(" \u0000 "))
+  const todo = normalizarTexto([...columnasVisibles.map((c) => textoCelda(c, fila)), masTexto?.(fila) ?? ""].join(" \u0000 "))
   return palabras.every((p) => todo.includes(p))
 }
 
 /** Filtros (todos a la vez), búsqueda y orden. */
-export function aplicarVista<F>(filas: readonly F[], columnas: readonly ColumnaLogica<F>[], vista: EstadoVista, visibles: readonly ColumnaLogica<F>[] = columnas): F[] {
+export function aplicarVista<F>(filas: readonly F[], columnas: readonly ColumnaLogica<F>[], vista: EstadoVista, visibles: readonly ColumnaLogica<F>[] = columnas, masTexto?: (fila: F) => string): F[] {
   const activos = filtrosActivos(vista, columnas)
   const filtradas = filas.filter(
     (fila) =>
       activos.every(({ columna, filtro }) => cumpleFiltro(columna.valor(fila), filtro, columna.texto?.(fila))) &&
-      cumpleBusqueda(fila, visibles, vista.busqueda),
+      cumpleBusqueda(fila, visibles, vista.busqueda, masTexto),
   )
   return ordenarFilas(filtradas, columnas, vista.orden)
 }
@@ -295,6 +296,11 @@ export function calcularTotales<F>(filas: readonly F[], columnas: readonly Colum
 }
 
 const redondear = (n: number) => Math.round(n * 1e6) / 1e6
+
+/** GRL-1053: un número por debajo de cero en una columna de número o de importe (para pintarlo en rojo, CO5). */
+export function esNegativo(tipo: TipoColumna, v: ValorCelda): boolean {
+  return (tipo === "numero" || tipo === "importe") && typeof v === "number" && Number.isFinite(v) && v < 0
+}
 
 // ---- Columnas: anchos, visibles, fijas y orden (TA13, TA15, TA25, TA26) ----
 

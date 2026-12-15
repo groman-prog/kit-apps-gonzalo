@@ -12,6 +12,8 @@ import {
   ErrorPasarela,
   leerConfig,
   llamarPasarela,
+  parteArchivo,
+  parteTexto,
   puedeEjecutar,
   type ClienteAgentes,
   type Herramienta,
@@ -124,6 +126,26 @@ describe("llamarPasarela", () => {
     expect(r).toEqual({ datos: { a: 1 }, modelo: "modelo/devuelto", uso: { entrada: 1000, salida: 500 } })
     const cuerpo = JSON.parse(String((buscar.mock.calls[0] as unknown as [string, RequestInit])[1].body))
     expect(cuerpo.tool_choice).toEqual({ type: "function", function: { name: "proponer" } })
+  })
+  it("manda un PDF como «file» y una imagen como «image_url» (GRL-1021)", async () => {
+    const buscar = vi.fn(async () => respuestaIA({ a: 1 }))
+    const mensaje = [
+      parteTexto("Lee esto."),
+      parteArchivo({ nombre: "f.pdf", mime: "application/pdf", base64: "QUJD" }),
+      parteArchivo({ nombre: "f.jpg", mime: "image/jpeg", base64: "REVG" }),
+    ]
+    await llamarPasarela({ ...base, mensaje, clave: "k", buscar })
+    const cuerpo = JSON.parse(String((buscar.mock.calls[0] as unknown as [string, RequestInit])[1].body))
+    expect(cuerpo.messages[1].content).toEqual([
+      { type: "text", text: "Lee esto." },
+      { type: "file", file: { filename: "f.pdf", file_data: "data:application/pdf;base64,QUJD" } },
+      { type: "image_url", image_url: { url: "data:image/jpeg;base64,REVG" } },
+    ])
+  })
+  it("un tipo de archivo que no se puede mandar lanza un error", () => {
+    expect(() => parteArchivo({ nombre: "f.xlsx", mime: "application/vnd.ms-excel", base64: "" })).toThrow(
+      /no se puede mandar/,
+    )
   })
   it("429, 402 y formato con su mensaje", async () => {
     await expect(

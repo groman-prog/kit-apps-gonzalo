@@ -44,6 +44,7 @@ import {
   aplicarVista,
   calcularTotales,
   columnasAPintar,
+  esNegativo,
   esAgrupable,
   fijasEnVigor,
   filtroActivo,
@@ -68,8 +69,9 @@ import {
 import type { AlmacenPreferencias } from "./preferencias.js"
 import { formatoFecha, formatoImporte, formatoNumero } from "../formato.js"
 import { usePreferenciaTabla } from "./use-preferencia-tabla.js"
+import { PanelHijas } from "./panel-hijas.js"
 
-export type ColumnaTabla<F> = ColumnaLogica<F> & {
+export type ColumnaTabla<F, H = never> = ColumnaLogica<F> & {
   /** Lo que se pinta en la celda. Si falta, el texto de la celda con el formato del tipo. */
   celda?: (fila: F) => ReactNode
   /** Ancho de fábrica en px (TA1). */
@@ -80,16 +82,42 @@ export type ColumnaTabla<F> = ColumnaLogica<F> & {
   prioridad?: number
   /** Texto del total al pie. Si falta, el número con el formato del tipo. */
   formatoTotal?: (total: number) => string
+  /**
+   * GRL-1053: negativos en rojo, con el «−» delante y un icono de aviso (CO3, CO5, TI9), en las celdas y en los totales.
+   * Solo en columnas de número o de importe. Si la columna tiene `celda` o `celdaTotal`, esa parte la pinta la app.
+   */
+  negativoEnRojo?: boolean
+  /**
+   * GRL-1053: lo que se pinta en el total del pie y en los subtotales de grupo, con su color si hace falta (por ejemplo,
+   * verde si es real y amarillo si es estimado). Recibe el total y las filas que suma. Si falta, `formatoTotal`.
+   */
+  celdaTotal?: (total: number | null, filas: readonly F[]) => ReactNode
   /** Valor para Excel, si no es el de la celda. */
   exportar?: (fila: F) => string | number | null
+  /** Lo que se pinta bajo esta columna en una fila hija (GRL-1054). Sin ella, la celda de la hija va vacía (TA11). */
+  celdaHija?: (hija: H, padre: F) => ReactNode
 }
 
-export type TablaProps<F> = {
+/** Filas que se despliegan (GRL-1054, TA6 a TA10): un pedido con sus líneas debajo, en las mismas columnas. */
+export type FilasHijas<F, H> = {
+  /** Las hijas de una fila (las líneas de un pedido). Una fila sin hijas no lleva chevron, solo su hueco (TA8). */
+  de: (fila: F) => readonly H[]
+  idHija: (hija: H) => string
+  /** «líneas»: para «Ver líneas de PED-0042» y el panel del móvil. De fábrica, «líneas». */
+  nombrePlural?: string
+  /** Nombre de la fila en el chevron y en el panel del móvil («PED-0042»). Si falta, el texto de la primera columna. */
+  nombreFila?: (fila: F) => string
+  /** Pulsar una hija (o Intro sobre ella) abre su detalle. Los controles de dentro no propagan el clic (TA18). En el
+   * panel del móvil, el nombre de cada hija es un botón que cierra el panel y abre el detalle. */
+  alPulsar?: (hija: H, padre: F) => void
+}
+
+export type TablaProps<F, H = never> = {
   /** Nombre fijo de la tabla: con él se guarda lo que la persona cambia (TA31). No lo cambies sin motivo. */
   id: string
   /** Nombre accesible y nombre del Excel: «Hojillas», «Fichajes»… */
   titulo: string
-  columnas: readonly ColumnaTabla<F>[]
+  columnas: readonly ColumnaTabla<F, H>[]
   filas: readonly F[]
   idFila: (fila: F) => string
   /** Dónde guardar las preferencias. Sin almacén, en el navegador. */
@@ -118,12 +146,19 @@ export type TablaProps<F> = {
   vistaInicial?: Partial<EstadoVista>
   /** Botón «Exportar» (CSV y Excel de la vista actual, TA28). De fábrica, sí: `false` lo quita (GRL-988). */
   exportable?: boolean
+  /** Texto que la búsqueda mira además de las columnas visibles (TA24), por ejemplo los formatos y lotes de las líneas. */
+  textoBusqueda?: (fila: F) => string
+  /** Filas que se despliegan (GRL-1054). En el ordenador, las hijas salen debajo; en el móvil, en un panel a pantalla
+   * completa. Las filas abiertas no se recuerdan: al entrar, todas plegadas. Exportar baja solo las filas padre. */
+  hijas?: FilasHijas<F, H>
 }
 
 const ANCHO_TIPO: Record<ColumnaLogica<unknown>["tipo"], number> = { texto: 200, numero: 96, importe: 120, fecha: 104, lista: 140 }
 const ALTO_FILA = 32
 const PASO_CARGA = 100
 const ANCHO_ESTRECHO = 640
+/** Sangría por nivel de las filas hijas (TA7): 20 px, definida solo aquí. */
+export const PASO_NIVEL = 20
 
 const alineaDerecha = (tipo: ColumnaLogica<unknown>["tipo"]) => tipo === "numero" || tipo === "importe" || tipo === "fecha"
 
@@ -138,9 +173,18 @@ export function formatoCelda(tipo: ColumnaLogica<unknown>["tipo"], v: ValorCelda
   return String(v)
 }
 
+/** GRL-1053: un negativo en rojo, con icono de aviso además del «−» (el color nunca es la única señal, CO3). */
+function Negativo({ children }: { children: ReactNode }) {
+  return (
+    <span data-negativo="" className="inline-flex max-w-full items-center gap-1 text-destructive">
+      <IconoAviso className="size-3.5 shrink-0" />
+      <span className="min-w-0 truncate">{children}</span>
+    </span>
+  )
+}
 
-export function Tabla<F>(props: TablaProps<F>) {
-  const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true } = props
+export function Tabla<F, H = never>(props: TablaProps<F, H>) {
+  const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda } = props
   const textoVistaInicial = JSON.stringify(vistaInicial ?? {})
   const fabricaVista = useMemo(() => vistaDeFabrica(JSON.parse(textoVistaInicial) as Partial<EstadoVista>), [textoVistaInicial])
   const ids = useMemo(() => columnas.map((c) => c.id), [columnas])
@@ -202,7 +246,7 @@ export function Tabla<F>(props: TablaProps<F>) {
     return res
   }, [pintadas, anchoDe])
 
-  const resultado = useMemo(() => aplicarVista(filas, columnas, vista, visiblesUsuario), [filas, columnas, vista, visiblesUsuario])
+  const resultado = useMemo(() => aplicarVista(filas, columnas, vista, visiblesUsuario, textoBusqueda), [filas, columnas, vista, visiblesUsuario, textoBusqueda])
   const columnaGrupo = vista.grupo ? columnas.find((c) => c.id === vista.grupo && esAgrupable(c)) : undefined
   const grupoOrdenado = columnaGrupo ? vista.orden.some((o) => o.id === columnaGrupo.id) : false
   const grupos = useMemo(
@@ -213,6 +257,33 @@ export function Tabla<F>(props: TablaProps<F>) {
   const hayTotales = columnas.some((c) => c.total)
   const activos = filtrosActivos(vista, columnas)
   const plegados = useMemo(() => new Set(vista.plegados), [vista.plegados])
+
+  // Filas que se despliegan (GRL-1054). Las abiertas no se guardan: al entrar, todas plegadas. En pantalla estrecha,
+  // las hijas se abren en un panel a pantalla completa en vez de debajo de la fila.
+  const [desplegadas, setDesplegadas] = useState<ReadonlySet<string>>(() => new Set())
+  const [panelDe, setPanelDe] = useState<string | null>(null)
+  const estrecha = anchoCaja > 0 && anchoCaja < ANCHO_ESTRECHO
+  const nombreHijas = hijas?.nombrePlural ?? "líneas"
+  const nombreDeFila = (fila: F) => {
+    if (hijas?.nombreFila) return hijas.nombreFila(fila)
+    const c = columnas[0]
+    return c ? formatoCelda(c.tipo, c.texto ? c.texto(fila) : c.valor(fila)) : idFila(fila)
+  }
+  const tieneHijas = (fila: F) => (hijas ? hijas.de(fila).length > 0 : false)
+  const abrirHijas = (fila: F, abrir: boolean) => {
+    const clave = idFila(fila)
+    if (estrecha) {
+      setPanelDe(abrir ? clave : null)
+      return
+    }
+    setDesplegadas((d) => {
+      if (d.has(clave) === abrir) return d
+      const nuevo = new Set(d)
+      if (abrir) nuevo.add(clave)
+      else nuevo.delete(clave)
+      return nuevo
+    })
+  }
 
   // Carga por partes (TA29): se pintan las primeras filas y se añaden al llegar al final.
   const [limite, setLimite] = useState(PASO_CARGA)
@@ -317,11 +388,35 @@ export function Tabla<F>(props: TablaProps<F>) {
       alPulsarFila(fila)
       return
     }
+    // Filas que se despliegan (TA19): derecha abre, izquierda cierra; sin detalle, Intro también.
+    if (hijas && tieneHijas(fila) && (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Enter")) {
+      e.preventDefault()
+      const abierta = desplegadas.has(idFila(fila))
+      abrirHijas(fila, e.key === "Enter" ? estrecha || !abierta : e.key === "ArrowRight")
+      return
+    }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return
     e.preventDefault()
-    const todas = Array.from(caja.current?.querySelectorAll<HTMLTableRowElement>("tbody tr[data-fila]") ?? [])
-    const i = todas.indexOf(e.currentTarget)
-    todas[e.key === "ArrowDown" ? i + 1 : i - 1]?.focus()
+    moverFoco(e.currentTarget, e.key === "ArrowDown" ? 1 : -1)
+  }
+  const moverFoco = (desde: HTMLTableRowElement, paso: 1 | -1) => {
+    // Arriba y abajo pasan también por las hijas que se pueden abrir (TA19).
+    const todas = Array.from(caja.current?.querySelectorAll<HTMLTableRowElement>("tbody tr[data-fila], tbody tr[data-hija][tabindex]") ?? [])
+    todas[todas.indexOf(desde) + paso]?.focus()
+  }
+  // Teclado en una hija: Intro abre su detalle; izquierda vuelve a su fila; arriba y abajo mueven.
+  const teclaHija = (e: EventoTecla<HTMLTableRowElement>, padre: F, hija: H) => {
+    if (e.target !== e.currentTarget) return
+    if (e.key === "Enter" && hijas?.alPulsar) {
+      e.preventDefault()
+      hijas.alPulsar(hija, padre)
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault()
+      caja.current?.querySelector<HTMLTableRowElement>(`tbody tr[data-fila="${CSS.escape(idFila(padre))}"]`)?.focus()
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault()
+      moverFoco(e.currentTarget, e.key === "ArrowDown" ? 1 : -1)
+    }
   }
 
   const anchoTotal = pintadas.reduce((s, p) => s + anchoDe(p.columna), 0)
@@ -427,7 +522,9 @@ export function Tabla<F>(props: TablaProps<F>) {
   }
 
   const celdaDato = (c: ColumnaTabla<F>, fija: boolean, fila: F, i: number, marcada: boolean) => {
-    const contenido = c.celda ? c.celda(fila) : formatoCelda(c.tipo, c.texto ? c.texto(fila) : c.valor(fila))
+    const valor = c.valor(fila)
+    const texto = formatoCelda(c.tipo, c.texto ? c.texto(fila) : valor)
+    const contenido = c.celda ? c.celda(fila) : c.negativoEnRojo && esNegativo(c.tipo, valor) ? <Negativo>{texto}</Negativo> : texto
     const ultimaFija = fija && pintadas[i + 1] && !pintadas[i + 1].fija
     return (
       <td
@@ -436,31 +533,113 @@ export function Tabla<F>(props: TablaProps<F>) {
         style={estiloCelda(c, fija)}
       >
         {i === 0 && marcada ? <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-ring" /> : null}
-        {contenido}
+        {i === 0 && hijas ? conExpansor(fila, contenido) : contenido}
       </td>
+    )
+  }
+
+  // Chevron de 16 px con zona de 32 x 32 (TA8, TA9); las filas sin hijas llevan su hueco. No propaga el clic (TA18).
+  const conExpansor = (fila: F, contenido: ReactNode) => {
+    const clave = idFila(fila)
+    const abierta = !estrecha && desplegadas.has(clave)
+    const nombre = nombreDeFila(fila)
+    return (
+      <span className="-ml-2 flex min-w-0 items-center">
+        {tieneHijas(fila) ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-expanded={estrecha ? undefined : abierta}
+            aria-haspopup={estrecha ? "dialog" : undefined}
+            aria-label={`${abierta ? "Ocultar" : "Ver"} ${nombreHijas} de ${nombre}`}
+            data-kit="expansor"
+            className="flex size-8 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            onClick={(e) => {
+              e.stopPropagation()
+              abrirHijas(fila, estrecha || !abierta)
+            }}
+          >
+            <IconoChevron abierto={abierta} />
+          </button>
+        ) : (
+          <span aria-hidden="true" className="size-8 shrink-0" />
+        )}
+        <span className="min-w-0 truncate">{contenido}</span>
+      </span>
+    )
+  }
+
+  // Fila hija (TA6, TA7, TA11): mismas columnas que el padre, sangrada un nivel, y vacía donde la columna no la pinta.
+  const filaHija = (padre: F, hija: H, clavePadre: string) => {
+    const idH = hijas!.idHija(hija)
+    return (
+      <tr
+        key={`h:${clavePadre}:${idH}`}
+        data-hija={idH}
+        data-de={clavePadre}
+        aria-level={2}
+        tabIndex={hijas!.alPulsar ? -1 : undefined}
+        onClick={hijas!.alPulsar ? () => hijas!.alPulsar!(hija, padre) : undefined}
+        onKeyDown={(e) => teclaHija(e, padre, hija)}
+        className={`group/fila text-sm hover:bg-muted ${hijas!.alPulsar ? "cursor-pointer" : ""} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`}
+      >
+        {pintadas.map((p, i) => {
+          const c = p.columna
+          const ultimaFija = p.fija && pintadas[i + 1] && !pintadas[i + 1].fija
+          const contenido = c.celdaHija ? c.celdaHija(hija, padre) : null
+          return (
+            <td
+              key={c.id}
+              className={`h-8 truncate px-2 align-middle whitespace-nowrap ${alineaDerecha(c.tipo) ? "text-right tabular-nums" : ""} ${p.fija ? "sticky z-10 bg-background group-hover/fila:bg-muted" : ""} ${ultimaFija ? "border-r border-border" : ""}`}
+              style={estiloCelda(c, p.fija)}
+            >
+              {i === 0 ? <span className="block min-w-0 truncate" style={{ paddingLeft: PASO_NIVEL }}>{contenido}</span> : contenido}
+            </td>
+          )
+        })}
+        <td aria-hidden="true" />
+      </tr>
     )
   }
 
   const filaDatos = (fila: F, indice: number) => {
     const clave = idFila(fila)
     const marcada = seleccionada === clave
-    return (
+    // Sin detalle propio, pulsar una fila que se despliega la abre o la cierra.
+    const conHijas = tieneHijas(fila)
+    const alPulsar = alPulsarFila ? () => alPulsarFila(fila) : conHijas ? () => abrirHijas(fila, estrecha || !desplegadas.has(clave)) : undefined
+    const enfocable = Boolean(alPulsarFila || hijas)
+    const abierta = conHijas && !estrecha && desplegadas.has(clave)
+    // Siempre dentro del mismo Fragment: así la fila no se monta de nuevo al desplegarse y no pierde el foco.
+    const filaPadre = (
       <tr
-        key={clave}
         data-fila={clave}
         aria-selected={alPulsarFila ? marcada : undefined}
-        tabIndex={alPulsarFila ? (marcada || (!seleccionada && indice === 0) ? 0 : -1) : undefined}
-        onClick={alPulsarFila ? () => alPulsarFila(fila) : undefined}
+        aria-level={hijas ? 1 : undefined}
+        aria-expanded={conHijas && !estrecha ? abierta : undefined}
+        tabIndex={enfocable ? (marcada || (!seleccionada && indice === 0) ? 0 : -1) : undefined}
+        onClick={alPulsar}
         onKeyDown={(e) => teclaFila(e, fila)}
-        className={`group/fila text-sm ${alPulsarFila ? "cursor-pointer" : ""} hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`}
+        className={`group/fila text-sm ${alPulsar ? "cursor-pointer" : ""} hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`}
       >
         {pintadas.map((p, i) => celdaDato(p.columna, p.fija, fila, i, marcada))}
         <td aria-hidden="true" />
       </tr>
     )
+    return (
+      <Fragment key={clave}>
+        {filaPadre}
+        {abierta && hijas ? hijas.de(fila).map((h) => filaHija(fila, h, clave)) : null}
+      </Fragment>
+    )
   }
 
   const textoTotal = (c: ColumnaTabla<F>, v: number | null) => (v === null ? "" : c.formatoTotal ? c.formatoTotal(v) : formatoCelda(c.tipo, v))
+  const celdaDeTotal = (c: ColumnaTabla<F>, v: number | null, filasTotal: readonly F[]): ReactNode => {
+    if (c.celdaTotal) return c.celdaTotal(v, filasTotal)
+    const texto = textoTotal(c, v)
+    return c.negativoEnRojo && esNegativo(c.tipo, v) ? <Negativo>{texto}</Negativo> : texto
+  }
 
   const filaGrupo = (clave: string, filasGrupo: F[]) => {
     const abierto = !plegados.has(clave)
@@ -488,7 +667,7 @@ export function Tabla<F>(props: TablaProps<F>) {
         </th>
         {pintadas.slice(tramo).map((p) => (
           <td key={p.columna.id} className={`sticky top-8 z-10 h-8 bg-muted px-2 font-medium whitespace-nowrap ${alineaDerecha(p.columna.tipo) ? "text-right tabular-nums" : ""}`}>
-            {p.columna.total ? textoTotal(p.columna, sub[p.columna.id] ?? null) : null}
+            {p.columna.total ? celdaDeTotal(p.columna, sub[p.columna.id] ?? null, filasGrupo) : null}
           </td>
         ))}
         <td aria-hidden="true" className="sticky top-8 bg-muted" />
@@ -568,6 +747,9 @@ export function Tabla<F>(props: TablaProps<F>) {
   }
 
   const menuEstrecho = anchoCaja > 0 && anchoCaja < ANCHO_ESTRECHO
+  // Panel de las hijas en el móvil: la fila abierta (si sigue en la vista) y las columnas que pintan algo en la hija.
+  const panelAbierto = panelDe === null ? undefined : resultado.find((f) => idFila(f) === panelDe)
+  const columnasHija = visiblesUsuario.filter((c) => c.celdaHija)
 
   return (
     // «isolate»: las capas de las celdas fijas (z-20 y z-30) quedan dentro de la tabla y nunca tapan la cabecera
@@ -684,7 +866,7 @@ export function Tabla<F>(props: TablaProps<F>) {
         style={{ maxHeight: altoMax ?? undefined, scrollPaddingTop: ALTO_FILA * (grupos ? 2 : 1), scrollPaddingLeft: Object.values(izquierdas).length ? anchoTotalFijas(pintadas, anchoDe) : undefined }}
         aria-busy={cargando || undefined}
       >
-        <table className="w-full table-fixed border-separate border-spacing-0" style={{ minWidth: anchoTotal }} aria-label={titulo} aria-rowcount={resultado.length + 1}>
+        <table className="w-full table-fixed border-separate border-spacing-0" style={{ minWidth: anchoTotal }} aria-label={titulo} aria-rowcount={hijas ? undefined : resultado.length + 1} role={hijas ? "treegrid" : undefined}>
           <colgroup>
             {pintadas.map((p) => (
               <col key={p.columna.id} style={{ width: anchoDe(p.columna) }} />
@@ -719,7 +901,7 @@ export function Tabla<F>(props: TablaProps<F>) {
                     {i === 0 ? `Total (${resultado.length})` : p.columna.total ? (
                       <>
                         {p.columna.total === "media" ? <span className="mr-1 font-normal text-muted-foreground">media</span> : null}
-                        {textoTotal(p.columna, totales[p.columna.id] ?? null)}
+                        {celdaDeTotal(p.columna, totales[p.columna.id] ?? null, resultado)}
                       </>
                     ) : null}
                   </td>
@@ -730,6 +912,23 @@ export function Tabla<F>(props: TablaProps<F>) {
           ) : null}
         </table>
       </div>
+
+      {panelAbierto && hijas ? (
+        <PanelHijas
+          titulo={`${nombreHijas.charAt(0).toUpperCase()}${nombreHijas.slice(1)} de ${nombreDeFila(panelAbierto)}`}
+          alCerrar={() => setPanelDe(null)}
+          hijas={hijas.de(panelAbierto).map((h) => {
+            const [primera, ...resto] = columnasHija
+            const alPulsar = hijas.alPulsar
+            return {
+              id: hijas.idHija(h),
+              nombre: primera?.celdaHija ? primera.celdaHija(h, panelAbierto) : hijas.idHija(h),
+              alAbrir: alPulsar ? () => alPulsar(h, panelAbierto) : undefined,
+              campos: resto.map((c) => ({ id: c.id, titulo: c.titulo, derecha: alineaDerecha(c.tipo), contenido: c.celdaHija!(h, panelAbierto) })),
+            }
+          })}
+        />
+      ) : null}
 
       {/* ---- Menús ---- */}
       <Desplegable

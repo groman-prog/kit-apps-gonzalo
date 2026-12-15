@@ -6,6 +6,7 @@ import {
   alternarFija,
   aplicarVista,
   calcularTotales,
+  esNegativo,
   columnasAPintar,
   cumpleBusqueda,
   hayCambiosColumnas,
@@ -76,6 +77,11 @@ describe("filtros y búsqueda (TA23, TA24)", () => {
   it("busca sin tildes ni mayúsculas, todas las palabras", () => {
     expect(cumpleBusqueda(filas[1], col, "acido")).toBe(true)
     expect(idsDe(aplicarVista(filas, col, { ...VISTA_VACIA, busqueda: "nave valid" }))).toBe("3")
+  })
+  it("busca también en el texto extra de la app (GRL-1054: las líneas de un pedido)", () => {
+    expect(cumpleBusqueda(filas[1], col, "malla")).toBe(false)
+    expect(cumpleBusqueda(filas[1], col, "malla", () => "Malla 2 kg")).toBe(true)
+    expect(idsDe(aplicarVista(filas, col, { ...VISTA_VACIA, busqueda: "malla" }, col, (f) => (f === filas[1] ? "Malla 2 kg" : "")))).toBe(idsDe([filas[1]]))
   })
   it("opciones de lista: las declaradas en su orden", () => {
     expect(opcionesDeColumna(col[4], filas)).toEqual(["Sin entregar", "Entregada", "Validada"])
@@ -156,5 +162,18 @@ describe("columnas (TA13, TA25, TA26, TA30)", () => {
     expect(hayCambiosColumnas({ ...COLUMNAS_VACIAS, orden: ids }, ids)).toBe(false)
     expect(hayCambiosColumnas({ ...COLUMNAS_VACIAS, ocultas: ["fecha"] }, ids, ["fecha"])).toBe(false)
     expect(hayCambiosColumnas({ ...COLUMNAS_VACIAS, anchos: { obra: 200 } }, ids)).toBe(true)
+  })
+})
+
+describe("esNegativo (GRL-1053)", () => {
+  it("solo los números por debajo de cero en columnas de número o de importe", () => {
+    expect(esNegativo("numero", -0.5)).toBe(true)
+    expect(esNegativo("importe", -120)).toBe(true)
+    expect(esNegativo("importe", 0)).toBe(false)
+    expect(esNegativo("numero", 3)).toBe(false)
+    expect(esNegativo("numero", null)).toBe(false)
+    expect(esNegativo("numero", Number.NaN)).toBe(false)
+    expect(esNegativo("texto", -1)).toBe(false)
+    expect(esNegativo("numero", "-3")).toBe(false)
   })
 })

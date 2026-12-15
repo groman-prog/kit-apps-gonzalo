@@ -54,7 +54,8 @@ Receta corta para los agentes de programación: `.claude/skills/agente-nuevo/SKI
    - `tipo`: uno de `TIPOS`. Si hace falta un tipo nuevo, se añade antes al kit con su primer agente.
    - `nombre` y `queHace`: lo que se lee en Control Center.
    - `base`, `herramienta` y `mensaje`: el texto fijo, el formato de la respuesta y cómo se pasan los datos. Los textos
-     para el modelo viven en el repo.
+     para el modelo viven en el repo. Para que lea un PDF o una imagen, `mensaje` devuelve partes con `parteTexto` y
+     `parteArchivo` (GRL-1021).
    - `validar`: comprueba la respuesta contra listas cerradas y contra la base, y cruza siempre por código, nunca por
      nombre. Si no vale, lanza un error en español.
    - `rastro`: qué se guarda de la entrada y de la salida. Quita aquí los datos personales.

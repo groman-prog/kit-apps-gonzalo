@@ -148,19 +148,20 @@ export function filtrosActivos(vista, columnas) {
 export function textoCelda(columna, fila) {
     return columna.texto ? columna.texto(fila) : comoTexto(columna.valor(fila));
 }
-/** Búsqueda de la tabla (TA24): todas las palabras deben salir en alguna de las columnas visibles. */
-export function cumpleBusqueda(fila, columnasVisibles, busqueda) {
+/** Búsqueda de la tabla (TA24): todas las palabras deben salir en alguna de las columnas visibles o en el texto
+ * extra que da la app (`masTexto`, por ejemplo los formatos y lotes de las líneas de un pedido; GRL-1054). */
+export function cumpleBusqueda(fila, columnasVisibles, busqueda, masTexto) {
     const palabras = normalizarTexto(busqueda).split(/\s+/).filter(Boolean);
     if (palabras.length === 0)
         return true;
-    const todo = normalizarTexto(columnasVisibles.map((c) => textoCelda(c, fila)).join(" \u0000 "));
+    const todo = normalizarTexto([...columnasVisibles.map((c) => textoCelda(c, fila)), masTexto?.(fila) ?? ""].join(" \u0000 "));
     return palabras.every((p) => todo.includes(p));
 }
 /** Filtros (todos a la vez), búsqueda y orden. */
-export function aplicarVista(filas, columnas, vista, visibles = columnas) {
+export function aplicarVista(filas, columnas, vista, visibles = columnas, masTexto) {
     const activos = filtrosActivos(vista, columnas);
     const filtradas = filas.filter((fila) => activos.every(({ columna, filtro }) => cumpleFiltro(columna.valor(fila), filtro, columna.texto?.(fila))) &&
-        cumpleBusqueda(fila, visibles, vista.busqueda));
+        cumpleBusqueda(fila, visibles, vista.busqueda, masTexto));
     return ordenarFilas(filtradas, columnas, vista.orden);
 }
 /** Opciones de una lista: las declaradas o las de las filas (de la A a la Z), con «Sin dato» al final si hay vacías. */
@@ -228,6 +229,10 @@ export function calcularTotales(filas, columnas) {
     return res;
 }
 const redondear = (n) => Math.round(n * 1e6) / 1e6;
+/** GRL-1053: un número por debajo de cero en una columna de número o de importe (para pintarlo en rojo, CO5). */
+export function esNegativo(tipo, v) {
+    return (tipo === "numero" || tipo === "importe") && typeof v === "number" && Number.isFinite(v) && v < 0;
+}
 // ---- Columnas: anchos, visibles, fijas y orden (TA13, TA15, TA25, TA26) ----
 export const limitarAncho = (px) => Math.min(ANCHO_MAX, Math.max(ANCHO_MIN, Math.round(px)));
 /** Ids en el orden de la persona: los guardados que existen, y después los nuevos, en su orden de fábrica. */

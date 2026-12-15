@@ -99,8 +99,8 @@ export const IconoChevron = ({ abierto }: { abierto: boolean }) => (
     <path d="m9 18 6-6-6-6" />
   </Icono>
 )
-export const IconoAviso = () => (
-  <Icono>
+export const IconoAviso = (props: SVGProps<SVGSVGElement>) => (
+  <Icono {...props}>
     <circle cx="12" cy="12" r="10" />
     <path d="M12 8v4" />
     <path d="M12 16h.01" />
