@@ -47,10 +47,11 @@ export function PanelHijas({ titulo, hijas, alCerrar, }) {
     if (typeof document === "undefined")
         return null;
     return createPortal(_jsxs("div", { ref: panel, role: "dialog", "aria-modal": "true", "aria-labelledby": idTitulo, "data-kit": "panel-hijas", className: "fixed inset-0 z-50 flex flex-col bg-background text-foreground", onKeyDown: tecla, 
-        // Un control de la app marcado con `data-cierra-panel` (por ejemplo, «Asignar…», que abre otro panel) cierra este.
+        // Un control de la app marcado con `data-cierra-panel` (por ejemplo, «Asignar…», que abre otro panel) cierra este,
+        // después de que el control haga lo suyo.
         onClickCapture: (e) => {
             if (e.target instanceof Element && e.target.closest("[data-cierra-panel]"))
-                queueMicrotask(alCerrar);
+                setTimeout(alCerrar, 0);
         }, children: [_jsxs("div", { className: "flex h-12 shrink-0 items-center gap-2 border-b border-border px-2", children: [_jsx("button", { ref: volver, type: "button", className: claseBotonPlano, onClick: alCerrar, children: "Volver" }), _jsx("h2", { id: idTitulo, className: "min-w-0 truncate text-sm font-medium", children: titulo })] }), _jsx("ul", { className: "min-h-0 flex-1 overflow-y-auto px-4 pb-4", children: hijas.map((h) => (_jsxs("li", { "data-hija": h.id, className: "pt-4", children: [_jsx("h3", { className: "text-sm font-medium", children: h.alAbrir ? (_jsx("button", { type: "button", className: "-mx-1 flex min-h-11 items-center rounded-sm px-1 text-left underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring", onClick: () => {
                                     alCerrar();
                                     h.alAbrir?.();

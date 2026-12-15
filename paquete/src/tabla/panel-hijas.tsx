@@ -68,9 +68,10 @@ export function PanelHijas({
       data-kit="panel-hijas"
       className="fixed inset-0 z-50 flex flex-col bg-background text-foreground"
       onKeyDown={tecla}
-      // Un control de la app marcado con `data-cierra-panel` (por ejemplo, «Asignar…», que abre otro panel) cierra este.
+      // Un control de la app marcado con `data-cierra-panel` (por ejemplo, «Asignar…», que abre otro panel) cierra este,
+      // después de que el control haga lo suyo.
       onClickCapture={(e) => {
-        if (e.target instanceof Element && e.target.closest("[data-cierra-panel]")) queueMicrotask(alCerrar)
+        if (e.target instanceof Element && e.target.closest("[data-cierra-panel]")) setTimeout(alCerrar, 0)
       }}
     >
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-2">
