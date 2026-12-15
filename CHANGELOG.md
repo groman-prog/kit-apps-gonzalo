@@ -14,6 +14,13 @@ Reglas:
   cuatro apps con el kit de la carpeta). Su resumen va en «## Prueba» de la PR.
 - «Se ve: sí» quiere decir que la tanda que lo lleve a las apps necesita capturas a 390 y 1440.
 
+## 1.2.0 (12 dic 2026)
+
+- GRL-1021: un agente puede leer un PDF o una imagen. En `kit-apps-gonzalo/agentes`, `mensaje` puede devolver partes
+  en lugar de texto, con `parteTexto` y `parteArchivo` (PDF como «file», JPG y PNG como «image_url»; otro tipo lanza
+  un error). Primer agente: el de facturas del correo de CSE. Menor. Se ve: no. En las apps: nada, salvo fijar el
+  commit si van a usarlo.
+
 ## 1.1.0 (12 dic 2026)
 
 - GRL-1026: las reglas en un solo sitio (plan «Trabajar con la IA con mucho menos esfuerzo tuyo», etapa 3, sí de Gonzalo
