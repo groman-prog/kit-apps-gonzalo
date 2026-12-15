@@ -1,7 +1,12 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { LogOut, Menu, MessagesSquare, UsersRound } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { contarNovedades, textoNovedadesMenu } from "kit-apps-gonzalo/reportes";
+import {
+  AvisoRespuestaReporte,
+  contarNovedades,
+  pendientesDeReportes,
+  textoNovedadesMenu,
+} from "kit-apps-gonzalo/reportes";
 
 import { BotonReportar, CajonReportar } from "@/components/reportar";
 import { Button } from "@/components/ui/button";
@@ -9,7 +14,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { APP } from "@/lib/app";
 import { ENLACES_ABAJO, ENLACES_ARRIBA, enlacesVisibles } from "@/lib/menu";
-import { apuntarEntrada, useMisReportes } from "@/lib/reportes.consultas";
+import { apuntarEntrada, leerMisReportes, useMisReportes } from "@/lib/reportes.consultas";
 import type { UsuarioSesion } from "@/lib/sesion";
 
 /*
@@ -112,6 +117,7 @@ export function MarcoApp({
 }) {
   const ancho = amplio ? "max-w-7xl" : "max-w-5xl";
   const navigate = useNavigate();
+  const ruta = useRouterState({ select: (s) => s.location.pathname });
   const [saliendo, setSaliendo] = useState(false);
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [reportarAbierto, setReportarAbierto] = useState(false);
@@ -202,7 +208,26 @@ export function MarcoApp({
       </Sheet>
       <CajonReportar abierto={reportarAbierto} alCambiar={setReportarAbierto} />
 
-      <main className={`mx-auto w-full min-w-0 ${ancho} px-4 py-6 md:px-8`}>{children}</main>
+      <main className={`mx-auto w-full min-w-0 ${ancho} px-4 py-6 md:px-8`}>
+        {/* GRL-1051: franja con las respuestas sin leer a los reportes propios (la campanita no cambia). */}
+        <AvisoRespuestaReporte
+          ruta={ruta}
+          className="mb-6"
+          recordarAlVer
+          leerPendientes={() => leerMisReportes().then(pendientesDeReportes)}
+          enlace={({ franja, className, onClick, children: texto }) => (
+            <Link
+              to="/reportes"
+              search={franja.reporteId ? { id: franja.reporteId } : {}}
+              className={className}
+              onClick={onClick}
+            >
+              {texto}
+            </Link>
+          )}
+        />
+        {children}
+      </main>
     </div>
   );
 }

@@ -14,6 +14,16 @@ Reglas:
   cuatro apps con el kit de la carpeta). Su resumen va en «## Prueba» de la PR.
 - «Se ve: sí» quiere decir que la tanda que lo lleve a las apps necesita capturas a 390 y 1440.
 
+## 1.2.0 (15 dic 2026)
+
+- GRL-1051: franja «Tienes una respuesta a tu reporte» y cierre de reportes a los 7 días sin contestar, desde Core Arrebola
+  (GRL-965, decisión de Gonzalo del 15 dic 2026), sin cambiar cómo funcionan. En el paquete (`kit-apps-gonzalo/reportes`):
+  `AvisoRespuestaReporte`, `franjaDeRespuestas`, `pendientesDeAvisos` (apps con tabla `notificacion`) y
+  `pendientesDeReportes` (apps sin ella, con `recordarAlVer`). En el molde: la franja en el marco y la migración
+  `20261215000111_cerrar_reportes_sin_contestar.sql` (tarea nocturna de pg_cron, copia del estado anterior en `copias`), con
+  su deshacer y su prueba. Se ve: sí. En las apps: una PR por app con la franja y la migración; cierra reportes que ya
+  existen, así que necesita el sí de Gonzalo con el número de reportes que se cerrarían la primera noche.
+
 ## 1.1.0 (12 dic 2026)
 
 - GRL-1026: las reglas en un solo sitio (plan «Trabajar con la IA con mucho menos esfuerzo tuyo», etapa 3, sí de Gonzalo

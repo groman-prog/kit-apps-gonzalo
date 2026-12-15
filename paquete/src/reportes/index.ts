@@ -9,3 +9,6 @@ export {
   type NuevoReporte,
 } from "./consultas.js"
 export { formatoMomento } from "../formato.js"
+// Franja «Tienes una respuesta a tu reporte» (GRL-1051).
+export * from "./franja.js"
+export { AvisoRespuestaReporte, type PropsAvisoRespuestaReporte, type PropsEnlaceRespuesta } from "./aviso-respuesta.js"
