@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 const reportes = crearConsultasReportes(supabase as unknown as ClienteReportes);
 
 export const apuntarEntrada = reportes.apuntarEntrada;
+export const leerMisReportes = reportes.leerMisReportes;
 
 export function useMisReportes() {
   return useQuery({ queryKey: CLAVE_REPORTES, queryFn: reportes.leerMisReportes });
