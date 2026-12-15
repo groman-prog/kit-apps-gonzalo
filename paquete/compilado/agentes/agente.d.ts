@@ -1,4 +1,4 @@
-import { type Herramienta } from "./pasarela.js";
+import { type Herramienta, type ParteMensaje } from "./pasarela.js";
 import { type Autonomia, type Exito, type Medida, type MotivoParada, type PorDefecto } from "./logica.js";
 import { type ClaveTipo } from "./tipos.js";
 /** Quién ha lanzado la ejecución: una persona desde una pantalla, una tarea programada o una prueba desde CC. */
@@ -19,7 +19,8 @@ export type DefinicionAgente<E, S> = {
     /** Texto de sistema del agente. Las instrucciones de Control Center van debajo, nunca en su lugar. */
     base: string;
     herramienta: Herramienta;
-    mensaje: (entrada: E) => string;
+    /** El mensaje con los datos. Para que lea un PDF o una imagen, devuelve partes (`parteTexto`, `parteArchivo`). */
+    mensaje: (entrada: E) => string | readonly ParteMensaje[];
     /** Comprueba la respuesta del modelo y devuelve la salida. Si no vale, lanza un Error con un mensaje en español. */
     validar: (datos: unknown, entrada: E) => S;
     /** Qué se guarda en el rastro. Por defecto, la entrada y la salida tal cual: quita aquí los datos personales. */

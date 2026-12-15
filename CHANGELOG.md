@@ -21,8 +21,14 @@ Reglas:
   los subtotales de grupo (CO3, CO5, TI9); `celdaTotal` deja que la app pinte el total y los subtotales a su manera
   (por ejemplo, verde si es real y amarillo si es estimado), igual que `celda` en las filas. Los totales calculados
   (por ejemplo, una media ponderada) ya se podían hacer con `total` como función. Se ve: sí, solo donde una app lo
-  use. En las apps: nada hasta que una pantalla lo pida (la primera, Costes de Core, GRL-982). Si las PR 43 y 48 se
-  fusionan antes con la 1.2.0, esta va como 1.3.0; si no, se ajusta al fusionar.
+  use. En las apps: nada hasta que una pantalla lo pida (la primera, Costes de Core, GRL-982).
+
+## 1.2.0 (12 dic 2026)
+
+- GRL-1021: un agente puede leer un PDF o una imagen. En `kit-apps-gonzalo/agentes`, `mensaje` puede devolver partes
+  en lugar de texto, con `parteTexto` y `parteArchivo` (PDF como «file», JPG y PNG como «image_url»; otro tipo lanza
+  un error). Primer agente: el de facturas del correo de CSE. Menor. Se ve: no. En las apps: nada, salvo fijar el
+  commit si van a usarlo.
 
 ## 1.1.0 (12 dic 2026)
 
