@@ -81,8 +81,9 @@ Receta corta para los agentes de programación: `.claude/skills/agente-nuevo/SKI
 
 ## Medir el éxito y recoger opiniones (GRL-1012)
 
-Cada agente mide cómo salen sus propuestas desde el primer día. Es lo que lee después el mejorador (una sesión de
-Claude Code que Gonzalo lanza a mano) para proponer instrucciones nuevas.
+Cada agente mide cómo salen sus propuestas desde el primer día. Es lo que lee después el aprendizaje de los lunes
+(`docs/aprendizaje-de-los-lunes.md`, GRL-1091): una tarea de Claude que junta los fallos que se repiten y los deja
+como asuntos en la ficha del agente en Control Center, para repasarlos con Gonzalo.
 
 - **En la pantalla donde se revisa** va el botón común «Comentar la propuesta»: `ComentarPropuesta` de
   `kit-apps-gonzalo/agentes-pantalla`. Es controlado: la app guarda el texto y lo manda con la decisión. Pide «sin
@@ -170,5 +171,4 @@ Vale para cualquier agente hecho con esta receta, sin código propio en Control 
 
 - «Probar con casos pasados»: repetir los últimos casos resueltos con unas instrucciones candidatas antes de
   activarlas (tope de 2 créditos por prueba, sí de Gonzalo del 12 dic 2026).
-- El mejorador (GRL-1091): receta `mejorar-agente` y una tarea de Claude los lunes que deja los asuntos de aprendizaje
-  de cada agente en Control Center (GRL-1090). Plan aprobado el 17 dic 2026 en GRL-1085.
+- La receta `mejorar-agente`, para la sesión con Gonzalo que arregla un asunto (instrucciones nuevas y su prueba).
