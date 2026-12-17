@@ -14,6 +14,16 @@ Reglas:
   cuatro apps con el kit de la carpeta). Su resumen va en «## Prueba» de la PR.
 - «Se ve: sí» quiere decir que la tanda que lo lleve a las apps necesita capturas a 390 y 1440.
 
+## 1.7.0 (17 dic 2026)
+
+- GRL-1097 (los agentes no respondían en Core Arrebola con GPT-6): los modelos GPT-6 no admiten la respuesta con
+  herramienta que usan los agentes, y la pasarela contestaba 400. En el paquete (`kit-apps-gonzalo/agentes`):
+  `modeloAdmiteHerramientas` y `PREFIJOS_MODELO_AGENTES` (GPT-5.x, chat-latest y Gemini de texto);
+  `puedeEjecutar` para con motivo «modelo» sin llamar a la IA ni gastar, con un mensaje en llano
+  (`mensajeModeloNoVale`); y el error de la pasarela guarda su motivo exacto (`detalleDeError`). En el molde: la
+  función `agentes-control-center` rechaza (400) un modelo que no sirve al guardar los ajustes. Se ve: no. En las
+  apps con agentes: subir el kit y copiar el cambio de `manejador.ts` con su prueba.
+
 ## 1.6.0 (17 dic 2026)
 
 - GRL-1089 (aprendizaje de los agentes, sí de Gonzalo del 17 dic 2026, GRL-1085): cada corrección dice qué era lo

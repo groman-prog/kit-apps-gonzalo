@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { modeloAdmiteHerramientas as delPaquete, PREFIJOS_MODELO_AGENTES as prefijosPaquete } from "../../../../paquete/src/agentes/logica";
 import {
   clavesIguales,
   manejar,
+  modeloAdmiteHerramientas,
+  PREFIJOS_MODELO_AGENTES,
   type Ajustes,
   type Dependencias,
   type PeticionCasos,
@@ -17,7 +20,7 @@ const AJUSTES = {
   clave: "prueba-clasificar",
   version: 2,
   activo: true,
-  modelo: "modelo/barato",
+  modelo: "openai/gpt-5.6-luna",
   instrucciones: "Ojo con las fechas.",
   autonomia: "propone",
   tope_gasto_dia_micros: 5000000,
@@ -103,6 +106,7 @@ describe("agentes-control-center, manejador", () => {
     ["versión decimal", { version: 1.5 }],
     ["activo como texto", { activo: "sí" }],
     ["modelo vacío", { modelo: "  " }],
+    ["modelo GPT-6, que no admite la respuesta con herramienta (GRL-1097)", { modelo: "openai/gpt-6-luna" }],
     ["instrucciones demasiado largas", { instrucciones: "x".repeat(20001) }],
     ["autonomía desconocida", { autonomia: "manda" }],
     ["tope de gasto negativo", { tope_gasto_dia_micros: -1 }],
@@ -114,9 +118,22 @@ describe("agentes-control-center, manejador", () => {
     expect(configurar).not.toHaveBeenCalled();
   });
 
+  it("un GPT-6 se rechaza con un motivo en llano (GRL-1097)", async () => {
+    const { deps } = crear();
+    const r = await manejar(peticion({ ...AJUSTES, modelo: "openai/gpt-6.2-sol" }), deps);
+    expect(r.status).toBe(400);
+    expect((await r.json()).error).toMatch(/no sirve para los agentes.*Elige un GPT-5.6 o un Gemini/);
+  });
+
+  it("la lista de modelos es la misma que la del paquete (GRL-1097)", () => {
+    expect(PREFIJOS_MODELO_AGENTES).toEqual([...prefijosPaquete]);
+    for (const m of ["openai/gpt-6-luna", "openai/gpt-5.6-sol", "google/gemini-3.8-flash", "google/gemini-3-pro-image", "x"])
+      expect(modeloAdmiteHerramientas(m)).toBe(delPaquete(m));
+  });
+
   it("200 y la versión: manda a la base los ajustes, con el modelo sin espacios", async () => {
     const { deps, configurar } = crear();
-    const r = await manejar(peticion({ ...AJUSTES, modelo: " modelo/barato " }), deps);
+    const r = await manejar(peticion({ ...AJUSTES, modelo: " openai/gpt-5.6-luna " }), deps);
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ ok: true, version: 2 });
     const { accion: _accion, ...esperado } = AJUSTES;

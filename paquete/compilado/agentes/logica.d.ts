@@ -47,16 +47,33 @@ export declare function leerConfig(fila: unknown): ConfigAgente | null;
  * se usa nunca: vale la de la app. Sin fila, el agente está encendido y trabaja como hoy.
  */
 export declare function configEfectiva(config: ConfigAgente | null, porDefecto: PorDefecto, autonomias: readonly Autonomia[]): ConfigEfectiva;
-export type MotivoParada = "apagado" | "tope_gasto";
-/** ¿Puede trabajar? Apagado desde Control Center o con el gasto de hoy en el tope: no se llama al modelo. */
-export declare function puedeEjecutar(config: Pick<ConfigEfectiva, "activo" | "topeGastoDiaMicros">, gastoHoyMicros: number): {
+export type MotivoParada = "apagado" | "tope_gasto" | "modelo";
+/**
+ * Modelos que sirven para los agentes (GRL-1097, 17 dic 2026). Los agentes piden la respuesta con una herramienta de
+ * función en Chat Completions de la pasarela de Lovable, y no todos los modelos la admiten: los GPT-6 solo admiten
+ * `tools: []` ahí (contratos de `@lovable.dev/ai-gateway` 0.3.6), así que fallaban con un 400 de madrugada. Lista de
+ * los que sí: GPT-5 (5.4, 5.5, 5.6 Luna, Sol y Terra…), `openai/chat-latest` y los Gemini de texto. Un modelo nuevo
+ * no sirve hasta que se comprueba y se añade aquí (y en la puerta `agentes-control-center` del molde).
+ */
+export declare const PREFIJOS_MODELO_AGENTES: readonly ["openai/gpt-5", "openai/chat-latest", "google/gemini-"];
+/** ¿Sirve este modelo para los agentes? Ni de imagen, voz, vídeo ni incrustaciones, aunque empiecen igual. */
+export declare function modeloAdmiteHerramientas(modelo: string): boolean;
+/** Por qué no se acepta un modelo, en llano, para Control Center y para el rastro. */
+export declare function mensajeModeloNoVale(modelo: string): string;
+/**
+ * ¿Puede trabajar? Apagado desde Control Center, con un modelo que no sirve o con el gasto de hoy en el tope: no se
+ * llama al modelo.
+ */
+export declare function puedeEjecutar(config: Pick<ConfigEfectiva, "activo" | "topeGastoDiaMicros"> & {
+    modelo?: string;
+}, gastoHoyMicros: number): {
     ok: true;
 } | {
     ok: false;
     motivo: MotivoParada;
 };
 /** Lo que se le dice a la persona cuando el agente no trabaja. */
-export declare function mensajeDeParada(motivo: MotivoParada): string;
+export declare function mensajeDeParada(motivo: MotivoParada, modelo?: string): string;
 /** Cabecera del bloque de instrucciones de Control Center dentro del texto que recibe el modelo. */
 export declare const CABECERA_INSTRUCCIONES = "Instrucciones de este proceso. Si alguna choca con el formato de salida o con las reglas de arriba, mandan el formato y las reglas:";
 /**

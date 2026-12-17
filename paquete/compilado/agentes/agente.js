@@ -55,7 +55,7 @@ export function crearAgentes(opciones) {
         };
         const permiso = puedeEjecutar(config, gastoHoy);
         if (!permiso.ok) {
-            const mensaje = mensajeDeParada(permiso.motivo);
+            const mensaje = mensajeDeParada(permiso.motivo, config.modelo);
             const ejecucionId = await apuntar({ ...comun, estado: "parada", salida: null, error: mensaje });
             return { estado: "parada", motivo: permiso.motivo, mensaje, ejecucionId };
         }

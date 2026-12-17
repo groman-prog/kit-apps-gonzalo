@@ -94,6 +94,17 @@ function enteroONulo(valor: unknown, minimo: number, maximo: number): valor is n
   );
 }
 
+/**
+ * Copia de `modeloAdmiteHerramientas` de kit-apps-gonzalo/agentes (esta función de servidor no importa el paquete).
+ * Una prueba del molde comprueba que las dos dicen lo mismo (GRL-1097).
+ */
+export const PREFIJOS_MODELO_AGENTES = ["openai/gpt-5", "openai/chat-latest", "google/gemini-"];
+export function modeloAdmiteHerramientas(modelo: string): boolean {
+  const m = modelo.trim().toLowerCase();
+  if (/(image|tts|embedding|transcribe|veo)/.test(m)) return false;
+  return PREFIJOS_MODELO_AGENTES.some((p) => m.startsWith(p));
+}
+
 /** Comprueba el cuerpo de `configurar`. Devuelve los ajustes o el motivo del rechazo. */
 export function leerAjustes(campos: Record<string, unknown>): Ajustes | string {
   const clave = campos["clave"];
@@ -112,6 +123,10 @@ export function leerAjustes(campos: Record<string, unknown>): Ajustes | string {
   const modelo = campos["modelo"];
   if (typeof modelo !== "string" || modelo.trim().length === 0 || modelo.trim().length > 120) {
     return "Modelo no válido.";
+  }
+  // GRL-1097: un modelo que no admite la respuesta con herramienta (los GPT-6) se rechaza aquí, al elegirlo.
+  if (!modeloAdmiteHerramientas(modelo)) {
+    return `El modelo ${modelo.trim()} no sirve para los agentes: no admite la respuesta con herramienta (los GPT-6 no la admiten). Elige un GPT-5.6 o un Gemini.`;
   }
   const instrucciones = campos["instrucciones"];
   if (typeof instrucciones !== "string" || instrucciones.length > MAX_INSTRUCCIONES) {

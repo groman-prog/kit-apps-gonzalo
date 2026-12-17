@@ -112,8 +112,15 @@ export async function llamarPasarela(p: {
     )
   if (r.status === 402)
     throw new ErrorPasarela("sin_saldo", "Se han acabado los créditos de IA del espacio de Lovable.", 402)
-  if (!r.ok)
-    throw new ErrorPasarela("error", `La IA ha devuelto un error (${r.status}). Se puede seguir sin ella.`, r.status)
+  if (!r.ok) {
+    // GRL-1097: el motivo que da la pasarela (por ejemplo, que el modelo no admite herramientas) queda en el rastro.
+    const detalle = await detalleDeError(r)
+    throw new ErrorPasarela(
+      "error",
+      `La IA ha devuelto un error (${r.status})${detalle ? `: ${detalle}` : ""}. Se puede seguir sin ella.`,
+      r.status,
+    )
+  }
   let cuerpo: Cuerpo
   try {
     cuerpo = (await r.json()) as Cuerpo
@@ -134,4 +141,23 @@ export async function llamarPasarela(p: {
     modelo: cuerpo.model ?? p.modelo,
     uso: { entrada: cuerpo.usage?.prompt_tokens ?? null, salida: cuerpo.usage?.completion_tokens ?? null },
   }
+}
+
+/** El mensaje de error de la pasarela, corto y en una línea. Vacío si no se puede leer. */
+export async function detalleDeError(r: Response): Promise<string> {
+  let texto: string
+  try {
+    texto = await r.text()
+  } catch {
+    return ""
+  }
+  let mensaje = texto
+  try {
+    const j = JSON.parse(texto) as { error?: { message?: unknown } | string; message?: unknown }
+    const m = typeof j.error === "string" ? j.error : (j.error?.message ?? j.message)
+    if (typeof m === "string") mensaje = m
+  } catch {
+    // No es JSON: vale el texto tal cual.
+  }
+  return mensaje.replace(/\s+/g, " ").trim().slice(0, 300).replace(/[.\s]+$/, "")
 }

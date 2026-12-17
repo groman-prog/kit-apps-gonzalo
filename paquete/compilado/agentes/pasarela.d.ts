@@ -63,3 +63,5 @@ export declare function llamarPasarela(p: {
     tiempoMs: number;
     buscar?: typeof fetch;
 }): Promise<RespuestaPasarela>;
+/** El mensaje de error de la pasarela, corto y en una línea. Vacío si no se puede leer. */
+export declare function detalleDeError(r: Response): Promise<string>;
