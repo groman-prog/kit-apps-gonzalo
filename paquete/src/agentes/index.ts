@@ -10,6 +10,7 @@ export {
   errorDeExito,
   leerConfig,
   MAX_COMENTARIO,
+  MAX_VALOR_FINAL,
   mensajeDeParada,
   puedeEjecutar,
   RESULTADOS,

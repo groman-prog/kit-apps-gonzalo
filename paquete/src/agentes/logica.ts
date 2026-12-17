@@ -172,7 +172,15 @@ export type Medida = {
   camposCorregidos?: readonly string[]
   /** La opinión de quien revisó, sin nombres de personas. Vacío cuenta como sin comentario. */
   comentario?: string | null
+  /**
+   * Cómo dejó la persona los campos que corrigió ({ campo: valor }), para saber qué era lo correcto (GRL-1089). Sin
+   * datos personales: quítalos aquí como en el rastro. `compararPropuesta` lo da hecho.
+   */
+  valorFinal?: Record<string, unknown> | null
 }
+
+/** Tamaño máximo del valor final, en caracteres de JSON (la base admite hasta unos 20 kB). */
+export const MAX_VALOR_FINAL = 15000
 
 export const MAX_COMENTARIO = 2000
 
@@ -199,6 +207,12 @@ export function columnasDeMedida(medida: Medida): Record<string, unknown> {
   const comentario = (medida.comentario ?? "").trim()
   if (comentario.length > MAX_COMENTARIO)
     throw new Error(`El comentario no puede pasar de ${MAX_COMENTARIO} caracteres.`)
+  const valorFinal = medida.valorFinal ?? null
+  if (valorFinal !== null) {
+    if (typeof valorFinal !== "object" || Array.isArray(valorFinal))
+      throw new Error("El valor final de la propuesta tiene que ser una lista de campos.")
+    if (JSON.stringify(valorFinal).length > MAX_VALOR_FINAL) throw new Error("El valor final de la propuesta es demasiado largo.")
+  }
   return {
     resultado: medida.resultado,
     etapa: medida.etapa ?? "revision",
@@ -206,6 +220,7 @@ export function columnasDeMedida(medida: Medida): Record<string, unknown> {
     total: total ?? null,
     campos_corregidos: campos.length > 0 ? campos : null,
     comentario: comentario || null,
+    valor_final: valorFinal !== null && Object.keys(valorFinal).length > 0 ? valorFinal : null,
   }
 }
 
@@ -221,14 +236,17 @@ function igual(a: unknown, b: unknown): boolean {
 
 /**
  * Compara lo que propuso el agente con lo que quedó al final, campo a campo. Sin final, la propuesta no se usó:
- * «rechazada». Si coincide en todos los campos, «acierto»; si no, «corregida» con los campos que cambiaron.
+ * «rechazada». Si coincide en todos los campos, «acierto»; si no, «corregida» con los campos que cambiaron y, en
+ * `valorFinal`, cómo quedaron esos campos (GRL-1089). Se pasa tal cual a la medida de `registrarDecision`.
  */
 export function compararPropuesta(
   propuesto: Record<string, unknown>,
   final: Record<string, unknown> | null,
   campos: readonly string[],
-): { resultado: ResultadoPropuesta; camposCorregidos: string[] } {
-  if (final === null) return { resultado: "rechazada", camposCorregidos: [] }
+): { resultado: ResultadoPropuesta; camposCorregidos: string[]; valorFinal: Record<string, unknown> | null } {
+  if (final === null) return { resultado: "rechazada", camposCorregidos: [], valorFinal: null }
   const camposCorregidos = campos.filter((c) => !igual(propuesto[c] ?? null, final[c] ?? null))
-  return { resultado: camposCorregidos.length === 0 ? "acierto" : "corregida", camposCorregidos }
+  if (camposCorregidos.length === 0) return { resultado: "acierto", camposCorregidos, valorFinal: null }
+  const valorFinal = Object.fromEntries(camposCorregidos.map((c) => [c, final[c] ?? null]))
+  return { resultado: "corregida", camposCorregidos, valorFinal }
 }

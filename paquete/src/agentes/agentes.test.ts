@@ -320,6 +320,7 @@ describe("crearAgentes", () => {
       total: 10,
       campos_corregidos: ["eleccion"],
       comentario: "Ojo.",
+      valor_final: null,
     })
     const mal = cliente({ errorInsert: "permiso" })
     await expect(
@@ -350,16 +351,23 @@ describe("medir el éxito", () => {
     expect(compararPropuesta(propuesto, { ...propuesto, lineas: [{ p: 1 }] }, ["cliente", "kilos", "lineas"])).toEqual({
       resultado: "acierto",
       camposCorregidos: [],
+      valorFinal: null,
     })
     expect(compararPropuesta(propuesto, { ...propuesto, kilos: 90 }, ["cliente", "kilos"])).toEqual({
       resultado: "corregida",
       camposCorregidos: ["kilos"],
+      valorFinal: { kilos: 90 },
     })
     expect(compararPropuesta(propuesto, { cliente: "C-1" }, ["kilos"])).toEqual({
       resultado: "corregida",
       camposCorregidos: ["kilos"],
+      valorFinal: { kilos: null },
     })
-    expect(compararPropuesta(propuesto, null, ["kilos"])).toEqual({ resultado: "rechazada", camposCorregidos: [] })
+    expect(compararPropuesta(propuesto, null, ["kilos"])).toEqual({
+      resultado: "rechazada",
+      camposCorregidos: [],
+      valorFinal: null,
+    })
   })
   it("columnasDeMedida: comprueba y limpia", () => {
     expect(columnasDeMedida({ resultado: "acierto" })).toEqual({
@@ -369,6 +377,7 @@ describe("medir el éxito", () => {
       total: null,
       campos_corregidos: null,
       comentario: null,
+      valor_final: null,
     })
     expect(columnasDeMedida({ resultado: "acierto", etapa: "despues", comentario: "   " })).toMatchObject({
       etapa: "despues",
@@ -378,5 +387,15 @@ describe("medir el éxito", () => {
     expect(() => columnasDeMedida({ resultado: "corregida", aciertos: 11, total: 10 })).toThrow("no cuadran")
     expect(() => columnasDeMedida({ resultado: "corregida", total: 0 })).toThrow("no cuadran")
     expect(() => columnasDeMedida({ resultado: "acierto", comentario: "x".repeat(2001) })).toThrow("2000")
+  })
+  it("columnasDeMedida: el valor final de lo corregido (GRL-1089)", () => {
+    expect(columnasDeMedida({ resultado: "corregida", valorFinal: { kilos: 90 } })).toMatchObject({
+      valor_final: { kilos: 90 },
+    })
+    expect(columnasDeMedida({ resultado: "corregida", valorFinal: {} })).toMatchObject({ valor_final: null })
+    expect(() => columnasDeMedida({ resultado: "corregida", valorFinal: [1] as never })).toThrow("lista de campos")
+    expect(() => columnasDeMedida({ resultado: "corregida", valorFinal: { t: "x".repeat(15001) } })).toThrow(
+      "demasiado largo",
+    )
   })
 })

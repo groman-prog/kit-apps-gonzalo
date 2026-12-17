@@ -14,6 +14,7 @@ import type { Vista } from "../../registry/kit/conmutador-vista"
 export function PaginaComponentes() {
   const [vista, setVista] = useState<Vista>("lista")
   const [comentario, setComentario] = useState("")
+  const [corregida, setCorregida] = useState(false)
   return (
     <Cascaron migas={[{ etiqueta: "Componentes" }]}>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -82,7 +83,16 @@ export function PaginaComponentes() {
           </section>
           <section className="flex flex-col gap-3">
             <h2 className="text-sm font-semibold">Comentar la propuesta de la IA</h2>
-            <ComentarPropuesta valor={comentario} alCambiar={setComentario} />
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="inline-flex h-8 items-center justify-center rounded-md border border-border bg-background px-3 text-sm hover:bg-muted max-sm:h-11"
+                onClick={() => setCorregida((v) => !v)}
+              >
+                {corregida ? "Volver a la propuesta" : "Corregir la propuesta"}
+              </button>
+              <ComentarPropuesta valor={comentario} alCambiar={setComentario} pedir={corregida} />
+            </div>
           </section>
         </div>
       </div>

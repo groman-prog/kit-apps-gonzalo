@@ -37,3 +37,24 @@ test("al cancelar con cambios avisa antes de perderlos (FO8); el máximo se dice
   await expect(page.getByRole("dialog")).toHaveCount(0)
   await expect(page.getByText(/^Comentario:/)).toHaveCount(0)
 })
+
+test("al corregir la propuesta se abre solo y pregunta qué estaba mal; se cierra sin escribir (GRL-1089)", async ({ page }) => {
+  await page.goto("/componentes")
+  await page.getByRole("button", { name: "Corregir la propuesta" }).click()
+  const dialogo = page.getByRole("dialog", { name: "¿Qué estaba mal en la propuesta?" })
+  await expect(dialogo).toBeVisible()
+  await expect(dialogo.getByRole("textbox", { name: "Comentario" })).toBeFocused()
+  await dialogo.getByRole("button", { name: "Ahora no" }).click()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  await expect(page.getByText(/^Comentario:/)).toHaveCount(0)
+
+  // Al volver a corregir se pregunta otra vez; con comentario guardado, ya no.
+  await page.getByRole("button", { name: "Volver a la propuesta" }).click()
+  await page.getByRole("button", { name: "Corregir la propuesta" }).click()
+  await dialogo.getByRole("textbox", { name: "Comentario" }).fill("La fecha era la de carga.")
+  await dialogo.getByRole("button", { name: "Guardar comentario" }).click()
+  await expect(page.getByText("Comentario: La fecha era la de carga.")).toBeVisible()
+  await page.getByRole("button", { name: "Volver a la propuesta" }).click()
+  await page.getByRole("button", { name: "Corregir la propuesta" }).click()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+})
