@@ -98,24 +98,50 @@ export function configEfectiva(
   }
 }
 
-export type MotivoParada = "apagado" | "tope_gasto"
+export type MotivoParada = "apagado" | "tope_gasto" | "modelo"
 
-/** ¿Puede trabajar? Apagado desde Control Center o con el gasto de hoy en el tope: no se llama al modelo. */
+/**
+ * Modelos que sirven para los agentes (GRL-1097, 17 dic 2026). Los agentes piden la respuesta con una herramienta de
+ * función en Chat Completions de la pasarela de Lovable, y no todos los modelos la admiten: los GPT-6 solo admiten
+ * `tools: []` ahí (contratos de `@lovable.dev/ai-gateway` 0.3.6), así que fallaban con un 400 de madrugada. Lista de
+ * los que sí: GPT-5 (5.4, 5.5, 5.6 Luna, Sol y Terra…), `openai/chat-latest` y los Gemini de texto. Un modelo nuevo
+ * no sirve hasta que se comprueba y se añade aquí (y en la puerta `agentes-control-center` del molde).
+ */
+export const PREFIJOS_MODELO_AGENTES = ["openai/gpt-5", "openai/chat-latest", "google/gemini-"] as const
+
+/** ¿Sirve este modelo para los agentes? Ni de imagen, voz, vídeo ni incrustaciones, aunque empiecen igual. */
+export function modeloAdmiteHerramientas(modelo: string): boolean {
+  const m = modelo.trim().toLowerCase()
+  if (/(image|tts|embedding|transcribe|veo)/.test(m)) return false
+  return PREFIJOS_MODELO_AGENTES.some((p) => m.startsWith(p))
+}
+
+/** Por qué no se acepta un modelo, en llano, para Control Center y para el rastro. */
+export function mensajeModeloNoVale(modelo: string): string {
+  return `El modelo ${modelo.trim()} no sirve para los agentes: no admite la respuesta con herramienta (los GPT-6 no la admiten). Elige un GPT-5.6 o un Gemini.`
+}
+
+/**
+ * ¿Puede trabajar? Apagado desde Control Center, con un modelo que no sirve o con el gasto de hoy en el tope: no se
+ * llama al modelo.
+ */
 export function puedeEjecutar(
-  config: Pick<ConfigEfectiva, "activo" | "topeGastoDiaMicros">,
+  config: Pick<ConfigEfectiva, "activo" | "topeGastoDiaMicros"> & { modelo?: string },
   gastoHoyMicros: number,
 ): { ok: true } | { ok: false; motivo: MotivoParada } {
   if (!config.activo) return { ok: false, motivo: "apagado" }
+  if (config.modelo !== undefined && !modeloAdmiteHerramientas(config.modelo)) return { ok: false, motivo: "modelo" }
   if (config.topeGastoDiaMicros !== null && gastoHoyMicros >= config.topeGastoDiaMicros)
     return { ok: false, motivo: "tope_gasto" }
   return { ok: true }
 }
 
 /** Lo que se le dice a la persona cuando el agente no trabaja. */
-export function mensajeDeParada(motivo: MotivoParada): string {
-  return motivo === "apagado"
-    ? "Este agente de IA está apagado. Se puede seguir sin él."
-    : "Este agente de IA ha llegado a su tope de gasto de hoy. Se puede seguir sin él."
+export function mensajeDeParada(motivo: MotivoParada, modelo?: string): string {
+  if (motivo === "apagado") return "Este agente de IA está apagado. Se puede seguir sin él."
+  if (motivo === "modelo")
+    return `${mensajeModeloNoVale(modelo ?? "elegido")} Mientras, se sigue sin la IA.`
+  return "Este agente de IA ha llegado a su tope de gasto de hoy. Se puede seguir sin él."
 }
 
 /** Cabecera del bloque de instrucciones de Control Center dentro del texto que recibe el modelo. */
