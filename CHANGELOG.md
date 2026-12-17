@@ -14,6 +14,16 @@ Reglas:
   cuatro apps con el kit de la carpeta). Su resumen va en «## Prueba» de la PR.
 - «Se ve: sí» quiere decir que la tanda que lo lleve a las apps necesita capturas a 390 y 1440.
 
+## 1.6.0 (17 dic 2026)
+
+- GRL-1089 (aprendizaje de los agentes, sí de Gonzalo del 17 dic 2026, GRL-1085): cada corrección dice qué era lo
+  correcto y quién la hizo. En el paquete: `Medida.valorFinal` (`kit-apps-gonzalo/agentes`; `compararPropuesta` lo da
+  hecho) y `ComentarPropuesta` con `pedir`, que abre solo el recuadro al corregir o rechazar, sin obligar
+  (`kit-apps-gonzalo/agentes-pantalla`). En el molde: la migración `20261217000112_agentes_aprendizaje.sql`
+  (`agente_decision.valor_final`; los casos para Control Center traen el valor final y el correo de quien corrigió),
+  con su deshacer y su prueba. La receta `agente-nuevo` lo cuenta. Se ve: sí (el recuadro se abre solo). En las apps
+  con agentes: copiar la migración, pasar `valorFinal` y `pedir` en la pantalla donde se revisa.
+
 ## 1.5.0 (15 dic 2026)
 
 - GRL-1051: franja «Tienes una respuesta a tu reporte» y cierre de reportes a los 7 días sin contestar, desde Core Arrebola

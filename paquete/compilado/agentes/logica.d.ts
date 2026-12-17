@@ -97,7 +97,14 @@ export type Medida = {
     camposCorregidos?: readonly string[];
     /** La opinión de quien revisó, sin nombres de personas. Vacío cuenta como sin comentario. */
     comentario?: string | null;
+    /**
+     * Cómo dejó la persona los campos que corrigió ({ campo: valor }), para saber qué era lo correcto (GRL-1089). Sin
+     * datos personales: quítalos aquí como en el rastro. `compararPropuesta` lo da hecho.
+     */
+    valorFinal?: Record<string, unknown> | null;
 };
+/** Tamaño máximo del valor final, en caracteres de JSON (la base admite hasta unos 20 kB). */
+export declare const MAX_VALOR_FINAL = 15000;
 export declare const MAX_COMENTARIO = 2000;
 /** Comprueba la definición de éxito de un agente. Devuelve el motivo del error o null si vale. */
 export declare function errorDeExito(exito: Exito | undefined): string | null;
@@ -105,9 +112,11 @@ export declare function errorDeExito(exito: Exito | undefined): string | null;
 export declare function columnasDeMedida(medida: Medida): Record<string, unknown>;
 /**
  * Compara lo que propuso el agente con lo que quedó al final, campo a campo. Sin final, la propuesta no se usó:
- * «rechazada». Si coincide en todos los campos, «acierto»; si no, «corregida» con los campos que cambiaron.
+ * «rechazada». Si coincide en todos los campos, «acierto»; si no, «corregida» con los campos que cambiaron y, en
+ * `valorFinal`, cómo quedaron esos campos (GRL-1089). Se pasa tal cual a la medida de `registrarDecision`.
  */
 export declare function compararPropuesta(propuesto: Record<string, unknown>, final: Record<string, unknown> | null, campos: readonly string[]): {
     resultado: ResultadoPropuesta;
     camposCorregidos: string[];
+    valorFinal: Record<string, unknown> | null;
 };

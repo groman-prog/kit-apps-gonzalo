@@ -93,10 +93,19 @@ Claude Code que Gonzalo lanza a mano) para proponer instrucciones nuevas.
   - `camposCorregidos`: qué cambió la persona;
   - `aciertos` y `total`, si la propuesta tiene varias filas (por ejemplo, 48 de 50 bien);
   - `comentario`, hasta 2.000 caracteres;
+  - `valorFinal` (GRL-1089): cómo dejó la persona los campos que corrigió (`{ campo: valor }`), sin datos
+    personales; `compararPropuesta` lo da hecho;
   - `etapa`: `revision` por defecto, o `despues` para lo que confirman más tarde los datos de la app.
+- **Quién corrigió**: `registrarDecision` guarda la persona que decide (`quien`). Los casos para Control Center traen
+  su correo en `corregido_por` (sí de Gonzalo del 17 dic 2026); el resumen, que leen los bots, no.
+- **Pedir el porqué** (GRL-1089): `ComentarPropuesta` con `pedir` a verdadero en cuanto la persona corrige o rechaza.
+  Si aún no hay comentario, el recuadro se abre solo y pregunta «¿Qué estaba mal en la propuesta?». No obliga: se
+  cierra con «Ahora no».
 - **Lo que manda la app**: el resumen añade a cada agente `que_es_acierto`, por día las decisiones, aciertos,
   corregidas, rechazadas y filas bien de cada total, por versión lo mismo (90 días), los campos más corregidos y el
   número de comentarios (35 días). Sin el texto de los comentarios: el resumen también lo leen los bots.
+- **La migración del molde** `…_agentes_aprendizaje.sql` añade `agente_decision.valor_final` y estos dos campos a los
+  casos.
 - **Los casos**: la puerta `agentes-control-center` tiene la acción `casos` (`{ accion: "casos", clave, filtro,
   limite }`; filtro `todas`, `aciertos`, `corregidas`, `rechazadas` o `fallos`; como mucho 50). Devuelve cada caso
   con su entrada y salida (lo que guarda el `rastro`, ya sin datos de personas), sus decisiones y sus comentarios.
@@ -161,4 +170,5 @@ Vale para cualquier agente hecho con esta receta, sin código propio en Control 
 
 - «Probar con casos pasados»: repetir los últimos casos resueltos con unas instrucciones candidatas antes de
   activarlas (tope de 2 créditos por prueba, sí de Gonzalo del 12 dic 2026).
-- El mejorador: receta `mejorar-agente` para Claude Code y propuestas pendientes en Control Center que solo deja él.
+- El mejorador (GRL-1091): receta `mejorar-agente` y una tarea de Claude los lunes que deja los asuntos de aprendizaje
+  de cada agente en Control Center (GRL-1090). Plan aprobado el 17 dic 2026 en GRL-1085.

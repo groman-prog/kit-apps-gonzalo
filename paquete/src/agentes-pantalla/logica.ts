@@ -7,6 +7,10 @@ export const TEXTOS_COMENTAR = {
   boton: "Comentar la propuesta",
   cambiar: "Cambiar el comentario",
   titulo: "Comentar la propuesta de la IA",
+  tituloPedir: "¿Qué estaba mal en la propuesta?",
+  ayudaPedir:
+    "Si puedes, cuéntalo: así la IA acierta la próxima vez. Sin nombres de personas. Puedes cerrar sin escribir.",
+  cerrarPedir: "Ahora no",
   etiqueta: "Comentario",
   ayuda: "Qué ha fallado o qué debería tener en cuenta la próxima vez. Sin nombres de personas.",
   guardar: "Guardar comentario",
@@ -14,6 +18,14 @@ export const TEXTOS_COMENTAR = {
   cancelar: "Cancelar",
   guardado: "Comentario:",
 } as const
+
+/**
+ * Si hay que abrir solo el recuadro (GRL-1089): cuando la persona acaba de corregir o rechazar la propuesta
+ * (`pedir` pasa a verdadero) y aún no hay comentario. No obliga: se puede cerrar sin escribir.
+ */
+export function abrirAlPedir(antes: boolean, ahora: boolean, comentario: string): boolean {
+  return !antes && ahora && limpiarComentario(comentario) === ""
+}
 
 /** El comentario tal como se guarda: sin espacios en los bordes; vacío es «sin comentario». */
 export function limpiarComentario(texto: string): string {

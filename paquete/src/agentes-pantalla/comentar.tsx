@@ -6,7 +6,14 @@ import { useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
 import { AvisoCambiosSinGuardar, claseControl } from "../formulario/formulario.js"
-import { MAX_COMENTARIO_PANTALLA, TEXTOS_COMENTAR, errorComentario, limpiarComentario, resumenComentario } from "./logica.js"
+import {
+  MAX_COMENTARIO_PANTALLA,
+  TEXTOS_COMENTAR,
+  abrirAlPedir,
+  errorComentario,
+  limpiarComentario,
+  resumenComentario,
+} from "./logica.js"
 
 export type PropsComentarPropuesta = {
   /** El comentario guardado ("" si no hay). */
@@ -14,6 +21,11 @@ export type PropsComentarPropuesta = {
   alCambiar: (comentario: string) => void
   disabled?: boolean
   className?: string
+  /**
+   * Verdadero cuando la persona ha corregido o rechazado la propuesta (GRL-1089). Al pasar a verdadero, si no hay
+   * comentario, el recuadro se abre solo y pregunta qué estaba mal. No obliga: se cierra con «Ahora no».
+   */
+  pedir?: boolean
 }
 
 const BOTON =
@@ -21,8 +33,10 @@ const BOTON =
 const BOTON_PRINCIPAL =
   "inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 max-sm:h-11"
 
-export function ComentarPropuesta({ valor, alCambiar, disabled, className = "" }: PropsComentarPropuesta) {
+export function ComentarPropuesta({ valor, alCambiar, disabled, className = "", pedir = false }: PropsComentarPropuesta) {
   const [abierto, setAbierto] = useState(false)
+  const [pedido, setPedido] = useState(false)
+  const pedirAntes = useRef(pedir)
   const [borrador, setBorrador] = useState(valor)
   const [avisoSalir, setAvisoSalir] = useState(false)
   const idTitulo = useId()
@@ -38,10 +52,12 @@ export function ComentarPropuesta({ valor, alCambiar, disabled, className = "" }
 
   const abrir = () => {
     setBorrador(valor)
+    setPedido(false)
     setAbierto(true)
   }
   const cerrar = () => {
     setAbierto(false)
+    setPedido(false)
     setAvisoSalir(false)
     boton.current?.focus()
   }
@@ -51,6 +67,15 @@ export function ComentarPropuesta({ valor, alCambiar, disabled, className = "" }
     alCambiar(limpiarComentario(texto))
     cerrar()
   }
+
+  useEffect(() => {
+    const antes = pedirAntes.current
+    pedirAntes.current = pedir
+    if (disabled || !abrirAlPedir(antes, pedir, valor)) return
+    setBorrador("")
+    setPedido(true)
+    setAbierto(true)
+  }, [pedir, valor, disabled])
 
   useEffect(() => {
     if (!abierto) return
@@ -87,14 +112,14 @@ export function ComentarPropuesta({ valor, alCambiar, disabled, className = "" }
                 className="flex w-full max-w-md flex-col gap-3 rounded-md border border-border bg-background p-4 text-foreground"
               >
                 <h2 id={idTitulo} className="text-base font-semibold">
-                  {TEXTOS_COMENTAR.titulo}
+                  {pedido ? TEXTOS_COMENTAR.tituloPedir : TEXTOS_COMENTAR.titulo}
                 </h2>
                 <div className="flex flex-col gap-1">
                   <label htmlFor={idCampo} className="text-sm font-medium text-foreground">
                     {TEXTOS_COMENTAR.etiqueta}
                   </label>
                   <p id={idAyuda} className="text-sm text-muted-foreground">
-                    {TEXTOS_COMENTAR.ayuda}
+                    {pedido ? TEXTOS_COMENTAR.ayudaPedir : TEXTOS_COMENTAR.ayuda}
                   </p>
                   <textarea
                     ref={campo}
@@ -120,7 +145,7 @@ export function ComentarPropuesta({ valor, alCambiar, disabled, className = "" }
                     </button>
                   ) : null}
                   <button type="button" className={BOTON} onClick={pedirCerrar}>
-                    {TEXTOS_COMENTAR.cancelar}
+                    {pedido ? TEXTOS_COMENTAR.cerrarPedir : TEXTOS_COMENTAR.cancelar}
                   </button>
                   <button type="button" className={BOTON_PRINCIPAL} disabled={!hayCambios || Boolean(error)} onClick={() => guardar(borrador)}>
                     {TEXTOS_COMENTAR.guardar}
