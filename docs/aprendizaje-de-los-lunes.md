@@ -17,7 +17,7 @@ en sesiones: nadie cambia instrucciones ni código de un agente por su cuenta.
   - CSE `a0ec5283-0f6c-41c1-8bc8-b81f724f856e`: facturas por correo (cuando tenga las tablas comunes, GRL-952).
   - Si una app nueva tiene `agente_decision`, entra sola: mira las cuatro con `query_database`.
 - Asuntos: tabla `aprendizaje_asunto` de Control Center (Lovable `4429b7e5-1117-44e0-9b46-5af11ad1448e`). La app de
-  cada asunto es la fila de `aplicaciones` con ese nombre («Core Arrebola», «Terrats», «CSE Singular Stays»).
+  cada asunto es la fila de `aplicaciones` con ese nombre («Core Arrebola», «App Terrats», «CSE Singular Stays»).
 - Tarea del plan: GRL-1085. Tarea de esta receta: GRL-1091.
 
 La ventana son los 7 días anteriores a la hora en que corre.
@@ -27,7 +27,7 @@ La ventana son los 7 días anteriores a la hora en que corre.
 En cada app, solo leyendo:
 
 ```sql
-select e.agente, d.id, d.creado_en, d.resultado, d.etapa, d.campos_corregidos, d.valor_final, d.comentario,
+select e.agente, e.id as ejecucion, d.creado_en, d.resultado, d.etapa, d.campos_corregidos, d.valor_final, d.comentario,
        e.entrada, e.salida
 from agente_decision d
 join agente_ejecucion e on e.id = d.ejecucion_id
@@ -64,7 +64,7 @@ Una fila por asunto. Se escribe con `query_database` en Control Center y se comp
 insert into public.aprendizaje_asunto (app_id, agente, patron, titulo, que_pasa, donde, recomendacion, veces, casos,
   primera_vez, ultima_vez)
 values ((select id from public.aplicaciones where nombre = '<app>'), '<clave del agente>', '<patron>', '<título>',
-  '<qué pasa>', '<donde>', '<recomendación>', <n>, array['<id de decisión>', …], '<primera>', '<última>')
+  '<qué pasa>', '<donde>', '<recomendación>', <n>, array['<id de ejecución>', …], '<primera>', '<última>')
 on conflict (app_id, agente, patron) do update set
   titulo = excluded.titulo, que_pasa = excluded.que_pasa, donde = excluded.donde,
   recomendacion = excluded.recomendacion,
@@ -77,7 +77,7 @@ on conflict (app_id, agente, patron) do update set
   actualizado_en = now();
 ```
 
-- `veces` suma solo los casos nuevos: antes de escribir, quita los ids de decisión que ya están en `casos`.
+- `veces` suma solo los casos nuevos: antes de escribir, quita los ids de ejecución que ya están en `casos`.
 - Un asunto **resuelto** que vuelve a pasar se reabre (el arreglo no funcionó). Uno **descartado** no se reabre nunca:
   solo se le suman los casos.
 - Textos en español llano y cortos: `titulo` en una frase, `que_pasa` con lo que hace mal y cuántas veces,
