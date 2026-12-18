@@ -9,7 +9,8 @@ Sin el sí de Gonzalo solo vale **añadir** sin tocar lo que ya hay: tablas, col
 
 1. **Mira el esquema real** en `drizzle/migrations/`, si existe, y en `supabase/migrations/`. Nunca escribas en `drizzle/`.
 2. **Migración** en `supabase/migrations/AAAAMMDDHHMMSS_<grl>_<qué>.sql`:
-   - nombre de 14 cifras, como las demás;
+   - nombre de 14 cifras, como las demás; antes de subirla, trae `main` y mira los archivos de `supabase/migrations/` de las PR abiertas del repo: si otra usa la misma hora o redefine la misma función, cambia la tuya y dilo en la PR;
+   - antes de escribir una tabla nueva, lee las pruebas comunes de `supabase/tests/` que recorren todas las tablas (`git grep -n -l "pg_class\|pg_tables\|information_schema.tables" supabase/tests/`) y dale desde el principio lo que exigen (por ejemplo `superadmin_leer` en Core o la política de cuentas bloqueadas en Terrats);
    - SQL que se puede repetir: `create … if not exists`, `drop policy if exists` + `create policy`, `create or replace function`;
    - cada tabla nueva con RLS forzada y sus políticas; si la app tiene la política restrictiva de cuentas bloqueadas, añádela también;
    - funciones `security definer` con `set search_path = public`.
