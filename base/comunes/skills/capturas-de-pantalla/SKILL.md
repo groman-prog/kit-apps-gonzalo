@@ -22,4 +22,6 @@ description: Receta para recorrer y fotografiar las pantallas de una app de Gonz
    - Si la página hace scroll dentro de un contenedor, pasa un `alto` mayor.
    - Las que veas solo tú, a escala 1. Las que verá una persona, a escala 2.
 5. **Mirar las fotos antes de subirlas.** Que no salgan datos reales, ni avisos de error, ni la pantalla vacía cuando no debería.
+   - **Además de la foto, usa lo nuevo** en la misma prueba, a 390 y a 1440: abre la ventana o el desplegable, pulsa sus botones con un clic normal (`click()`, sin `force: true` ni `dispatchEvent`, que se saltan lo que esté tapado) y comprueba qué pasa después.
+   - **Un aviso nuevo se tiene que ver sin abrir ni desplazar nada:** compruébalo con `toBeInViewport()`.
 6. **Nunca** importes `kit-apps-gonzalo/e2e` desde `src/`: «Sigue la Base» lo pone en rojo.
