@@ -11,3 +11,4 @@
 10. Mejor borrar que acumular: lo que deja de usarse se quita.
 11. Lo visual sigue docs/guia.md (uso común) y docs/diseno.md (identidad de la app), y nada más.
 12. Algo está hecho cuando se ha probado en la app publicada, no cuando compila.
+13. Si el cambio sustituye una regla, busca antes las pruebas y los datos de ejemplo que fijan la vieja (`git grep`), pásalos a la nueva en la misma PR y di cuáles en «## Prueba». Si falla una prueba que no habla de esa regla, es un fallo del cambio: se arregla el código, no la prueba.
