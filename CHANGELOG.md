@@ -16,6 +16,12 @@ Reglas:
 
 ## 1.7.0 (17 dic 2026)
 
+- GRL-1028 (repaso de los viernes del 18 dic, cinco «Sí, adelante» de Gonzalo ese mismo día): solo textos de lo común.
+  La receta `capturas-de-pantalla` dice cómo pasar `comprobar` y `e2e` en el entorno de Claude y cómo contestar las
+  funciones de servidor y los roles sin páginas temporales; la receta `base-de-datos` manda mirar antes las pruebas que
+  recorren todas las tablas y las migraciones de las PR abiertas; y los datos comunes suman el 403 de `bun install` con
+  el kit y el lint de lo cambiado cuando el de `main` ya falla. El paquete no cambia. Se ve: no. En las apps: la próxima
+  tanda de comunes (hasta entonces, «Sigue la Base» solo avisa).
 - GRL-1097 (los agentes no respondían en Core Arrebola con GPT-6): los modelos GPT-6 no admiten la respuesta con
   herramienta que usan los agentes, y la pasarela contestaba 400. En el paquete (`kit-apps-gonzalo/agentes`):
   `modeloAdmiteHerramientas` y `PREFIJOS_MODELO_AGENTES` (GPT-5.x, chat-latest y Gemini de texto);

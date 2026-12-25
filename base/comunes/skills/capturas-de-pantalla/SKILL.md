@@ -9,11 +9,15 @@ description: Receta para recorrer y fotografiar las pantallas de una app de Gonz
    - Este entorno no tiene IPv6.
    - La primera vez puede tardar hasta 4 minutos. Arráncalo aparte y espera a que dé 200 antes de lanzar Playwright.
 2. **Navegador.** Si el Playwright del proyecto no encuentra su Chromium, lanza con `executablePath: "/opt/pw-browsers/chromium"` en una configuración local que no se sube.
+   - Vale igual para `npm run comprobar` y `bun run e2e`: no busques otra salida.
+   - La configuración local va **dentro** de la carpeta de la app (fuera rompe su `webServer`), por ejemplo `playwright.entorno.local.ts`, y se esconde de git solo en tu copia: `echo playwright.entorno.local.ts >> .git/info/exclude`.
+   - Dentro: importa la configuración de la app, cambia `use.launchOptions.executablePath` y pon el `webServer` en `--host 127.0.0.1`. Lánzala con `bunx playwright test --config playwright.entorno.local.ts <spec>`.
 3. **Entrar sin cuenta.** Usa `entrarConSesionDeMentira(page, { tablas, rpc })` de `kit-apps-gonzalo/e2e`, antes del primer `page.goto`.
    - **Roles:** con las filas inventadas que lea la app; por ejemplo, `user_roles` con el id de `USUARIO_DE_MENTIRA`. Mira en `src/lib/sesion*` de dónde lee los roles.
    - **Datos:** solo inventados, nunca de producción. Huéspedes, trabajadores, limpiadoras y propietarios, con nombres inventados.
    - **Escrituras:** el `registro` que devuelve dice qué ha intentado escribir la app.
-   - **Funciones de servidor:** lo que la pantalla lee por ahí no se cubre. Dilo en «## Prueba».
+   - **Funciones de servidor:** la sesión de mentira no las cubre. Contéstalas en la misma prueba con `page.route("**/_serverFn/**", …)` y un JSON con los datos inventados; no montes una página o una ruta temporal. El formato de la respuesta que ya funcionó está en terrats PR 175 y cse-singular-stays PR 121 (`{ result }`, con `context` si la app lo pide): cópialo de ahí, no lo adivines. Lo que aun así quede sin ver, dilo en «## Prueba».
+   - **`rpcPorDefecto` contesta lo mismo a todas las funciones**, también a `es_superadmin`, `es_admin` o `tiene_rol`. Para ver la pantalla de un rol que no es administrador, contesta esas funciones a mano en `rpc`.
 4. **Fotos.** `capturar(page, "<pantalla>", { carpeta })` hace `<pantalla>-390.png` y `<pantalla>-1440.png`.
    - Si la página hace scroll dentro de un contenedor, pasa un `alto` mayor.
    - Las que veas solo tú, a escala 1. Las que verá una persona, a escala 2.
