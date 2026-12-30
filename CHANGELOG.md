@@ -16,6 +16,10 @@ Reglas:
 
 ## 1.7.0 (17 dic 2026)
 
+- GRL-1194: el molde vuelve a pasar `scripts/probar-molde.sh`. La prueba que compara la lista de modelos de su función
+  `agentes-control-center` con la del paquete pasa al kit (`scripts/molde.test.ts`), porque solo aquí están las dos; el
+  molde se pone al día con la Base v4 y lo común; y el guion pone los workflows de los agentes, que en una app pega
+  Gonzalo. El paquete no cambia. Se ve: no. En las apps: nada.
 - GRL-1192 (sí de Gonzalo del 30 dic 2026): en el molde, la función `agentes-control-center` acepta además el modelo
   `claude-proyecto` («Claude, en pruebas»: Claude desde el proyecto de la app, sin la IA de Lovable), solo con «propone» y
   sin topes ni precios. El paquete no cambia. Se ve: no. En las apps con un agente así (CSE): copiar el cambio de

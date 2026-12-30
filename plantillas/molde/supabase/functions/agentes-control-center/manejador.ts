@@ -194,7 +194,10 @@ export function leerPeticionCasos(campos: Record<string, unknown>): PeticionCaso
   return { clave, filtro: filtro as FiltroCasos, limite };
 }
 
-async function manejarCasos(campos: Record<string, unknown>, deps: Dependencias): Promise<Response> {
+async function manejarCasos(
+  campos: Record<string, unknown>,
+  deps: Dependencias,
+): Promise<Response> {
   if (Object.keys(campos).some((k) => !CAMPOS_CASOS.includes(k))) {
     return responder(400, { error: "Campos desconocidos." });
   }
