@@ -16,6 +16,10 @@ Reglas:
 
 ## 1.7.0 (17 dic 2026)
 
+- GRL-1192 (sí de Gonzalo del 30 dic 2026): en el molde, la función `agentes-control-center` acepta además el modelo
+  `claude-proyecto` («Claude, en pruebas»: Claude desde el proyecto de la app, sin la IA de Lovable), solo con «propone» y
+  sin topes ni precios. El paquete no cambia. Se ve: no. En las apps con un agente así (CSE): copiar el cambio de
+  `manejador.ts` con su prueba.
 - GRL-1028 (repaso de los viernes del 18 dic, cinco «Sí, adelante» de Gonzalo ese mismo día): solo textos de lo común.
   La receta `capturas-de-pantalla` dice cómo pasar `comprobar` y `e2e` en el entorno de Claude y cómo contestar las
   funciones de servidor y los roles sin páginas temporales; la receta `base-de-datos` manda mirar antes las pruebas que

@@ -138,6 +138,9 @@ Vale para cualquier agente hecho con esta receta, sin código propio en Control 
   - Debajo, las versiones, con «Volver a esta» y «Reenviar» si una no llegó a la app. Nada se borra.
 - **Modelos.** Solo los de `modelos_ia` con `permitido` y retención cero. Un modelo nuevo se añade con una migración de
   Control Center, con su precio del catálogo de la pasarela de Lovable y la fecha en que se leyó.
+- **«Claude, en pruebas».** Un agente puede ser Claude trabajando desde el proyecto de la app, sin la IA de Lovable:
+  `tipo` `claude_en_pruebas` y `modelo` `claude-proyecto`, solo «propone» y sin topes ni precios. No pasa por
+  `crearAgente`; la puerta `agentes-control-center` acepta sus ajustes (GRL-1189 y GRL-1192).
 - **Éxito y casos.** La ficha enseña qué es un acierto, la tasa por semana y por versión, los campos más corregidos,
   los comentarios y el coste por acierto, y la lista de casos con su detalle, leída de la app.
 - **Avisos en «Pendiente de ti».** Salen y desaparecen solos:
