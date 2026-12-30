@@ -105,6 +105,12 @@ export function modeloAdmiteHerramientas(modelo: string): boolean {
   return PREFIJOS_MODELO_AGENTES.some((p) => m.startsWith(p));
 }
 
+/**
+ * GRL-1192: «Claude, en pruebas»: Claude trabajando desde el proyecto de la app, sin la IA de Lovable. No es un modelo de
+ * la pasarela: solo vale con «propone» y sin topes ni precios. Control Center solo lo manda a los agentes de ese tipo.
+ */
+export const MODELO_CLAUDE = "claude-proyecto";
+
 /** Comprueba el cuerpo de `configurar`. Devuelve los ajustes o el motivo del rechazo. */
 export function leerAjustes(campos: Record<string, unknown>): Ajustes | string {
   const clave = campos["clave"];
@@ -125,7 +131,8 @@ export function leerAjustes(campos: Record<string, unknown>): Ajustes | string {
     return "Modelo no válido.";
   }
   // GRL-1097: un modelo que no admite la respuesta con herramienta (los GPT-6) se rechaza aquí, al elegirlo.
-  if (!modeloAdmiteHerramientas(modelo)) {
+  const esClaude = modelo.trim() === MODELO_CLAUDE;
+  if (!esClaude && !modeloAdmiteHerramientas(modelo)) {
     return `El modelo ${modelo.trim()} no sirve para los agentes: no admite la respuesta con herramienta (los GPT-6 no la admiten). Elige un GPT-5.6 o un Gemini.`;
   }
   const instrucciones = campos["instrucciones"];
@@ -144,6 +151,16 @@ export function leerAjustes(campos: Record<string, unknown>): Ajustes | string {
   if (!enteroONulo(precioEntrada, 0, Number.MAX_SAFE_INTEGER))
     return "Precio de entrada no válido.";
   if (!enteroONulo(precioSalida, 0, Number.MAX_SAFE_INTEGER)) return "Precio de salida no válido.";
+  if (
+    esClaude &&
+    (autonomia !== "propone" ||
+      topeGasto !== null ||
+      topeTiempo !== null ||
+      precioEntrada !== null ||
+      precioSalida !== null)
+  ) {
+    return "Claude solo propone y va sin topes ni precios.";
+  }
   return {
     clave,
     version,

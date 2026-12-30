@@ -131,6 +131,37 @@ describe("agentes-control-center, manejador", () => {
       expect(modeloAdmiteHerramientas(m)).toBe(delPaquete(m));
   });
 
+  describe("Claude, en pruebas (GRL-1192)", () => {
+    const CLAUDE = {
+      ...AJUSTES,
+      modelo: "claude-proyecto",
+      tope_gasto_dia_micros: null,
+      tope_tiempo_ms: null,
+      precio_entrada_micros_millon: null,
+      precio_salida_micros_millon: null,
+    };
+
+    it("acepta claude-proyecto sin topes ni precios y lo guarda tal cual", async () => {
+      const { deps, configurar } = crear();
+      expect((await manejar(peticion(CLAUDE), deps)).status).toBe(200);
+      const { accion: _accion, ...esperado } = CLAUDE;
+      expect(configurar).toHaveBeenCalledWith(esperado);
+    });
+
+    it.each([
+      ["actuando solo", { autonomia: "actua" }],
+      ["con tope de gasto", { tope_gasto_dia_micros: 5000000 }],
+      ["con tope de tiempo", { tope_tiempo_ms: 60000 }],
+      ["con precio de entrada", { precio_entrada_micros_millon: 1 }],
+      ["con precio de salida", { precio_salida_micros_millon: 1 }],
+      ["con un nombre parecido", { modelo: "claude-proyecto-2" }],
+    ])("400 %s", async (_nombre, cambio) => {
+      const { deps, configurar } = crear();
+      expect((await manejar(peticion({ ...CLAUDE, ...cambio }), deps)).status).toBe(400);
+      expect(configurar).not.toHaveBeenCalled();
+    });
+  });
+
   it("200 y la versión: manda a la base los ajustes, con el modelo sin espacios", async () => {
     const { deps, configurar } = crear();
     const r = await manejar(peticion({ ...AJUSTES, modelo: " openai/gpt-5.6-luna " }), deps);
