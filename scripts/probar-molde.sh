@@ -49,6 +49,9 @@ paso "instalar" bun install
 # La sesión de mentira contesta todo lo de Supabase; nada sale de la prueba.
 printf 'VITE_SUPABASE_URL=https://molde-de-prueba.supabase.co\nVITE_SUPABASE_PUBLISHABLE_KEY=clave-de-mentira\n' > "$APP/.env.local"
 rm -rf "$APP/node_modules/kit-apps-gonzalo" && cp -R "$PAQUETE" "$APP/node_modules/kit-apps-gonzalo"
+# El molde no lleva los workflows de los agentes: los pega Gonzalo una vez en la app (README del molde, «Lo que solo
+# puede hacer Gonzalo»). Aquí se ponen como los pondría él; el resto de lo común tiene que venir al día en el molde.
+mkdir -p "$APP/.github/workflows" && cp "$KIT"/base/comunes/workflows/*.yml "$APP/.github/workflows/"
 paso "lo común al día" bun "$KIT/scripts/base-comprobar.ts" .
 paso "build" bun run build
 paso "tipos" bunx tsc --noEmit
