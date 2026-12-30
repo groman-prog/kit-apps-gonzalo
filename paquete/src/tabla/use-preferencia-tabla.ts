@@ -17,10 +17,14 @@ import {
 
 export const ESPERA_GUARDADO_MS = 500
 
+const SIN_FIJAS: readonly string[] = []
+const lista = (texto: string) => (texto ? texto.split("|") : [])
+
 export function usePreferenciaTabla({
   idTabla,
   ids,
   ocultasFabrica,
+  fijasFabrica = SIN_FIJAS,
   vistaFabrica = VISTA_VACIA,
   almacen = almacenNavegador,
   alFallar,
@@ -28,6 +32,8 @@ export function usePreferenciaTabla({
   idTabla: string
   ids: readonly string[]
   ocultasFabrica: readonly string[]
+  /** Columnas fijas de partida, además de la primera (GRL-1000). */
+  fijasFabrica?: readonly string[]
   /** Vista de partida y a la que vuelve «Restablecer vista». */
   vistaFabrica?: EstadoVista
   almacen?: AlmacenPreferencias
@@ -35,13 +41,14 @@ export function usePreferenciaTabla({
 }): [PreferenciaTabla, (cambio: (p: PreferenciaTabla) => PreferenciaTabla) => void] {
   const clave = clavePreferencia(idTabla)
   const vistaTexto = JSON.stringify(vistaFabrica)
-  const [pref, setPref] = useState<PreferenciaTabla>(() => ({ vista: vistaFabrica, columnas: { ...PREFERENCIA_VACIA.columnas, ocultas: [...ocultasFabrica] } }))
+  const [pref, setPref] = useState<PreferenciaTabla>(() => ({ vista: vistaFabrica, columnas: { ...PREFERENCIA_VACIA.columnas, ocultas: [...ocultasFabrica], fijas: [...fijasFabrica] } }))
   const usuario = useRef<string | null>(null)
   const listo = useRef(false)
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendiente = useRef<(() => void) | null>(null)
   const idsTexto = ids.join("|")
   const ocultasTexto = ocultasFabrica.join("|")
+  const fijasTexto = fijasFabrica.join("|")
 
   const conFabrica = useCallback(
     (valor: unknown): PreferenciaTabla => {
@@ -49,10 +56,10 @@ export function usePreferenciaTabla({
       const tiene = (k: string) => typeof valor === "object" && valor !== null && k in valor
       return {
         vista: tiene("vista") ? p.vista : (JSON.parse(vistaTexto) as EstadoVista),
-        columnas: tiene("columnas") ? p.columnas : { ...p.columnas, ocultas: ocultasTexto ? ocultasTexto.split("|") : [] },
+        columnas: tiene("columnas") ? p.columnas : { ...p.columnas, ocultas: lista(ocultasTexto), fijas: lista(fijasTexto) },
       }
     },
-    [idsTexto, ocultasTexto, vistaTexto],
+    [idsTexto, ocultasTexto, fijasTexto, vistaTexto],
   )
 
   useEffect(() => {
@@ -88,7 +95,7 @@ export function usePreferenciaTabla({
         pendiente.current = () => {
           pendiente.current = null
           const aGuardar = preferenciaParaGuardar(nueva)
-          const vacia = !hayCambiosVista(aGuardar.vista, JSON.parse(vistaTexto) as EstadoVista) && !hayCambiosColumnas(aGuardar.columnas, idsTexto.split("|"), ocultasTexto ? ocultasTexto.split("|") : [])
+          const vacia = !hayCambiosVista(aGuardar.vista, JSON.parse(vistaTexto) as EstadoVista) && !hayCambiosColumnas(aGuardar.columnas, idsTexto.split("|"), lista(ocultasTexto), lista(fijasTexto))
           escribirLocal(claveLocal(clave, usuario.current), vacia ? null : aGuardar)
           const hecho = vacia && almacen.borrar ? almacen.borrar(clave) : almacen.guardar(clave, vacia ? null : aGuardar)
           hecho.catch((error) => alFallar?.(error))
@@ -97,7 +104,7 @@ export function usePreferenciaTabla({
         return nueva
       })
     },
-    [almacen, clave, idsTexto, ocultasTexto, vistaTexto, alFallar],
+    [almacen, clave, idsTexto, ocultasTexto, fijasTexto, vistaTexto, alFallar],
   )
 
   // Al salir de la pantalla, lo que faltaba por guardar se guarda ya.

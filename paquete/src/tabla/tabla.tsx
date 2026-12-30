@@ -44,6 +44,7 @@ import {
   aplicarVista,
   calcularTotales,
   columnasAPintar,
+  cuantasPegadas,
   esNegativo,
   esAgrupable,
   fijasEnVigor,
@@ -78,6 +79,12 @@ export type ColumnaTabla<F, H = never> = ColumnaLogica<F> & {
   ancho?: number
   /** Oculta de fábrica: sale en el menú «Columnas», apagada. */
   oculta?: boolean
+  /**
+   * Fija de fábrica (GRL-1000): sale junto a la primera columna y nunca se quita por falta de ancho, tampoco en el móvil.
+   * Si no cabe pegada a la izquierda, se llega a ella desplazando la tabla de lado. Como mucho, tres con la primera
+   * (TA13). La persona puede soltarla en «Columnas». Quien ya tenía columnas guardadas en esa tabla conserva las suyas.
+   */
+  fija?: boolean
   /** Importancia en pantallas estrechas: 1 es la que más. Sin número, la que menos (TA21). */
   prioridad?: number
   /** Texto del total al pie. Si falta, el número con el formato del tipo. */
@@ -189,7 +196,8 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
   const fabricaVista = useMemo(() => vistaDeFabrica(JSON.parse(textoVistaInicial) as Partial<EstadoVista>), [textoVistaInicial])
   const ids = useMemo(() => columnas.map((c) => c.id), [columnas])
   const ocultasFabrica = useMemo(() => columnas.filter((c) => c.oculta).map((c) => c.id), [columnas])
-  const [pref, cambiarPref] = usePreferenciaTabla({ idTabla: id, ids, ocultasFabrica, vistaFabrica: fabricaVista, almacen, alFallar: alFallarPreferencias })
+  const fijasFabrica = useMemo(() => columnas.filter((c) => c.fija).map((c) => c.id), [columnas])
+  const [pref, cambiarPref] = usePreferenciaTabla({ idTabla: id, ids, ocultasFabrica, fijasFabrica, vistaFabrica: fabricaVista, almacen, alFallar: alFallarPreferencias })
   const { vista, columnas: estadoCol } = pref
   const cambiarVista = useCallback((f: (v: typeof vista) => typeof vista) => cambiarPref((p) => ({ ...p, vista: f(p.vista) })), [cambiarPref])
   const cambiarColumnas = useCallback((f: (c: typeof estadoCol) => typeof estadoCol) => cambiarPref((p) => ({ ...p, columnas: f(p.columnas) })), [cambiarPref])
@@ -233,7 +241,12 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
     return res
   }, [anchoCaja, columnas, estadoCol, anchoDe])
 
-  const pintadas = useMemo(() => columnasAPintar(columnas, estadoCol, quitadas), [columnas, estadoCol, quitadas])
+  // `fija` es aquí la que va pegada a la izquierda: las fijas que no caben pegadas se pintan a continuación (GRL-1000).
+  const pintadas = useMemo(() => {
+    const todas = columnasAPintar(columnas, estadoCol, quitadas)
+    const pegadas = cuantasPegadas(todas.filter((p) => p.fija).map((p) => anchoDe(p.columna)), anchoCaja)
+    return todas.map((p, i) => ({ ...p, fija: p.fija && i < pegadas }))
+  }, [columnas, estadoCol, quitadas, anchoDe, anchoCaja])
   const visiblesUsuario = useMemo(() => columnasAPintar(columnas, estadoCol).map((p) => p.columna), [columnas, estadoCol])
   const izquierdas = useMemo(() => {
     const res: Record<string, number> = {}
@@ -423,7 +436,7 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
   const numColumnas = pintadas.length + 1
   const idBuscar = useId()
   const cambiosVista = hayCambiosVista(vista, fabricaVista)
-  const cambiosColumnas = hayCambiosColumnas(estadoCol, ids, ocultasFabrica)
+  const cambiosColumnas = hayCambiosColumnas(estadoCol, ids, ocultasFabrica, fijasFabrica)
   const primeraTotal = pintadas.findIndex((p) => p.columna.total)
 
   // ---- Celdas ----
@@ -1001,7 +1014,7 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
           quitadas={quitadas}
           alCambiar={cambiarColumnas}
           cambios={cambiosColumnas}
-          alRestablecer={() => cambiarColumnas(() => ({ ...COLUMNAS_VACIAS, ocultas: [...ocultasFabrica] }))}
+          alRestablecer={() => cambiarColumnas(() => ({ ...COLUMNAS_VACIAS, ocultas: [...ocultasFabrica], fijas: [...fijasFabrica] }))}
         />
       </Desplegable>
     </section>

@@ -8,6 +8,12 @@ export type ColumnaTabla<F, H = never> = ColumnaLogica<F> & {
     ancho?: number;
     /** Oculta de fábrica: sale en el menú «Columnas», apagada. */
     oculta?: boolean;
+    /**
+     * Fija de fábrica (GRL-1000): sale junto a la primera columna y nunca se quita por falta de ancho, tampoco en el móvil.
+     * Si no cabe pegada a la izquierda, se llega a ella desplazando la tabla de lado. Como mucho, tres con la primera
+     * (TA13). La persona puede soltarla en «Columnas». Quien ya tenía columnas guardadas en esa tabla conserva las suyas.
+     */
+    fija?: boolean;
     /** Importancia en pantallas estrechas: 1 es la que más. Sin número, la que menos (TA21). */
     prioridad?: number;
     /** Texto del total al pie. Si falta, el número con el formato del tipo. */
