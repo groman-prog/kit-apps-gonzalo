@@ -14,6 +14,15 @@ Reglas:
   cuatro apps con el kit de la carpeta). Su resumen va en «## Prueba» de la PR.
 - «Se ve: sí» quiere decir que la tanda que lo lleve a las apps necesita capturas a 390 y 1440.
 
+## 1.8.0 (30 dic 2026)
+
+- GRL-1000 (decisión de Gonzalo del 10 dic 2026): en la tabla común, cada pantalla dice qué columnas salen fijas con
+  `fija: true` en la columna (`kit-apps-gonzalo/tabla`). Salen junto a la primera y no se quitan por falta de ancho,
+  tampoco en el móvil; «Restablecer columnas» vuelve a ellas. Las fijas que no caben pegadas a la izquierda (también las que
+  fija la persona) se pintan a continuación y se llega a ellas desplazando la tabla de lado; antes no se podían ver
+  enteras. Quien ya tenía columnas guardadas en una tabla conserva las suyas. Se ve: solo en las tablas que lo usen o
+  con columnas fijas más anchas que la pantalla. En las apps: subir el kit y poner `fija: true` donde haga falta.
+
 ## 1.7.0 (17 dic 2026)
 
 - GRL-1194: el molde vuelve a pasar `scripts/probar-molde.sh`. La prueba que compara la lista de modelos de su función

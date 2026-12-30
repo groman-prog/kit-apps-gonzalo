@@ -54,12 +54,15 @@ export type EstadoVista = {
 export type EstadoColumnas = {
     anchos: Record<string, number>;
     ocultas: string[];
-    /** Columnas que la persona ha fijado, además de la primera, que va siempre fija. */
+    /** Columnas fijas además de la primera, que va siempre fija: las de fábrica (GRL-1000) o las que elija la persona. */
     fijas: string[];
     orden: string[];
 };
 export declare const MAX_ORDEN = 3;
 export declare const MAX_FIJAS = 3;
+/** Lo que queda libre a la derecha de las columnas pegadas para ver el resto al desplazar (TA13): 120 px o un cuarto de la caja. */
+export declare const HUECO_LIBRE = 120;
+export declare const PARTE_LIBRE = 0.25;
 export declare const ANCHO_MIN = 48;
 export declare const ANCHO_MAX = 480;
 export declare const OPCION_VACIA = "Sin dato";
@@ -123,6 +126,12 @@ export declare function idsEnOrden(idsFabrica: readonly string[], orden: readonl
 /** Las fijas en vigor: la primera de fábrica siempre, más las elegidas que existen, hasta tres. */
 export declare function fijasEnVigor(idsFabrica: readonly string[], fijas: readonly string[]): string[];
 /**
+ * Cuántas columnas fijas se quedan pegadas a la izquierda (GRL-1000). La primera, siempre; las demás, mientras dejen
+ * sitio para el resto. Las que no caben pegadas no se quitan: van a continuación y se llega a ellas desplazando la
+ * tabla de lado. Con el ancho de la caja aún sin medir (0), todas.
+ */
+export declare function cuantasPegadas(anchosFijas: readonly number[], anchoCaja: number): number;
+/**
  * Columnas que se pintan y en qué orden: primero las fijas (en el orden de la persona), después el resto. Una fija
  * no se puede ocultar. `quitadas` son las que salen por falta de ancho en el móvil (TA21).
  */
@@ -142,7 +151,7 @@ export declare function alternarFija(idsFabrica: readonly string[], estado: Esta
 export declare function vistaDeFabrica(parcial?: Partial<EstadoVista>): EstadoVista;
 /** ¿La vista es distinta de la de fábrica? */
 export declare function hayCambiosVista(v: EstadoVista, fabrica?: EstadoVista): boolean;
-export declare function hayCambiosColumnas(c: EstadoColumnas, idsFabrica: readonly string[], ocultasFabrica?: readonly string[]): boolean;
+export declare function hayCambiosColumnas(c: EstadoColumnas, idsFabrica: readonly string[], ocultasFabrica?: readonly string[], fijasFabrica?: readonly string[]): boolean;
 /** Resumen de un filtro para su chip: «contiene «ana»», «desde el 01/11/2026», «entre 1.000 y 5.000», «Abierta, Cerrada». */
 export declare function textoFiltro(f: FiltroColumna): string;
 /** Filtro vacío del tipo que toca a la columna. */

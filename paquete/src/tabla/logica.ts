@@ -52,13 +52,16 @@ export type EstadoVista = {
 export type EstadoColumnas = {
   anchos: Record<string, number>
   ocultas: string[]
-  /** Columnas que la persona ha fijado, además de la primera, que va siempre fija. */
+  /** Columnas fijas además de la primera, que va siempre fija: las de fábrica (GRL-1000) o las que elija la persona. */
   fijas: string[]
   orden: string[]
 }
 
 export const MAX_ORDEN = 3
 export const MAX_FIJAS = 3
+/** Lo que queda libre a la derecha de las columnas pegadas para ver el resto al desplazar (TA13): 120 px o un cuarto de la caja. */
+export const HUECO_LIBRE = 120
+export const PARTE_LIBRE = 0.25
 export const ANCHO_MIN = 48
 export const ANCHO_MAX = 480
 export const OPCION_VACIA = "Sin dato"
@@ -323,6 +326,22 @@ export function fijasEnVigor(idsFabrica: readonly string[], fijas: readonly stri
 }
 
 /**
+ * Cuántas columnas fijas se quedan pegadas a la izquierda (GRL-1000). La primera, siempre; las demás, mientras dejen
+ * sitio para el resto. Las que no caben pegadas no se quitan: van a continuación y se llega a ellas desplazando la
+ * tabla de lado. Con el ancho de la caja aún sin medir (0), todas.
+ */
+export function cuantasPegadas(anchosFijas: readonly number[], anchoCaja: number): number {
+  if (anchoCaja <= 0) return anchosFijas.length
+  const libre = Math.max(HUECO_LIBRE, anchoCaja * PARTE_LIBRE)
+  let usado = 0
+  for (let i = 0; i < anchosFijas.length; i++) {
+    usado += anchosFijas[i]
+    if (i > 0 && usado + libre > anchoCaja) return i
+  }
+  return anchosFijas.length
+}
+
+/**
  * Columnas que se pintan y en qué orden: primero las fijas (en el orden de la persona), después el resto. Una fija
  * no se puede ocultar. `quitadas` son las que salen por falta de ancho en el móvil (TA21).
  */
@@ -393,10 +412,12 @@ export function hayCambiosVista(v: EstadoVista, fabrica: EstadoVista = VISTA_VAC
   return huellaVista(v) !== huellaVista(fabrica)
 }
 
-export function hayCambiosColumnas(c: EstadoColumnas, idsFabrica: readonly string[], ocultasFabrica: readonly string[] = []): boolean {
+export function hayCambiosColumnas(c: EstadoColumnas, idsFabrica: readonly string[], ocultasFabrica: readonly string[] = [], fijasFabrica: readonly string[] = []): boolean {
   const ordenDistinto = idsEnOrden(idsFabrica, c.orden).some((id, i) => id !== idsFabrica[i])
   const ocultas = [...c.ocultas].sort().join("|") !== [...ocultasFabrica].sort().join("|")
-  return Object.keys(c.anchos).length > 0 || ocultas || c.fijas.length > 0 || ordenDistinto
+  const comoTextoFijas = (f: readonly string[]) => fijasEnVigor(idsFabrica, f).sort().join("|")
+  const fijas = comoTextoFijas(c.fijas) !== comoTextoFijas(fijasFabrica)
+  return Object.keys(c.anchos).length > 0 || ocultas || fijas || ordenDistinto
 }
 
 // ---- Textos de los chips (TA23) ----

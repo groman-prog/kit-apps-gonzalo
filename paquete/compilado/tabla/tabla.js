@@ -9,7 +9,7 @@ import { descargarCsv, nombreArchivoCsv } from "./csv.js";
 import { descargarXlsx, nombreArchivo } from "./excel.js";
 import { hojaDeLaVista } from "./exportar.js";
 import { IconoAgrupar, IconoAviso, IconoBuscar, IconoCerrar, IconoChevron, IconoChincheta, IconoColumnas, IconoExportar, IconoFiltro, IconoFlechaAbajo, IconoFlechaArriba, IconoMas, IconoOrdenar, } from "./iconos.js";
-import { ANCHO_MAX, ANCHO_MIN, COLUMNAS_VACIAS, MAX_FIJAS, MAX_ORDEN, agruparFilas, alternarFija, aplicarVista, calcularTotales, columnasAPintar, esNegativo, esAgrupable, fijasEnVigor, filtroActivo, filtroVacio, filtrosActivos, hayCambiosColumnas, hayCambiosVista, vistaDeFabrica, idsEnOrden, limitarAncho, llevarColumna, moverColumna, opcionesDeColumna, ordenAlPulsar, textoFiltro, } from "./logica.js";
+import { ANCHO_MAX, ANCHO_MIN, COLUMNAS_VACIAS, MAX_FIJAS, MAX_ORDEN, agruparFilas, alternarFija, aplicarVista, calcularTotales, columnasAPintar, cuantasPegadas, esNegativo, esAgrupable, fijasEnVigor, filtroActivo, filtroVacio, filtrosActivos, hayCambiosColumnas, hayCambiosVista, vistaDeFabrica, idsEnOrden, limitarAncho, llevarColumna, moverColumna, opcionesDeColumna, ordenAlPulsar, textoFiltro, } from "./logica.js";
 import { formatoFecha, formatoImporte, formatoNumero } from "../formato.js";
 import { usePreferenciaTabla } from "./use-preferencia-tabla.js";
 import { PanelHijas } from "./panel-hijas.js";
@@ -46,7 +46,8 @@ export function Tabla(props) {
     const fabricaVista = useMemo(() => vistaDeFabrica(JSON.parse(textoVistaInicial)), [textoVistaInicial]);
     const ids = useMemo(() => columnas.map((c) => c.id), [columnas]);
     const ocultasFabrica = useMemo(() => columnas.filter((c) => c.oculta).map((c) => c.id), [columnas]);
-    const [pref, cambiarPref] = usePreferenciaTabla({ idTabla: id, ids, ocultasFabrica, vistaFabrica: fabricaVista, almacen, alFallar: alFallarPreferencias });
+    const fijasFabrica = useMemo(() => columnas.filter((c) => c.fija).map((c) => c.id), [columnas]);
+    const [pref, cambiarPref] = usePreferenciaTabla({ idTabla: id, ids, ocultasFabrica, fijasFabrica, vistaFabrica: fabricaVista, almacen, alFallar: alFallarPreferencias });
     const { vista, columnas: estadoCol } = pref;
     const cambiarVista = useCallback((f) => cambiarPref((p) => ({ ...p, vista: f(p.vista) })), [cambiarPref]);
     const cambiarColumnas = useCallback((f) => cambiarPref((p) => ({ ...p, columnas: f(p.columnas) })), [cambiarPref]);
@@ -90,7 +91,12 @@ export function Tabla(props) {
         });
         return res;
     }, [anchoCaja, columnas, estadoCol, anchoDe]);
-    const pintadas = useMemo(() => columnasAPintar(columnas, estadoCol, quitadas), [columnas, estadoCol, quitadas]);
+    // `fija` es aquí la que va pegada a la izquierda: las fijas que no caben pegadas se pintan a continuación (GRL-1000).
+    const pintadas = useMemo(() => {
+        const todas = columnasAPintar(columnas, estadoCol, quitadas);
+        const pegadas = cuantasPegadas(todas.filter((p) => p.fija).map((p) => anchoDe(p.columna)), anchoCaja);
+        return todas.map((p, i) => ({ ...p, fija: p.fija && i < pegadas }));
+    }, [columnas, estadoCol, quitadas, anchoDe, anchoCaja]);
     const visiblesUsuario = useMemo(() => columnasAPintar(columnas, estadoCol).map((p) => p.columna), [columnas, estadoCol]);
     const izquierdas = useMemo(() => {
         const res = {};
@@ -275,7 +281,7 @@ export function Tabla(props) {
     const numColumnas = pintadas.length + 1;
     const idBuscar = useId();
     const cambiosVista = hayCambiosVista(vista, fabricaVista);
-    const cambiosColumnas = hayCambiosColumnas(estadoCol, ids, ocultasFabrica);
+    const cambiosColumnas = hayCambiosColumnas(estadoCol, ids, ocultasFabrica, fijasFabrica);
     const primeraTotal = pintadas.findIndex((p) => p.columna.total);
     // ---- Celdas ----
     const estiloCelda = (c, fija) => (fija ? { left: izquierdas[c.id] } : undefined);
@@ -421,7 +427,7 @@ export function Tabla(props) {
                         .map((c) => {
                         const f = vista.filtros[c.id];
                         return (_jsx("li", { children: _jsxs("button", { type: "button", className: "flex h-8 w-full items-center gap-2 rounded-sm px-2 text-left text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring max-sm:h-11", onClick: () => setFiltroAbierto(c.id), children: [_jsx("span", { className: "min-w-0 flex-1 truncate", children: c.titulo }), filtroActivo(f) ? _jsx("span", { className: "max-w-40 truncate text-xs text-muted-foreground", children: textoFiltro(f) }) : null] }) }, c.id));
-                    }) })) }), _jsx(Desplegable, { abierto: menuOrden.abierto, ancla: menuOrden.boton, alCerrar: menuOrden.cerrar, titulo: "Ordenar", children: _jsx(MenuOrden, { columnas: columnas.filter((c) => !c.sinOrden), orden: vista.orden, alCambiar: (orden) => cambiarVista((v) => ({ ...v, orden })) }) }), _jsx(Desplegable, { abierto: menuGrupo.abierto, ancla: menuGrupo.boton, alCerrar: menuGrupo.cerrar, titulo: "Agrupar por", ancho: 260, children: _jsx("div", { role: "radiogroup", "aria-label": "Agrupar por", className: "flex flex-col", children: [{ id: null, titulo: "Sin agrupar" }, ...columnas.filter(esAgrupable).map((c) => ({ id: c.id, titulo: c.titulo }))].map((op) => (_jsxs("label", { className: "flex h-8 cursor-pointer items-center gap-2 rounded-sm px-2 text-sm hover:bg-muted max-sm:h-11", children: [_jsx("input", { type: "radio", name: `${id}-grupo`, checked: vista.grupo === op.id, onChange: () => cambiarVista((v) => ({ ...v, grupo: op.id, plegados: [] })), className: "accent-primary" }), op.titulo] }, op.id ?? "-"))) }) }), _jsx(Desplegable, { abierto: menuExportar.abierto, ancla: menuExportar.boton, alCerrar: menuExportar.cerrar, titulo: "Exportar lo que se ve", ancho: 280, children: _jsxs("div", { className: "flex flex-col pb-1", "data-menu-exportar": true, children: [_jsx("p", { className: "px-2 pb-1 text-xs text-muted-foreground", children: "Las columnas que se ven, en su orden, con los filtros, la b\u00FAsqueda, el orden y los grupos." }), _jsx("button", { type: "button", className: `${claseBotonPlano} h-8 justify-start px-2 text-sm max-sm:h-11`, onClick: () => exportar("csv"), children: "Exportar CSV" }), _jsx("button", { type: "button", className: `${claseBotonPlano} h-8 justify-start px-2 text-sm max-sm:h-11`, onClick: () => exportar("excel"), children: "Exportar a Excel" })] }) }), _jsx(Desplegable, { abierto: menuColumnas.abierto, ancla: menuColumnas.boton, alCerrar: menuColumnas.cerrar, titulo: "Columnas", children: _jsx(MenuColumnas, { columnas: columnas, estado: estadoCol, quitadas: quitadas, alCambiar: cambiarColumnas, cambios: cambiosColumnas, alRestablecer: () => cambiarColumnas(() => ({ ...COLUMNAS_VACIAS, ocultas: [...ocultasFabrica] })) }) })] }));
+                    }) })) }), _jsx(Desplegable, { abierto: menuOrden.abierto, ancla: menuOrden.boton, alCerrar: menuOrden.cerrar, titulo: "Ordenar", children: _jsx(MenuOrden, { columnas: columnas.filter((c) => !c.sinOrden), orden: vista.orden, alCambiar: (orden) => cambiarVista((v) => ({ ...v, orden })) }) }), _jsx(Desplegable, { abierto: menuGrupo.abierto, ancla: menuGrupo.boton, alCerrar: menuGrupo.cerrar, titulo: "Agrupar por", ancho: 260, children: _jsx("div", { role: "radiogroup", "aria-label": "Agrupar por", className: "flex flex-col", children: [{ id: null, titulo: "Sin agrupar" }, ...columnas.filter(esAgrupable).map((c) => ({ id: c.id, titulo: c.titulo }))].map((op) => (_jsxs("label", { className: "flex h-8 cursor-pointer items-center gap-2 rounded-sm px-2 text-sm hover:bg-muted max-sm:h-11", children: [_jsx("input", { type: "radio", name: `${id}-grupo`, checked: vista.grupo === op.id, onChange: () => cambiarVista((v) => ({ ...v, grupo: op.id, plegados: [] })), className: "accent-primary" }), op.titulo] }, op.id ?? "-"))) }) }), _jsx(Desplegable, { abierto: menuExportar.abierto, ancla: menuExportar.boton, alCerrar: menuExportar.cerrar, titulo: "Exportar lo que se ve", ancho: 280, children: _jsxs("div", { className: "flex flex-col pb-1", "data-menu-exportar": true, children: [_jsx("p", { className: "px-2 pb-1 text-xs text-muted-foreground", children: "Las columnas que se ven, en su orden, con los filtros, la b\u00FAsqueda, el orden y los grupos." }), _jsx("button", { type: "button", className: `${claseBotonPlano} h-8 justify-start px-2 text-sm max-sm:h-11`, onClick: () => exportar("csv"), children: "Exportar CSV" }), _jsx("button", { type: "button", className: `${claseBotonPlano} h-8 justify-start px-2 text-sm max-sm:h-11`, onClick: () => exportar("excel"), children: "Exportar a Excel" })] }) }), _jsx(Desplegable, { abierto: menuColumnas.abierto, ancla: menuColumnas.boton, alCerrar: menuColumnas.cerrar, titulo: "Columnas", children: _jsx(MenuColumnas, { columnas: columnas, estado: estadoCol, quitadas: quitadas, alCambiar: cambiarColumnas, cambios: cambiosColumnas, alRestablecer: () => cambiarColumnas(() => ({ ...COLUMNAS_VACIAS, ocultas: [...ocultasFabrica], fijas: [...fijasFabrica] })) }) })] }));
 }
 const anclaFiltroEsCabecera = (ancla, botonBarra) => !!ancla && ancla !== botonBarra;
 function anchoTotalFijas(pintadas, anchoDe) {
