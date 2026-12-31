@@ -27,6 +27,26 @@ test.describe("tabla con filas hijas", () => {
     await expect(lineas).toHaveCount(3)
   })
 
+  test("la línea abierta queda resaltada entera, también sin el puntero encima", async ({ page }, info) => {
+    test.skip(info.project.name === "movil", "en el móvil el detalle tapa la tabla")
+    await page.goto("/tabla-pedidos")
+    await page.getByRole("button", { name: "Ver líneas de PED-0042" }).click()
+    const lineas = page.locator("tr[data-de='p3']")
+    const fondo = (i: number) => lineas.nth(i).evaluate((f) => getComputedStyle(f).backgroundColor)
+    await expect(lineas.first()).toHaveAttribute("aria-selected", "false")
+    const normal = await fondo(0)
+    await lineas.first().locator("td").first().click()
+    await page.mouse.move(0, 0)
+    await expect(lineas.first()).toHaveAttribute("aria-selected", "true")
+    await expect(lineas.nth(1)).toHaveAttribute("aria-selected", "false")
+    expect(await fondo(0)).not.toBe(normal)
+    // La primera celda, que va fija, lleva el mismo fondo que su fila (TA17).
+    expect(await lineas.first().locator("td").first().evaluate((c) => getComputedStyle(c).backgroundColor)).toBe(await fondo(0))
+    await lineas.nth(1).locator("td").first().click()
+    await expect(lineas.first()).toHaveAttribute("aria-selected", "false")
+    await expect(lineas.nth(1)).toHaveAttribute("aria-selected", "true")
+  })
+
   test("en el móvil, las líneas se abren en un panel a pantalla completa", async ({ page }, info) => {
     test.skip(info.project.name !== "movil", "solo en el móvil")
     await page.goto("/tabla-pedidos")

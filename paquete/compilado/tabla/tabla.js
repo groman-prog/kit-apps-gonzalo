@@ -336,11 +336,12 @@ export function Tabla(props) {
     // Fila hija (TA6, TA7, TA11): mismas columnas que el padre, sangrada un nivel, y vacía donde la columna no la pinta.
     const filaHija = (padre, hija, clavePadre) => {
         const idH = hijas.idHija(hija);
-        return (_jsxs("tr", { "data-hija": idH, "data-de": clavePadre, "aria-level": 2, tabIndex: hijas.alPulsar ? -1 : undefined, onClick: hijas.alPulsar ? () => hijas.alPulsar(hija, padre) : undefined, onKeyDown: (e) => teclaHija(e, padre, hija), className: `group/fila text-sm hover:bg-muted ${hijas.alPulsar ? "cursor-pointer" : ""} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`, children: [pintadas.map((p, i) => {
+        const marcada = hijas.seleccionada === idH;
+        return (_jsxs("tr", { "data-hija": idH, "data-de": clavePadre, "aria-level": 2, "aria-selected": hijas.seleccionada === undefined ? undefined : marcada, tabIndex: hijas.alPulsar ? -1 : undefined, onClick: hijas.alPulsar ? () => hijas.alPulsar(hija, padre) : undefined, onKeyDown: (e) => teclaHija(e, padre, hija), className: `group/fila text-sm hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground ${hijas.alPulsar ? "cursor-pointer" : ""} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`, children: [pintadas.map((p, i) => {
                     const c = p.columna;
                     const ultimaFija = p.fija && pintadas[i + 1] && !pintadas[i + 1].fija;
                     const contenido = c.celdaHija ? c.celdaHija(hija, padre) : null;
-                    return (_jsx("td", { className: `h-8 truncate px-2 align-middle whitespace-nowrap ${alineaDerecha(c.tipo) ? "text-right tabular-nums" : ""} ${p.fija ? "sticky z-10 bg-background group-hover/fila:bg-muted" : ""} ${ultimaFija ? "border-r border-border" : ""}`, style: estiloCelda(c, p.fija), children: i === 0 ? _jsx("span", { className: "block min-w-0 truncate", style: { paddingLeft: PASO_NIVEL }, children: contenido }) : contenido }, c.id));
+                    return (_jsxs("td", { className: `h-8 truncate px-2 align-middle whitespace-nowrap ${alineaDerecha(c.tipo) ? "text-right tabular-nums" : ""} ${p.fija ? "sticky z-10 bg-background group-hover/fila:bg-muted group-aria-selected/fila:bg-accent" : "relative"} ${ultimaFija ? "border-r border-border" : ""}`, style: estiloCelda(c, p.fija), children: [i === 0 && marcada ? _jsx("span", { "aria-hidden": "true", className: "absolute inset-y-0 left-0 w-0.5 bg-ring" }) : null, i === 0 ? _jsx("span", { className: "block min-w-0 truncate", style: { paddingLeft: PASO_NIVEL }, children: contenido }) : contenido] }, c.id));
                 }), _jsx("td", { "aria-hidden": "true" })] }, `h:${clavePadre}:${idH}`));
     };
     const filaDatos = (fila, indice) => {

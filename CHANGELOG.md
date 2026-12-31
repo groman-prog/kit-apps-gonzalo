@@ -14,6 +14,12 @@ Reglas:
   cuatro apps con el kit de la carpeta). Su resumen va en «## Prueba» de la PR.
 - «Se ve: sí» quiere decir que la tanda que lo lleve a las apps necesita capturas a 390 y 1440.
 
+## 1.11.0 (31 dic 2026)
+
+- Issue 617 de Core Arrebola: en la tabla común, la fila hija cuyo detalle está abierto se resalta igual que la fila
+  seleccionada (TA17), con la propiedad opcional `seleccionada` de `hijas` (`kit-apps-gonzalo/tabla`). Se ve: solo en las
+  tablas que la usen. En las apps: nada, salvo en la pantalla que la use. (La 1.10.0 es la de la PR 62.)
+
 ## 1.9.0 (31 dic 2026)
 
 - GRL-1217 (GRL-1214, decisión de Gonzalo del 31 dic 2026): la parte de arriba de las pantallas es una sola pieza.

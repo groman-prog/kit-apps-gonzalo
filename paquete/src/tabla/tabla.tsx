@@ -117,6 +117,8 @@ export type FilasHijas<F, H> = {
   /** Pulsar una hija (o Intro sobre ella) abre su detalle. Los controles de dentro no propagan el clic (TA18). En el
    * panel del móvil, el nombre de cada hija es un botón que cierra el panel y abre el detalle. */
   alPulsar?: (hija: H, padre: F) => void
+  /** La hija cuyo detalle está abierto (su `idHija`): su fila se resalta como la fila seleccionada (TA17). */
+  seleccionada?: string | null
 }
 
 export type TablaProps<F, H = never> = {
@@ -585,16 +587,18 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
   // Fila hija (TA6, TA7, TA11): mismas columnas que el padre, sangrada un nivel, y vacía donde la columna no la pinta.
   const filaHija = (padre: F, hija: H, clavePadre: string) => {
     const idH = hijas!.idHija(hija)
+    const marcada = hijas!.seleccionada === idH
     return (
       <tr
         key={`h:${clavePadre}:${idH}`}
         data-hija={idH}
         data-de={clavePadre}
         aria-level={2}
+        aria-selected={hijas!.seleccionada === undefined ? undefined : marcada}
         tabIndex={hijas!.alPulsar ? -1 : undefined}
         onClick={hijas!.alPulsar ? () => hijas!.alPulsar!(hija, padre) : undefined}
         onKeyDown={(e) => teclaHija(e, padre, hija)}
-        className={`group/fila text-sm hover:bg-muted ${hijas!.alPulsar ? "cursor-pointer" : ""} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`}
+        className={`group/fila text-sm hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground ${hijas!.alPulsar ? "cursor-pointer" : ""} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`}
       >
         {pintadas.map((p, i) => {
           const c = p.columna
@@ -603,9 +607,10 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
           return (
             <td
               key={c.id}
-              className={`h-8 truncate px-2 align-middle whitespace-nowrap ${alineaDerecha(c.tipo) ? "text-right tabular-nums" : ""} ${p.fija ? "sticky z-10 bg-background group-hover/fila:bg-muted" : ""} ${ultimaFija ? "border-r border-border" : ""}`}
+              className={`h-8 truncate px-2 align-middle whitespace-nowrap ${alineaDerecha(c.tipo) ? "text-right tabular-nums" : ""} ${p.fija ? "sticky z-10 bg-background group-hover/fila:bg-muted group-aria-selected/fila:bg-accent" : "relative"} ${ultimaFija ? "border-r border-border" : ""}`}
               style={estiloCelda(c, p.fija)}
             >
+              {i === 0 && marcada ? <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-ring" /> : null}
               {i === 0 ? <span className="block min-w-0 truncate" style={{ paddingLeft: PASO_NIVEL }}>{contenido}</span> : contenido}
             </td>
           )

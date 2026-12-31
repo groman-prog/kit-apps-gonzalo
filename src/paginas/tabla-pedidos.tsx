@@ -38,6 +38,7 @@ const claseControl =
   "h-7 rounded-md border border-input bg-background px-1.5 text-sm focus-visible:outline-2 focus-visible:outline-ring max-sm:h-11 max-sm:text-base"
 
 export function PaginaTablaPedidos() {
+  const [lineaAbierta, setLineaAbierta] = useState<string | null>(null)
   const [pedidos, setPedidos] = useState(() => datos(60))
 
   const columnas = useMemo<ColumnaTabla<Pedido, Linea>[]>(() => {
@@ -103,7 +104,13 @@ export function PaginaTablaPedidos() {
           columnas={columnas}
           filas={pedidos}
           idFila={(p) => p.id}
-          hijas={{ de: (p) => p.lineas, idHija: (l) => l.id, nombreFila: (p) => p.codigo }}
+          hijas={{
+            de: (p) => p.lineas,
+            idHija: (l) => l.id,
+            nombreFila: (p) => p.codigo,
+            alPulsar: (l) => setLineaAbierta(l.id),
+            seleccionada: lineaAbierta,
+          }}
         />
       </div>
     </Cascaron>

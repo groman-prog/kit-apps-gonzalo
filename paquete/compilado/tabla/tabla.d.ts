@@ -45,6 +45,8 @@ export type FilasHijas<F, H> = {
     /** Pulsar una hija (o Intro sobre ella) abre su detalle. Los controles de dentro no propagan el clic (TA18). En el
      * panel del móvil, el nombre de cada hija es un botón que cierra el panel y abre el detalle. */
     alPulsar?: (hija: H, padre: F) => void;
+    /** La hija cuyo detalle está abierto (su `idHija`): su fila se resalta como la fila seleccionada (TA17). */
+    seleccionada?: string | null;
 };
 export type TablaProps<F, H = never> = {
     /** Nombre fijo de la tabla: con él se guarda lo que la persona cambia (TA31). No lo cambies sin motivo. */
