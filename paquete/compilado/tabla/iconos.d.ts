@@ -16,3 +16,7 @@ export declare const IconoChevron: ({ abierto }: {
 }) => import("react").JSX.Element;
 export declare const IconoAviso: (props: SVGProps<SVGSVGElement>) => import("react").JSX.Element;
 export declare const IconoMas: () => import("react").JSX.Element;
+export declare const IconoInfo: () => import("react").JSX.Element;
+export declare const IconoPuntos: () => import("react").JSX.Element;
+export declare const IconoVer: () => import("react").JSX.Element;
+export declare const IconoHecho: () => import("react").JSX.Element;

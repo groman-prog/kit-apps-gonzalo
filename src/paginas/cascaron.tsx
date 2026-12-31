@@ -37,6 +37,7 @@ export function Cascaron({
         { etiqueta: "Tabla", href: "/tabla", activa: pathname === "/tabla" },
         { etiqueta: "Pedidos", href: "/tabla-pedidos", activa: pathname === "/tabla-pedidos" },
         { etiqueta: "Columnas fijas", href: "/tabla-fijas", activa: pathname === "/tabla-fijas" },
+        { etiqueta: "Cabecera", href: "/cabecera", activa: pathname === "/cabecera" },
         { etiqueta: "Formulario", href: "/formulario", activa: pathname === "/formulario" },
       ]}
       ajustes={{ etiqueta: "Ajustes", href: "/ajustes", activa: pathname === "/ajustes" }}

@@ -14,6 +14,16 @@ Reglas:
   cuatro apps con el kit de la carpeta). Su resumen va en «## Prueba» de la PR.
 - «Se ve: sí» quiere decir que la tanda que lo lleve a las apps necesita capturas a 390 y 1440.
 
+## 1.9.0 (31 dic 2026)
+
+- GRL-1217 (GRL-1214, decisión de Gonzalo del 31 dic 2026): la parte de arriba de las pantallas es una sola pieza.
+  `CabeceraPantalla` (`kit-apps-gonzalo/tabla`) lleva pestañas con contador (o el nombre, si no hay), «i» de información,
+  «Más acciones», un botón principal y una línea del medio opcional; con `ContadoresPantalla` para esa línea y
+  `SelectorVer` y `MenuVer` para el «Ver» de la barra de la tabla. En el móvil, los botones van junto a «Menú» si la
+  app deja el sitio (`data-kit-ranura="cabecera"` o `ranuraMovil`). La forma de antes (`titulo` y `children`) sigue
+  valiendo. Norma nueva NA2 en `docs/guia.md`. Se ve: solo en las pantallas que la usen. En las apps: subir el kit y
+  pasar las pantallas por tandas.
+
 ## 1.8.0 (30 dic 2026)
 
 - GRL-1000 (decisión de Gonzalo del 10 dic 2026): en la tabla común, cada pantalla dice qué columnas salen fijas con
