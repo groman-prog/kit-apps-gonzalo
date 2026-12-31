@@ -38,6 +38,7 @@ const claseControl =
   "h-7 rounded-md border border-input bg-background px-1.5 text-sm focus-visible:outline-2 focus-visible:outline-ring max-sm:h-11 max-sm:text-base"
 
 export function PaginaTablaPedidos() {
+  const [lineaAbierta, setLineaAbierta] = useState<string | null>(null)
   const [pedidos, setPedidos] = useState(() => datos(60))
 
   const [vistas, setVistas] = useState("")
@@ -106,7 +107,13 @@ export function PaginaTablaPedidos() {
           idFila={(p) => p.id}
           // Con las columnas nuevas en cada pintado, como en las apps: guardar las filas vistas no puede entrar en bucle.
           alCambiarFilasVistas={(fs) => setVistas(fs.map((p) => p.codigo).join(" "))}
-          hijas={{ de: (p) => p.lineas, idHija: (l) => l.id, nombreFila: (p) => p.codigo }}
+          hijas={{
+            de: (p) => p.lineas,
+            idHija: (l) => l.id,
+            nombreFila: (p) => p.codigo,
+            alPulsar: (l) => setLineaAbierta(l.id),
+            seleccionada: lineaAbierta,
+          }}
         />
       </div>
     </Cascaron>
