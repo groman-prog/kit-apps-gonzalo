@@ -53,6 +53,8 @@ export function CabeceraPantalla({ titulo, pestanas, activa, alCambiarPestana, i
     const lineaNombre = !ranura && (!hayPestanas || movil);
     return (_jsxs("header", { ref: ref, "data-kit": "cabecera-pantalla", className: `sticky top-0 z-20 flex shrink-0 flex-col bg-background ${className}`, children: [lineaNombre ? (_jsxs("div", { className: "flex min-h-12 min-w-0 items-center gap-2", children: [_jsx("h1", { className: "min-w-0 flex-1 truncate text-lg font-semibold", children: titulo }), botones] })) : (_jsx("h1", { className: "sr-only", children: titulo })), hayPestanas ? (_jsxs("div", { className: "flex min-h-12 min-w-0 items-center gap-2", children: [_jsx(Pestanas, { titulo: titulo, pestanas: pestanas, activa: activa ?? pestanas[0].id, alCambiar: alCambiarPestana }), movil ? null : botones] })) : null, medio ? (_jsx("div", { "data-kit": "cabecera-medio", className: "flex min-w-0 items-center gap-1 overflow-x-auto pb-2 [scrollbar-width:none]", children: medio })) : null, ranura && botones ? createPortal(botones, ranura) : null] }));
 }
+// Cada pestaña puede poner su propia cabecera: al cambiar, la nueva recupera el foco de la pestaña que se ha pulsado.
+let focoPendiente = null;
 function Pestanas({ titulo, pestanas, activa, alCambiar }) {
     const lista = useRef(null);
     // La pestaña abierta se ve siempre, aunque la línea se deslice de lado.
@@ -61,6 +63,9 @@ function Pestanas({ titulo, pestanas, activa, alCambiar }) {
         const el = caja?.querySelector("[aria-selected='true']");
         if (!caja || !el)
             return;
+        if (focoPendiente === activa)
+            el.focus({ preventScroll: true });
+        focoPendiente = null;
         const c = caja.getBoundingClientRect();
         const r = el.getBoundingClientRect();
         if (r.left < c.left)
@@ -68,6 +73,11 @@ function Pestanas({ titulo, pestanas, activa, alCambiar }) {
         else if (r.right > c.right)
             caja.scrollLeft += r.right - c.right;
     }, [activa]);
+    const cambiar = (id) => {
+        if (id !== activa)
+            focoPendiente = id;
+        alCambiar?.(id);
+    };
     const tecla = (e) => {
         const botones = Array.from(lista.current?.querySelectorAll("[role='tab']") ?? []);
         const i = botones.indexOf(document.activeElement);
@@ -78,11 +88,11 @@ function Pestanas({ titulo, pestanas, activa, alCambiar }) {
             return;
         e.preventDefault();
         botones[destino].focus();
-        alCambiar?.(pestanas[destino].id);
+        cambiar(pestanas[destino].id);
     };
     return (_jsx("div", { ref: lista, role: "tablist", "aria-label": titulo, onKeyDown: tecla, className: "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]", children: pestanas.map((p) => {
             const abierta = p.id === activa;
-            return (_jsxs("button", { type: "button", role: "tab", "aria-selected": abierta, tabIndex: abierta ? 0 : -1, ...p.atributos, className: `inline-flex ${alto} shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-sm whitespace-nowrap ${abierta ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"} ${foco}`, onClick: () => alCambiar?.(p.id), children: [p.titulo, p.contador ? (_jsxs(_Fragment, { children: [_jsx("span", { "aria-hidden": "true", "data-contador-pestana": true, className: "inline-flex min-w-5 items-center justify-center rounded-full bg-muted px-1.5 text-xs font-medium text-foreground tabular-nums", children: p.contador }), _jsx("span", { className: "sr-only", children: `, ${p.textoContador ?? p.contador}` })] })) : null] }, p.id));
+            return (_jsxs("button", { type: "button", role: "tab", "aria-selected": abierta, tabIndex: abierta ? 0 : -1, ...p.atributos, className: `inline-flex ${alto} shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-sm whitespace-nowrap ${abierta ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"} ${foco}`, onClick: () => cambiar(p.id), children: [p.titulo, p.contador ? (_jsxs(_Fragment, { children: [_jsx("span", { "aria-hidden": "true", "data-contador-pestana": true, className: "inline-flex min-w-5 items-center justify-center rounded-full bg-muted px-1.5 text-xs font-medium text-foreground tabular-nums", children: p.contador }), _jsx("span", { className: "sr-only", children: `, ${p.textoContador ?? p.contador}` })] })) : null] }, p.id));
         }) }));
 }
 function BotonPrincipal({ accion }) {

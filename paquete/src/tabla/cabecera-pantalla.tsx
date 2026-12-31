@@ -148,6 +148,9 @@ export function CabeceraPantalla({
   )
 }
 
+// Cada pestaña puede poner su propia cabecera: al cambiar, la nueva recupera el foco de la pestaña que se ha pulsado.
+let focoPendiente: string | null = null
+
 function Pestanas({ titulo, pestanas, activa, alCambiar }: { titulo: string; pestanas: readonly PestanaPantalla[]; activa: string; alCambiar?: (id: string) => void }) {
   const lista = useRef<HTMLDivElement | null>(null)
   // La pestaña abierta se ve siempre, aunque la línea se deslice de lado.
@@ -155,11 +158,17 @@ function Pestanas({ titulo, pestanas, activa, alCambiar }: { titulo: string; pes
     const caja = lista.current
     const el = caja?.querySelector<HTMLElement>("[aria-selected='true']")
     if (!caja || !el) return
+    if (focoPendiente === activa) el.focus({ preventScroll: true })
+    focoPendiente = null
     const c = caja.getBoundingClientRect()
     const r = el.getBoundingClientRect()
     if (r.left < c.left) caja.scrollLeft -= c.left - r.left
     else if (r.right > c.right) caja.scrollLeft += r.right - c.right
   }, [activa])
+  const cambiar = (id: string) => {
+    if (id !== activa) focoPendiente = id
+    alCambiar?.(id)
+  }
   const tecla = (e: KeyboardEvent<HTMLDivElement>) => {
     const botones = Array.from(lista.current?.querySelectorAll<HTMLButtonElement>("[role='tab']") ?? [])
     const i = botones.indexOf(document.activeElement as HTMLButtonElement)
@@ -168,7 +177,7 @@ function Pestanas({ titulo, pestanas, activa, alCambiar }: { titulo: string; pes
     if (destino === -1) return
     e.preventDefault()
     botones[destino].focus()
-    alCambiar?.(pestanas[destino].id)
+    cambiar(pestanas[destino].id)
   }
   return (
     <div ref={lista} role="tablist" aria-label={titulo} onKeyDown={tecla} className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
@@ -183,7 +192,7 @@ function Pestanas({ titulo, pestanas, activa, alCambiar }: { titulo: string; pes
             tabIndex={abierta ? 0 : -1}
             {...p.atributos}
             className={`inline-flex ${alto} shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-sm whitespace-nowrap ${abierta ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"} ${foco}`}
-            onClick={() => alCambiar?.(p.id)}
+            onClick={() => cambiar(p.id)}
           >
             {p.titulo}
             {p.contador ? (
