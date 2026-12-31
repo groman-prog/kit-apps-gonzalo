@@ -14,6 +14,12 @@ Reglas:
   cuatro apps con el kit de la carpeta). Su resumen va en «## Prueba» de la PR.
 - «Se ve: sí» quiere decir que la tanda que lo lleve a las apps necesita capturas a 390 y 1440.
 
+## 1.10.0 (31 dic 2026)
+
+- Issue 597 de Core Arrebola (sí de Gonzalo del 31 dic 2026): la tabla común avisa a la app de las filas que quedan tras la
+  búsqueda y los filtros, en su orden, con la propiedad opcional `alCambiarFilasVistas` (`kit-apps-gonzalo/tabla`). Sirve
+  para que una exportación propia salga con lo que se ve. Se ve: no. En las apps: nada, salvo en la pantalla que la use.
+  (La 1.9.0 es la de la PR 61, GRL-1217.)
 ## 1.9.0 (31 dic 2026)
 
 - GRL-1217 (GRL-1214, decisión de Gonzalo del 31 dic 2026): la parte de arriba de las pantallas es una sola pieza.
