@@ -158,6 +158,12 @@ export type TablaProps<F, H = never> = {
   exportable?: boolean
   /** Texto que la búsqueda mira además de las columnas visibles (TA24), por ejemplo los formatos y lotes de las líneas. */
   textoBusqueda?: (fila: F) => string
+  /**
+   * Avisa a la app de las filas que quedan tras la búsqueda y los filtros, en su orden (issue 597 de Core Arrebola), para
+   * usarlas fuera de la tabla, por ejemplo en una exportación propia. Son todas, también las que aún no se han pintado y
+   * las de los grupos plegados. Se llama al montar y solo cuando cambian.
+   */
+  alCambiarFilasVistas?: (filas: readonly F[]) => void
   /** Filas que se despliegan (GRL-1054). En el ordenador, las hijas salen debajo; en el móvil, en un panel a pantalla
    * completa. Las filas abiertas no se recuerdan: al entrar, todas plegadas. Exportar baja solo las filas padre. */
   hijas?: FilasHijas<F, H>
@@ -194,7 +200,7 @@ function Negativo({ children }: { children: ReactNode }) {
 }
 
 export function Tabla<F, H = never>(props: TablaProps<F, H>) {
-  const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda } = props
+  const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda, alCambiarFilasVistas } = props
   const textoVistaInicial = JSON.stringify(vistaInicial ?? {})
   const fabricaVista = useMemo(() => vistaDeFabrica(JSON.parse(textoVistaInicial) as Partial<EstadoVista>), [textoVistaInicial])
   const ids = useMemo(() => columnas.map((c) => c.id), [columnas])
@@ -263,6 +269,15 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
   }, [pintadas, anchoDe])
 
   const resultado = useMemo(() => aplicarVista(filas, columnas, vista, visiblesUsuario, textoBusqueda), [filas, columnas, vista, visiblesUsuario, textoBusqueda])
+  // Solo si cambia alguna fila o su orden: las columnas suelen llegar nuevas en cada pintado y, sin comparar, una app que
+  // guarde las filas en su estado entraría en un bucle.
+  const avisadas = useRef<readonly F[] | null>(null)
+  useEffect(() => {
+    const antes = avisadas.current
+    if (!alCambiarFilasVistas || (antes && antes.length === resultado.length && antes.every((f, i) => f === resultado[i]))) return
+    avisadas.current = resultado
+    alCambiarFilasVistas(resultado)
+  }, [resultado, alCambiarFilasVistas])
   const columnaGrupo = vista.grupo ? columnas.find((c) => c.id === vista.grupo && esAgrupable(c)) : undefined
   const grupoOrdenado = columnaGrupo ? vista.orden.some((o) => o.id === columnaGrupo.id) : false
   const grupos = useMemo(
