@@ -346,14 +346,16 @@ export function Tabla(props) {
     };
     const filaDatos = (fila, indice) => {
         const clave = idFila(fila);
-        const marcada = seleccionada === clave;
+        const elegida = seleccionada === clave;
         // Sin detalle propio, pulsar una fila que se despliega la abre o la cierra.
         const conHijas = tieneHijas(fila);
         const alPulsar = alPulsarFila ? () => alPulsarFila(fila) : conHijas ? () => abrirHijas(fila, estrecha || !desplegadas.has(clave)) : undefined;
         const enfocable = Boolean(alPulsarFila || hijas);
         const abierta = conHijas && !estrecha && desplegadas.has(clave);
+        const hijaAbierta = hijas?.seleccionada;
+        const marcada = elegida || (hijas !== undefined && hijaAbierta != null && !abierta && hijas.de(fila).some((h) => hijas.idHija(h) === hijaAbierta));
         // Siempre dentro del mismo Fragment: así la fila no se monta de nuevo al desplegarse y no pierde el foco.
-        const filaPadre = (_jsxs("tr", { "data-fila": clave, "aria-selected": alPulsarFila ? marcada : undefined, "aria-level": hijas ? 1 : undefined, "aria-expanded": conHijas && !estrecha ? abierta : undefined, tabIndex: enfocable ? (marcada || (!seleccionada && indice === 0) ? 0 : -1) : undefined, onClick: alPulsar, onKeyDown: (e) => teclaFila(e, fila), className: `group/fila text-sm ${alPulsar ? "cursor-pointer" : ""} hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`, children: [pintadas.map((p, i) => celdaDato(p.columna, p.fija, fila, i, marcada)), _jsx("td", { "aria-hidden": "true" })] }));
+        const filaPadre = (_jsxs("tr", { "data-fila": clave, "aria-selected": alPulsarFila || hijaAbierta !== undefined ? marcada : undefined, "aria-level": hijas ? 1 : undefined, "aria-expanded": conHijas && !estrecha ? abierta : undefined, tabIndex: enfocable ? (elegida || (!seleccionada && indice === 0) ? 0 : -1) : undefined, onClick: alPulsar, onKeyDown: (e) => teclaFila(e, fila), className: `group/fila text-sm ${alPulsar ? "cursor-pointer" : ""} hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`, children: [pintadas.map((p, i) => celdaDato(p.columna, p.fija, fila, i, marcada)), _jsx("td", { "aria-hidden": "true" })] }));
         return (_jsxs(Fragment, { children: [filaPadre, abierta && hijas ? hijas.de(fila).map((h) => filaHija(fila, h, clave)) : null] }, clave));
     };
     const textoTotal = (c, v) => (v === null ? "" : c.formatoTotal ? c.formatoTotal(v) : formatoCelda(c.tipo, v));

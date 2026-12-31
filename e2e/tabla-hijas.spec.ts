@@ -45,6 +45,11 @@ test.describe("tabla con filas hijas", () => {
     await lineas.nth(1).locator("td").first().click()
     await expect(lineas.first()).toHaveAttribute("aria-selected", "false")
     await expect(lineas.nth(1)).toHaveAttribute("aria-selected", "true")
+    // Al plegar el pedido, la línea no se ve: se resalta su pedido.
+    const padre = page.locator("tr[data-fila='p3']")
+    await expect(padre).toHaveAttribute("aria-selected", "false")
+    await page.getByRole("button", { name: "Ocultar líneas de PED-0042" }).click()
+    await expect(padre).toHaveAttribute("aria-selected", "true")
   })
 
   test("en el móvil, las líneas se abren en un panel a pantalla completa", async ({ page }, info) => {

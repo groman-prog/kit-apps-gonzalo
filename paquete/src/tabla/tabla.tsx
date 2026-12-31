@@ -117,7 +117,8 @@ export type FilasHijas<F, H> = {
   /** Pulsar una hija (o Intro sobre ella) abre su detalle. Los controles de dentro no propagan el clic (TA18). En el
    * panel del móvil, el nombre de cada hija es un botón que cierra el panel y abre el detalle. */
   alPulsar?: (hija: H, padre: F) => void
-  /** La hija cuyo detalle está abierto (su `idHija`): su fila se resalta como la fila seleccionada (TA17). */
+  /** La hija cuyo detalle está abierto (su `idHija`): su fila se resalta como la fila seleccionada (TA17). Si no se ve
+   * (la fila está plegada, o la tabla es estrecha y no despliega), se resalta la fila de la que cuelga. */
   seleccionada?: string | null
 }
 
@@ -622,20 +623,22 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
 
   const filaDatos = (fila: F, indice: number) => {
     const clave = idFila(fila)
-    const marcada = seleccionada === clave
+    const elegida = seleccionada === clave
     // Sin detalle propio, pulsar una fila que se despliega la abre o la cierra.
     const conHijas = tieneHijas(fila)
     const alPulsar = alPulsarFila ? () => alPulsarFila(fila) : conHijas ? () => abrirHijas(fila, estrecha || !desplegadas.has(clave)) : undefined
     const enfocable = Boolean(alPulsarFila || hijas)
     const abierta = conHijas && !estrecha && desplegadas.has(clave)
+    const hijaAbierta = hijas?.seleccionada
+    const marcada = elegida || (hijas !== undefined && hijaAbierta != null && !abierta && hijas.de(fila).some((h) => hijas.idHija(h) === hijaAbierta))
     // Siempre dentro del mismo Fragment: así la fila no se monta de nuevo al desplegarse y no pierde el foco.
     const filaPadre = (
       <tr
         data-fila={clave}
-        aria-selected={alPulsarFila ? marcada : undefined}
+        aria-selected={alPulsarFila || hijaAbierta !== undefined ? marcada : undefined}
         aria-level={hijas ? 1 : undefined}
         aria-expanded={conHijas && !estrecha ? abierta : undefined}
-        tabIndex={enfocable ? (marcada || (!seleccionada && indice === 0) ? 0 : -1) : undefined}
+        tabIndex={enfocable ? (elegida || (!seleccionada && indice === 0) ? 0 : -1) : undefined}
         onClick={alPulsar}
         onKeyDown={(e) => teclaFila(e, fila)}
         className={`group/fila text-sm ${alPulsar ? "cursor-pointer" : ""} hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`}

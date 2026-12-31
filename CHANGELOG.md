@@ -17,8 +17,8 @@ Reglas:
 ## 1.11.0 (31 dic 2026)
 
 - Issue 617 de Core Arrebola: en la tabla común, la fila hija cuyo detalle está abierto se resalta igual que la fila
-  seleccionada (TA17), con la propiedad opcional `seleccionada` de `hijas` (`kit-apps-gonzalo/tabla`). Se ve: solo en las
-  tablas que la usen. En las apps: nada, salvo en la pantalla que la use. (La 1.10.0 es la de la PR 62.)
+  seleccionada (TA17), con la propiedad opcional `seleccionada` de `hijas` (`kit-apps-gonzalo/tabla`). Si la hija no se ve
+  (fila plegada o tabla estrecha), se resalta la fila de la que cuelga. Se ve: solo en las tablas que la usen. En las apps: nada, salvo en la pantalla que la use. (La 1.10.0 es la de la PR 62.)
 
 ## 1.9.0 (31 dic 2026)
 
