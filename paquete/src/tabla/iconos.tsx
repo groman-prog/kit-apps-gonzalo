@@ -112,3 +112,28 @@ export const IconoMas = () => (
     <path d="M12 5v14" />
   </Icono>
 )
+export const IconoInfo = () => (
+  <Icono>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 16v-4" />
+    <path d="M12 8h.01" />
+  </Icono>
+)
+export const IconoPuntos = () => (
+  <Icono>
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="19" cy="12" r="1" />
+    <circle cx="5" cy="12" r="1" />
+  </Icono>
+)
+export const IconoVer = () => (
+  <Icono>
+    <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />
+    <circle cx="12" cy="12" r="3" />
+  </Icono>
+)
+export const IconoHecho = () => (
+  <Icono>
+    <path d="M20 6 9 17l-5-5" />
+  </Icono>
+)

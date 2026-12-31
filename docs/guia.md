@@ -21,6 +21,7 @@ Manda sobre lo demás: la pantalla enseña datos, no explicaciones.
 - **Densa por defecto:** filas de 32 px en todas partes y controles de 32 px en escritorio (ES2, ES3). Sin selector de densidad.
 - **PR8. El texto justo:** sin subtítulos que repiten el título, sin párrafos de explicación y sin «Aquí puedes…». La ayuda, solo donde la gente se equivoca, y en una línea.
 - **PR8. Un botón principal por pantalla.** Lo que se usa poco va en un menú «…».
+- **NA2. La parte de arriba es igual en todas las pantallas** (Gonzalo, 31 dic 2026): una línea con las pestañas (o el nombre) y los botones, si hace falta una línea con lo propio de la pantalla, y la barra de la tabla.
 - **Sin repetir:** la unidad va en la cabecera de la columna, no en cada celda. Nada se dice dos veces en la misma pantalla.
 - **ES7. Sin franjas ni tarjetas de resumen** si el dato cabe en el pie de la tabla.
 - **Sin adornos:** ni iconos, ni colores, ni bordes que no digan algo (ver §6).
@@ -315,6 +316,13 @@ Para quien construye y para la revisión de PR. Cada regla se contesta con sí o
 ### Navegación de escritorio
 
 - NA1 En el menú lateral izquierdo de escritorio, «Usuarios» y «Reportes» van siempre abajo del todo (después de las pantallas de trabajo y de «Más», si lo hay). No se colocan en medio del menú, ni dentro de «Más», ni como pestaña de otra pantalla. El botón «Reportar» no sustituye la entrada «Reportes».
+- NA2 [G] Parte de arriba de cada pantalla (Gonzalo, 31 dic 2026), siempre con `CabeceraPantalla` del kit y en este orden:
+  1. A la izquierda, las pestañas, con una sola forma (subrayada) y su número si hay algo pendiente; si la pantalla no tiene pestañas, su nombre. A la derecha, la «i» (leyenda y explicaciones), «Más acciones» y un solo botón principal, el último.
+  2. Si hace falta, una línea del medio con lo propio de la pantalla, como contadores que filtran al pulsarlos. Una como mucho.
+  3. La barra de la tabla: Buscar, Filtros, Ordenar, Agrupar, Columnas, Exportar y, si hace falta, «Ver» o el día.
+  - Las casillas y los desplegables sueltos van en «Ver» o en «Filtros»; los totales, al pie de la tabla (TA27).
+  - La pestaña abierta va en la dirección: recargar, volver atrás o mandar el enlace la conservan.
+  - En el móvil, los botones van junto al nombre, y las pestañas y la línea del medio se deslizan de lado sin saltar de línea.
 
 ## A10. Móvil a 390 px
 
@@ -362,6 +370,7 @@ Para quien construye y para la revisión de PR. Cada regla se contesta con sí o
 - [ ] Formularios con etiqueta visible, error junto al campo y sin autoguardado en altas (FO2, FO5, FO8).
 - [ ] Edición en celda con subrayado de 2 px, Intro y Esc, y «Deshacer» de 8 s (FO9 a FO11).
 - [ ] Borrar con confirmación cuyo título coincide con el botón (FO13).
+- [ ] La parte de arriba es la cabecera común: pestañas o nombre, «i», «Más acciones» y un botón principal (NA2).
 - [ ] Compacta: un solo botón primario por vista, el texto justo y «+ Nuevo …» dice qué crea (PR8, BO1, BO3).
 - [ ] Carga, error, vacío de primer uso y vacío por filtro resueltos (ST1 a ST5).
 - [ ] Éxito, aviso y error con icono y texto, y el color nunca es la única señal (ST6, CO3).
