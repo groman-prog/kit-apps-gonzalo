@@ -89,6 +89,14 @@ export type TablaProps<F, H = never> = {
     /** Filas que se despliegan (GRL-1054). En el ordenador, las hijas salen debajo; en el móvil, en un panel a pantalla
      * completa. Las filas abiertas no se recuerdan: al entrar, todas plegadas. Exportar baja solo las filas padre. */
     hijas?: FilasHijas<F, H>;
+    /**
+     * Avisa de las filas que quedan tras la búsqueda y los filtros de columna, con las filas originales y en el mismo
+     * orden que «Exportar» (`hojaDeLaVista`). Incluye las que aún no se han pintado por la carga por partes. Sin hijas.
+     * Se llama al montar y cuando cambia ese conjunto (buscar, filtrar, quitar filtros, restablecer la vista, ordenar,
+     * agrupar o cambiar los datos). No se repite si las mismas filas siguen en el mismo orden. Lista vacía si no queda
+     * ninguna. Opcional: sin ella, la tabla se comporta igual.
+     */
+    alCambiarFilasFiltradas?: (filas: readonly F[]) => void;
 };
 /** Sangría por nivel de las filas hijas (TA7): 20 px, definida solo aquí. */
 export declare const PASO_NIVEL = 20;

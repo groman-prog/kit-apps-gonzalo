@@ -39,6 +39,7 @@ const claseControl =
 
 export function PaginaTablaPedidos() {
   const [pedidos, setPedidos] = useState(() => datos(60))
+  const [idsFiltrados, setIdsFiltrados] = useState("")
 
   const columnas = useMemo<ColumnaTabla<Pedido, Linea>[]>(() => {
     const cambiarLinea = (idLinea: string, cambio: Partial<Linea>) =>
@@ -104,7 +105,9 @@ export function PaginaTablaPedidos() {
           filas={pedidos}
           idFila={(p) => p.id}
           hijas={{ de: (p) => p.lineas, idHija: (l) => l.id, nombreFila: (p) => p.codigo }}
+          alCambiarFilasFiltradas={(filtradas) => setIdsFiltrados(filtradas.map((p) => p.id).join(","))}
         />
+        <span hidden data-filas-filtradas={idsFiltrados} />
       </div>
     </Cascaron>
   )

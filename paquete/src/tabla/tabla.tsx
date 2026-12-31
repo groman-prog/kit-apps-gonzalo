@@ -17,7 +17,7 @@ import {
 import { Desplegable, claseBoton, claseBotonActivo, claseBotonPlano, claseCampo, useDesplegable } from "./desplegable.js"
 import { descargarCsv, nombreArchivoCsv } from "./csv.js"
 import { descargarXlsx, nombreArchivo } from "./excel.js"
-import { hojaDeLaVista } from "./exportar.js"
+import { filasDeLaVista, hojaDeLaVista } from "./exportar.js"
 import {
   IconoAgrupar,
   IconoAviso,
@@ -158,6 +158,14 @@ export type TablaProps<F, H = never> = {
   /** Filas que se despliegan (GRL-1054). En el ordenador, las hijas salen debajo; en el móvil, en un panel a pantalla
    * completa. Las filas abiertas no se recuerdan: al entrar, todas plegadas. Exportar baja solo las filas padre. */
   hijas?: FilasHijas<F, H>
+  /**
+   * Avisa de las filas que quedan tras la búsqueda y los filtros de columna, con las filas originales y en el mismo
+   * orden que «Exportar» (`hojaDeLaVista`). Incluye las que aún no se han pintado por la carga por partes. Sin hijas.
+   * Se llama al montar y cuando cambia ese conjunto (buscar, filtrar, quitar filtros, restablecer la vista, ordenar,
+   * agrupar o cambiar los datos). No se repite si las mismas filas siguen en el mismo orden. Lista vacía si no queda
+   * ninguna. Opcional: sin ella, la tabla se comporta igual.
+   */
+  alCambiarFilasFiltradas?: (filas: readonly F[]) => void
 }
 
 const ANCHO_TIPO: Record<ColumnaLogica<unknown>["tipo"], number> = { texto: 200, numero: 96, importe: 120, fecha: 104, lista: 140 }
@@ -191,7 +199,7 @@ function Negativo({ children }: { children: ReactNode }) {
 }
 
 export function Tabla<F, H = never>(props: TablaProps<F, H>) {
-  const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda } = props
+  const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda, alCambiarFilasFiltradas } = props
   const textoVistaInicial = JSON.stringify(vistaInicial ?? {})
   const fabricaVista = useMemo(() => vistaDeFabrica(JSON.parse(textoVistaInicial) as Partial<EstadoVista>), [textoVistaInicial])
   const ids = useMemo(() => columnas.map((c) => c.id), [columnas])
@@ -266,6 +274,23 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
     () => (columnaGrupo ? agruparFilas(resultado, columnaGrupo, grupoOrdenado) : null),
     [resultado, columnaGrupo, grupoOrdenado],
   )
+  const filasVista = useMemo(() => filasDeLaVista(resultado, grupos), [resultado, grupos])
+  const avisarFilas = useRef(alCambiarFilasFiltradas)
+  avisarFilas.current = alCambiarFilasFiltradas
+  const ultimasFilasAvisadas = useRef<readonly F[] | null>(null)
+  const habiaAviso = useRef(false)
+  useEffect(() => {
+    if (!alCambiarFilasFiltradas) {
+      ultimasFilasAvisadas.current = null
+      habiaAviso.current = false
+      return
+    }
+    const previas = ultimasFilasAvisadas.current
+    if (habiaAviso.current && previas && previas.length === filasVista.length && previas.every((f, i) => f === filasVista[i])) return
+    habiaAviso.current = true
+    ultimasFilasAvisadas.current = filasVista
+    avisarFilas.current?.(filasVista)
+  }, [filasVista, alCambiarFilasFiltradas])
   const totales = useMemo(() => calcularTotales(resultado, columnas), [resultado, columnas])
   const hayTotales = columnas.some((c) => c.total)
   const activos = filtrosActivos(vista, columnas)

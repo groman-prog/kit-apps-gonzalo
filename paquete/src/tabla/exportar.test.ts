@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { hojaDeLaVista, type ColumnaExportable } from "./exportar"
+import { filasDeLaVista, hojaDeLaVista, type ColumnaExportable } from "./exportar"
 import { agruparFilas, aplicarVista, VISTA_VACIA } from "./logica"
 
 // GRL-988: lo que baja «Exportar» es la vista actual. Datos inventados.
@@ -50,5 +50,24 @@ describe("hojaDeLaVista", () => {
   it("«exportar» de la columna manda sobre el valor de la celda", () => {
     const conExportar: ColumnaExportable<Fila> = { ...horas, exportar: (f) => (f.horas === null ? "sin horas" : f.horas * 2) }
     expect(hojaDeLaVista(filas.slice(0, 2), [conExportar]).filas).toEqual([[16], ["sin horas"]])
+  })
+})
+
+describe("filasDeLaVista", () => {
+  it("sin grupos, las mismas filas y el mismo orden que recibe", () => {
+    const resultado = aplicarVista(filas, columnas, { ...VISTA_VACIA, busqueda: "nave" }, columnas)
+    expect(filasDeLaVista(resultado).map((f) => f.id)).toEqual(resultado.map((f) => f.id))
+    expect(filasDeLaVista(resultado)[0]).toBe(resultado[0])
+  })
+
+  it("agrupada, el mismo orden que hojaDeLaVista", () => {
+    const resultado = aplicarVista(filas, columnas, VISTA_VACIA, [obra, horas])
+    const grupos = agruparFilas(resultado, estado)
+    const hoja = hojaDeLaVista(resultado, [obra, horas], { columna: estado, grupos })
+    expect(filasDeLaVista(resultado, grupos).map((f) => f.estado)).toEqual(hoja.filas.map((f) => f[0]))
+  })
+
+  it("sin filas, lista vacía", () => {
+    expect(filasDeLaVista([])).toEqual([])
   })
 })

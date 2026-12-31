@@ -16,13 +16,20 @@ export function valorExportado(c, fila) {
     return textoCelda(c, fila) || null;
 }
 /**
+ * Filas de la vista, en el mismo orden que «Exportar»: las ya filtradas, buscadas y ordenadas. Con grupos, grupo a
+ * grupo. Sin filas hijas. La usan la hoja y el aviso `alCambiarFilasFiltradas`.
+ */
+export function filasDeLaVista(filas, grupos) {
+    return grupos ? grupos.flatMap((g) => g.filas) : [...filas];
+}
+/**
  * La hoja de la vista. `filas` son las ya filtradas, buscadas y ordenadas; `visibles`, las columnas que se ven, en su
  * orden. Con `grupo`, las filas van en el orden de sus grupos y la columna del grupo, delante si no se ve.
  */
 export function hojaDeLaVista(filas, visibles, grupo) {
     const cols = visibles.filter((c) => !c.sinExportar);
     const conGrupo = grupo && !grupo.columna.sinExportar && !cols.some((c) => c.id === grupo.columna.id) ? [grupo.columna, ...cols] : cols;
-    const enOrden = grupo ? grupo.grupos.flatMap((g) => g.filas) : filas;
+    const enOrden = filasDeLaVista(filas, grupo?.grupos);
     return {
         columnas: conGrupo.map((c) => ({ columna: c, titulo: c.titulo, tipo: tipoHoja(c.tipo) })),
         filas: enOrden.map((f) => conGrupo.map((c) => valorExportado(c, f))),

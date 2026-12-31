@@ -14,6 +14,13 @@ Reglas:
   cuatro apps con el kit de la carpeta). Su resumen va en «## Prueba» de la PR.
 - «Se ve: sí» quiere decir que la tanda que lo lleve a las apps necesita capturas a 390 y 1440.
 
+## 1.9.0 (31 dic 2026)
+
+- La tabla común (`kit-apps-gonzalo/tabla`) admite `alCambiarFilasFiltradas`, un aviso opcional con las filas
+  originales que quedan tras la búsqueda y los filtros de columna, en el mismo orden que «Exportar». Sirve para
+  que una app exporte solo lo filtrado. Sin el aviso, la tabla se comporta igual. Se ve: no. En las apps: nada,
+  salvo quien quiera usar el aviso.
+
 ## 1.8.0 (30 dic 2026)
 
 - GRL-1000 (decisión de Gonzalo del 10 dic 2026): en la tabla común, cada pantalla dice qué columnas salen fijas con

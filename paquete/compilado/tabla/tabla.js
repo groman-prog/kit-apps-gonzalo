@@ -7,7 +7,7 @@ import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useR
 import { Desplegable, claseBoton, claseBotonActivo, claseBotonPlano, claseCampo, useDesplegable } from "./desplegable.js";
 import { descargarCsv, nombreArchivoCsv } from "./csv.js";
 import { descargarXlsx, nombreArchivo } from "./excel.js";
-import { hojaDeLaVista } from "./exportar.js";
+import { filasDeLaVista, hojaDeLaVista } from "./exportar.js";
 import { IconoAgrupar, IconoAviso, IconoBuscar, IconoCerrar, IconoChevron, IconoChincheta, IconoColumnas, IconoExportar, IconoFiltro, IconoFlechaAbajo, IconoFlechaArriba, IconoMas, IconoOrdenar, } from "./iconos.js";
 import { ANCHO_MAX, ANCHO_MIN, COLUMNAS_VACIAS, MAX_FIJAS, MAX_ORDEN, agruparFilas, alternarFija, aplicarVista, calcularTotales, columnasAPintar, cuantasPegadas, esNegativo, esAgrupable, fijasEnVigor, filtroActivo, filtroVacio, filtrosActivos, hayCambiosColumnas, hayCambiosVista, vistaDeFabrica, idsEnOrden, limitarAncho, llevarColumna, moverColumna, opcionesDeColumna, ordenAlPulsar, textoFiltro, } from "./logica.js";
 import { formatoFecha, formatoImporte, formatoNumero } from "../formato.js";
@@ -41,7 +41,7 @@ function Negativo({ children }) {
     return (_jsxs("span", { "data-negativo": "", className: "inline-flex max-w-full items-center gap-1 text-destructive", children: [_jsx(IconoAviso, { className: "size-3.5 shrink-0" }), _jsx("span", { className: "min-w-0 truncate", children: children })] }));
 }
 export function Tabla(props) {
-    const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda } = props;
+    const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda, alCambiarFilasFiltradas } = props;
     const textoVistaInicial = JSON.stringify(vistaInicial ?? {});
     const fabricaVista = useMemo(() => vistaDeFabrica(JSON.parse(textoVistaInicial)), [textoVistaInicial]);
     const ids = useMemo(() => columnas.map((c) => c.id), [columnas]);
@@ -113,6 +113,24 @@ export function Tabla(props) {
     const columnaGrupo = vista.grupo ? columnas.find((c) => c.id === vista.grupo && esAgrupable(c)) : undefined;
     const grupoOrdenado = columnaGrupo ? vista.orden.some((o) => o.id === columnaGrupo.id) : false;
     const grupos = useMemo(() => (columnaGrupo ? agruparFilas(resultado, columnaGrupo, grupoOrdenado) : null), [resultado, columnaGrupo, grupoOrdenado]);
+    const filasVista = useMemo(() => filasDeLaVista(resultado, grupos), [resultado, grupos]);
+    const avisarFilas = useRef(alCambiarFilasFiltradas);
+    avisarFilas.current = alCambiarFilasFiltradas;
+    const ultimasFilasAvisadas = useRef(null);
+    const habiaAviso = useRef(false);
+    useEffect(() => {
+        if (!alCambiarFilasFiltradas) {
+            ultimasFilasAvisadas.current = null;
+            habiaAviso.current = false;
+            return;
+        }
+        const previas = ultimasFilasAvisadas.current;
+        if (habiaAviso.current && previas && previas.length === filasVista.length && previas.every((f, i) => f === filasVista[i]))
+            return;
+        habiaAviso.current = true;
+        ultimasFilasAvisadas.current = filasVista;
+        avisarFilas.current?.(filasVista);
+    }, [filasVista, alCambiarFilasFiltradas]);
     const totales = useMemo(() => calcularTotales(resultado, columnas), [resultado, columnas]);
     const hayTotales = columnas.some((c) => c.total);
     const activos = filtrosActivos(vista, columnas);

@@ -76,6 +76,7 @@ const COLUMNAS: ColumnaTabla<Hojilla>[] = [
 export function PaginaTabla() {
   const filas = useMemo(() => datos(240), [])
   const [seleccionada, setSeleccionada] = useState<string | null>(null)
+  const [avisoFilas, setAvisoFilas] = useState({ veces: 0, ids: "", claves: "" })
   return (
     <Cascaron migas={[{ etiqueta: "Tabla" }]}>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4">
@@ -93,6 +94,13 @@ export function PaginaTabla() {
           idFila={(f) => f.id}
           seleccionada={seleccionada}
           alPulsarFila={(f) => setSeleccionada(f.id)}
+          alCambiarFilasFiltradas={(filtradas) =>
+            setAvisoFilas((a) => ({
+              veces: a.veces + 1,
+              ids: filtradas.map((f) => f.id).join(","),
+              claves: filtradas[0] ? Object.keys(filtradas[0]).sort().join(",") : "",
+            }))
+          }
           acciones={
             <select aria-label="Encargado" className="h-8 rounded-md border border-input bg-background px-2 text-sm max-sm:h-11 max-sm:w-full">
               <option>Todos los encargados</option>
@@ -100,6 +108,7 @@ export function PaginaTabla() {
             </select>
           }
         />
+        <span hidden data-filas-filtradas={avisoFilas.ids} data-avisos-filas={String(avisoFilas.veces)} data-claves-fila={avisoFilas.claves} />
       </div>
     </Cascaron>
   )
