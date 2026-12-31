@@ -41,7 +41,7 @@ function Negativo({ children }) {
     return (_jsxs("span", { "data-negativo": "", className: "inline-flex max-w-full items-center gap-1 text-destructive", children: [_jsx(IconoAviso, { className: "size-3.5 shrink-0" }), _jsx("span", { className: "min-w-0 truncate", children: children })] }));
 }
 export function Tabla(props) {
-    const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda } = props;
+    const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda, alCambiarFilasVistas } = props;
     const textoVistaInicial = JSON.stringify(vistaInicial ?? {});
     const fabricaVista = useMemo(() => vistaDeFabrica(JSON.parse(textoVistaInicial)), [textoVistaInicial]);
     const ids = useMemo(() => columnas.map((c) => c.id), [columnas]);
@@ -110,6 +110,16 @@ export function Tabla(props) {
         return res;
     }, [pintadas, anchoDe]);
     const resultado = useMemo(() => aplicarVista(filas, columnas, vista, visiblesUsuario, textoBusqueda), [filas, columnas, vista, visiblesUsuario, textoBusqueda]);
+    // Solo si cambia alguna fila o su orden: las columnas suelen llegar nuevas en cada pintado y, sin comparar, una app que
+    // guarde las filas en su estado entraría en un bucle.
+    const avisadas = useRef(null);
+    useEffect(() => {
+        const antes = avisadas.current;
+        if (!alCambiarFilasVistas || (antes && antes.length === resultado.length && antes.every((f, i) => f === resultado[i])))
+            return;
+        avisadas.current = resultado;
+        alCambiarFilasVistas(resultado);
+    }, [resultado, alCambiarFilasVistas]);
     const columnaGrupo = vista.grupo ? columnas.find((c) => c.id === vista.grupo && esAgrupable(c)) : undefined;
     const grupoOrdenado = columnaGrupo ? vista.orden.some((o) => o.id === columnaGrupo.id) : false;
     const grupos = useMemo(() => (columnaGrupo ? agruparFilas(resultado, columnaGrupo, grupoOrdenado) : null), [resultado, columnaGrupo, grupoOrdenado]);
