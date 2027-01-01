@@ -15,7 +15,16 @@ Sin el sí de Gonzalo solo vale **añadir** sin tocar lo que ya hay: tablas, col
    - cada tabla nueva con RLS forzada y sus políticas; si la app tiene la política restrictiva de cuentas bloqueadas, añádela también;
    - funciones `security definer` con `set search_path = public`.
 3. **Deshacer** en `supabase/deshacer/` (mismo nombre). **Copia previa** de las definiciones que cambias en `supabase/copias-previas/`. Las filas se copian dentro de la base, en el esquema `copias`, nunca en el repo.
-4. **Probar** en una base desechable con `bash scripts/probar-migraciones.sh`. En el CI lo hace «Migraciones y RLS», con las pruebas de `supabase/tests/`.
+4. **Probar** en una base desechable con `scripts/probar-migraciones.sh`. En el CI lo hace «Migraciones y RLS», con las pruebas de `supabase/tests/`.
+   - **Postgres ya está instalado en el entorno de Claude, pero parado.** No instales nada. Arranca uno aparte (tarda un segundo):
+     ```bash
+     B=$(ls -d /usr/lib/postgresql/*/bin | tail -1); D=/tmp/pg-prueba; install -d -o postgres "$D"
+     su postgres -c "$B/initdb -D $D/datos -A trust -U postgres && $B/pg_ctl -w -D $D/datos -o '-p 54329 -k $D -c listen_addresses=' -l $D/log start"
+     export PGHOST=/tmp/pg-prueba PGPORT=54329 PGUSER=postgres
+     ```
+   - **Son dos pasadas:** `bash scripts/probar-migraciones.sh` (migraciones y pruebas) y otra con `--deshacer supabase/deshacer/<archivo>.sql`, que solo aplica las migraciones y el deshacer y se salta las pruebas.
+   - **En las pruebas,** las variables de `psql` (`:nombre`) no funcionan dentro de `do $$ … $$`: escribe ahí el valor o léelo con `current_setting`.
+   - Si en tu entorno no hay Postgres o no te deja arrancarlo, dilo en «## Prueba»: lo pasa el CI.
 5. **Antes de escribir en una tabla, mira sus políticas:** sin política, un update cambia cero filas y no da error.
 6. **Tipos:** `src/integrations/supabase/types.ts` lo genera Lovable. Si la tabla nueva aún no tiene tipos, tipa a mano en `src/lib` y dilo en la PR.
 7. **Aplicar**, solo con la PR ya fusionada:
