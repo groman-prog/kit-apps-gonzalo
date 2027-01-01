@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { modeloAdmiteHerramientas as delPaquete, PREFIJOS_MODELO_AGENTES as prefijosPaquete } from "../../../../paquete/src/agentes/logica";
 import {
   clavesIguales,
   manejar,
-  modeloAdmiteHerramientas,
-  PREFIJOS_MODELO_AGENTES,
   type Ajustes,
   type Dependencias,
   type PeticionCasos,
@@ -106,7 +103,10 @@ describe("agentes-control-center, manejador", () => {
     ["versión decimal", { version: 1.5 }],
     ["activo como texto", { activo: "sí" }],
     ["modelo vacío", { modelo: "  " }],
-    ["modelo GPT-6, que no admite la respuesta con herramienta (GRL-1097)", { modelo: "openai/gpt-6-luna" }],
+    [
+      "modelo GPT-6, que no admite la respuesta con herramienta (GRL-1097)",
+      { modelo: "openai/gpt-6-luna" },
+    ],
     ["instrucciones demasiado largas", { instrucciones: "x".repeat(20001) }],
     ["autonomía desconocida", { autonomia: "manda" }],
     ["tope de gasto negativo", { tope_gasto_dia_micros: -1 }],
@@ -122,13 +122,40 @@ describe("agentes-control-center, manejador", () => {
     const { deps } = crear();
     const r = await manejar(peticion({ ...AJUSTES, modelo: "openai/gpt-6.2-sol" }), deps);
     expect(r.status).toBe(400);
-    expect((await r.json()).error).toMatch(/no sirve para los agentes.*Elige un GPT-5.6 o un Gemini/);
+    expect((await r.json()).error).toMatch(
+      /no sirve para los agentes.*Elige un GPT-5.6 o un Gemini/,
+    );
   });
 
-  it("la lista de modelos es la misma que la del paquete (GRL-1097)", () => {
-    expect(PREFIJOS_MODELO_AGENTES).toEqual([...prefijosPaquete]);
-    for (const m of ["openai/gpt-6-luna", "openai/gpt-5.6-sol", "google/gemini-3.8-flash", "google/gemini-3-pro-image", "x"])
-      expect(modeloAdmiteHerramientas(m)).toBe(delPaquete(m));
+  describe("Claude, en pruebas (GRL-1192)", () => {
+    const CLAUDE = {
+      ...AJUSTES,
+      modelo: "claude-proyecto",
+      tope_gasto_dia_micros: null,
+      tope_tiempo_ms: null,
+      precio_entrada_micros_millon: null,
+      precio_salida_micros_millon: null,
+    };
+
+    it("acepta claude-proyecto sin topes ni precios y lo guarda tal cual", async () => {
+      const { deps, configurar } = crear();
+      expect((await manejar(peticion(CLAUDE), deps)).status).toBe(200);
+      const { accion: _accion, ...esperado } = CLAUDE;
+      expect(configurar).toHaveBeenCalledWith(esperado);
+    });
+
+    it.each([
+      ["actuando solo", { autonomia: "actua" }],
+      ["con tope de gasto", { tope_gasto_dia_micros: 5000000 }],
+      ["con tope de tiempo", { tope_tiempo_ms: 60000 }],
+      ["con precio de entrada", { precio_entrada_micros_millon: 1 }],
+      ["con precio de salida", { precio_salida_micros_millon: 1 }],
+      ["con un nombre parecido", { modelo: "claude-proyecto-2" }],
+    ])("400 %s", async (_nombre, cambio) => {
+      const { deps, configurar } = crear();
+      expect((await manejar(peticion({ ...CLAUDE, ...cambio }), deps)).status).toBe(400);
+      expect(configurar).not.toHaveBeenCalled();
+    });
   });
 
   it("200 y la versión: manda a la base los ajustes, con el modelo sin espacios", async () => {
@@ -194,9 +221,17 @@ describe("agentes-control-center, manejador", () => {
       const r = await manejar(peticion(CASOS), deps);
       expect(r.status).toBe(200);
       expect(await r.json()).toEqual({ ok: true, casos: [{ id: "c-1", estado: "ok" }] });
-      expect(casos).toHaveBeenCalledWith({ clave: "prueba-clasificar", filtro: "corregidas", limite: 10 });
+      expect(casos).toHaveBeenCalledWith({
+        clave: "prueba-clasificar",
+        filtro: "corregidas",
+        limite: 10,
+      });
       await manejar(peticion({ accion: "casos", clave: "prueba-clasificar" }), deps);
-      expect(casos).toHaveBeenLastCalledWith({ clave: "prueba-clasificar", filtro: "todas", limite: 20 });
+      expect(casos).toHaveBeenLastCalledWith({
+        clave: "prueba-clasificar",
+        filtro: "todas",
+        limite: 20,
+      });
     });
 
     it.each([
@@ -212,10 +247,20 @@ describe("agentes-control-center, manejador", () => {
     });
 
     it("404 si el agente no existe y 500 si la base falla", async () => {
-      expect((await manejar(peticion(CASOS), crear({ casos: { casos: null, error: null } }).deps)).status).toBe(404);
-      expect((await manejar(peticion(CASOS), crear({ casos: new Error("caída") }).deps)).status).toBe(500);
       expect(
-        (await manejar(peticion(CASOS), crear({ casos: { casos: null, error: { code: "XX000" } } }).deps)).status,
+        (await manejar(peticion(CASOS), crear({ casos: { casos: null, error: null } }).deps))
+          .status,
+      ).toBe(404);
+      expect(
+        (await manejar(peticion(CASOS), crear({ casos: new Error("caída") }).deps)).status,
+      ).toBe(500);
+      expect(
+        (
+          await manejar(
+            peticion(CASOS),
+            crear({ casos: { casos: null, error: { code: "XX000" } } }).deps,
+          )
+        ).status,
       ).toBe(500);
     });
   });

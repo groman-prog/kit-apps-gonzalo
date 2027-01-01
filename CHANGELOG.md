@@ -14,8 +14,48 @@ Reglas:
   cuatro apps con el kit de la carpeta). Su resumen va en «## Prueba» de la PR.
 - «Se ve: sí» quiere decir que la tanda que lo lleve a las apps necesita capturas a 390 y 1440.
 
+## 1.11.0 (31 dic 2026)
+
+- Issue 617 de Core Arrebola: en la tabla común, la fila hija cuyo detalle está abierto se resalta igual que la fila
+  seleccionada (TA17), con la propiedad opcional `seleccionada` de `hijas` (`kit-apps-gonzalo/tabla`). Si la hija no se ve
+  (fila plegada o tabla estrecha), se resalta la fila de la que cuelga. Se ve: solo en las tablas que la usen. En las apps: nada, salvo en la pantalla que la use. (La 1.10.0 es la de la PR 62.)
+
+## 1.10.0 (31 dic 2026)
+
+- Issue 597 de Core Arrebola (sí de Gonzalo del 31 dic 2026): la tabla común avisa a la app de las filas que quedan tras la
+  búsqueda y los filtros, en su orden, con la propiedad opcional `alCambiarFilasVistas` (`kit-apps-gonzalo/tabla`). Sirve
+  para que una exportación propia salga con lo que se ve. Se ve: no. En las apps: nada, salvo en la pantalla que la use.
+  (La 1.9.0 es la de la PR 61, GRL-1217.)
+
+## 1.9.0 (31 dic 2026)
+
+- GRL-1217 (GRL-1214, decisión de Gonzalo del 31 dic 2026): la parte de arriba de las pantallas es una sola pieza.
+  `CabeceraPantalla` (`kit-apps-gonzalo/tabla`) lleva pestañas con contador (o el nombre, si no hay), «i» de información,
+  «Más acciones», un botón principal y una línea del medio opcional; con `ContadoresPantalla` para esa línea y
+  `SelectorVer` y `MenuVer` para el «Ver» de la barra de la tabla. En el móvil, los botones van junto a «Menú» si la
+  app deja el sitio (`data-kit-ranura="cabecera"` o `ranuraMovil`). La forma de antes (`titulo` y `children`) sigue
+  valiendo. Norma nueva NA2 en `docs/guia.md`. Se ve: solo en las pantallas que la usen. En las apps: subir el kit y
+  pasar las pantallas por tandas.
+
+## 1.8.0 (30 dic 2026)
+
+- GRL-1000 (decisión de Gonzalo del 10 dic 2026): en la tabla común, cada pantalla dice qué columnas salen fijas con
+  `fija: true` en la columna (`kit-apps-gonzalo/tabla`). Salen junto a la primera y no se quitan por falta de ancho,
+  tampoco en el móvil; «Restablecer columnas» vuelve a ellas. Las fijas que no caben pegadas a la izquierda (también las que
+  fija la persona) se pintan a continuación y se llega a ellas desplazando la tabla de lado; antes no se podían ver
+  enteras. Quien ya tenía columnas guardadas en una tabla conserva las suyas. Se ve: solo en las tablas que lo usen o
+  con columnas fijas más anchas que la pantalla. En las apps: subir el kit y poner `fija: true` donde haga falta.
+
 ## 1.7.0 (17 dic 2026)
 
+- GRL-1194: el molde vuelve a pasar `scripts/probar-molde.sh`. La prueba que compara la lista de modelos de su función
+  `agentes-control-center` con la del paquete pasa al kit (`scripts/molde.test.ts`), porque solo aquí están las dos; el
+  molde se pone al día con la Base v4 y lo común; y el guion pone los workflows de los agentes, que en una app pega
+  Gonzalo. El paquete no cambia. Se ve: no. En las apps: nada.
+- GRL-1192 (sí de Gonzalo del 30 dic 2026): en el molde, la función `agentes-control-center` acepta además el modelo
+  `claude-proyecto` («Claude, en pruebas»: Claude desde el proyecto de la app, sin la IA de Lovable), solo con «propone» y
+  sin topes ni precios. El paquete no cambia. Se ve: no. En las apps con un agente así (CSE): copiar el cambio de
+  `manejador.ts` con su prueba.
 - GRL-1028 (repaso de los viernes del 18 dic, cinco «Sí, adelante» de Gonzalo ese mismo día): solo textos de lo común.
   La receta `capturas-de-pantalla` dice cómo pasar `comprobar` y `e2e` en el entorno de Claude y cómo contestar las
   funciones de servidor y los roles sin páginas temporales; la receta `base-de-datos` manda mirar antes las pruebas que

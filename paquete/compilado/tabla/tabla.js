@@ -9,7 +9,7 @@ import { descargarCsv, nombreArchivoCsv } from "./csv.js";
 import { descargarXlsx, nombreArchivo } from "./excel.js";
 import { hojaDeLaVista } from "./exportar.js";
 import { IconoAgrupar, IconoAviso, IconoBuscar, IconoCerrar, IconoChevron, IconoChincheta, IconoColumnas, IconoExportar, IconoFiltro, IconoFlechaAbajo, IconoFlechaArriba, IconoMas, IconoOrdenar, } from "./iconos.js";
-import { ANCHO_MAX, ANCHO_MIN, COLUMNAS_VACIAS, MAX_FIJAS, MAX_ORDEN, agruparFilas, alternarFija, aplicarVista, calcularTotales, columnasAPintar, esNegativo, esAgrupable, fijasEnVigor, filtroActivo, filtroVacio, filtrosActivos, hayCambiosColumnas, hayCambiosVista, vistaDeFabrica, idsEnOrden, limitarAncho, llevarColumna, moverColumna, opcionesDeColumna, ordenAlPulsar, textoFiltro, } from "./logica.js";
+import { ANCHO_MAX, ANCHO_MIN, COLUMNAS_VACIAS, MAX_FIJAS, MAX_ORDEN, agruparFilas, alternarFija, aplicarVista, calcularTotales, columnasAPintar, cuantasPegadas, esNegativo, esAgrupable, fijasEnVigor, filtroActivo, filtroVacio, filtrosActivos, hayCambiosColumnas, hayCambiosVista, vistaDeFabrica, idsEnOrden, limitarAncho, llevarColumna, moverColumna, opcionesDeColumna, ordenAlPulsar, textoFiltro, } from "./logica.js";
 import { formatoFecha, formatoImporte, formatoNumero } from "../formato.js";
 import { usePreferenciaTabla } from "./use-preferencia-tabla.js";
 import { PanelHijas } from "./panel-hijas.js";
@@ -41,12 +41,13 @@ function Negativo({ children }) {
     return (_jsxs("span", { "data-negativo": "", className: "inline-flex max-w-full items-center gap-1 text-destructive", children: [_jsx(IconoAviso, { className: "size-3.5 shrink-0" }), _jsx("span", { className: "min-w-0 truncate", children: children })] }));
 }
 export function Tabla(props) {
-    const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda } = props;
+    const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda, alCambiarFilasVistas } = props;
     const textoVistaInicial = JSON.stringify(vistaInicial ?? {});
     const fabricaVista = useMemo(() => vistaDeFabrica(JSON.parse(textoVistaInicial)), [textoVistaInicial]);
     const ids = useMemo(() => columnas.map((c) => c.id), [columnas]);
     const ocultasFabrica = useMemo(() => columnas.filter((c) => c.oculta).map((c) => c.id), [columnas]);
-    const [pref, cambiarPref] = usePreferenciaTabla({ idTabla: id, ids, ocultasFabrica, vistaFabrica: fabricaVista, almacen, alFallar: alFallarPreferencias });
+    const fijasFabrica = useMemo(() => columnas.filter((c) => c.fija).map((c) => c.id), [columnas]);
+    const [pref, cambiarPref] = usePreferenciaTabla({ idTabla: id, ids, ocultasFabrica, fijasFabrica, vistaFabrica: fabricaVista, almacen, alFallar: alFallarPreferencias });
     const { vista, columnas: estadoCol } = pref;
     const cambiarVista = useCallback((f) => cambiarPref((p) => ({ ...p, vista: f(p.vista) })), [cambiarPref]);
     const cambiarColumnas = useCallback((f) => cambiarPref((p) => ({ ...p, columnas: f(p.columnas) })), [cambiarPref]);
@@ -90,7 +91,12 @@ export function Tabla(props) {
         });
         return res;
     }, [anchoCaja, columnas, estadoCol, anchoDe]);
-    const pintadas = useMemo(() => columnasAPintar(columnas, estadoCol, quitadas), [columnas, estadoCol, quitadas]);
+    // `fija` es aquí la que va pegada a la izquierda: las fijas que no caben pegadas se pintan a continuación (GRL-1000).
+    const pintadas = useMemo(() => {
+        const todas = columnasAPintar(columnas, estadoCol, quitadas);
+        const pegadas = cuantasPegadas(todas.filter((p) => p.fija).map((p) => anchoDe(p.columna)), anchoCaja);
+        return todas.map((p, i) => ({ ...p, fija: p.fija && i < pegadas }));
+    }, [columnas, estadoCol, quitadas, anchoDe, anchoCaja]);
     const visiblesUsuario = useMemo(() => columnasAPintar(columnas, estadoCol).map((p) => p.columna), [columnas, estadoCol]);
     const izquierdas = useMemo(() => {
         const res = {};
@@ -104,6 +110,16 @@ export function Tabla(props) {
         return res;
     }, [pintadas, anchoDe]);
     const resultado = useMemo(() => aplicarVista(filas, columnas, vista, visiblesUsuario, textoBusqueda), [filas, columnas, vista, visiblesUsuario, textoBusqueda]);
+    // Solo si cambia alguna fila o su orden: las columnas suelen llegar nuevas en cada pintado y, sin comparar, una app que
+    // guarde las filas en su estado entraría en un bucle.
+    const avisadas = useRef(null);
+    useEffect(() => {
+        const antes = avisadas.current;
+        if (!alCambiarFilasVistas || (antes && antes.length === resultado.length && antes.every((f, i) => f === resultado[i])))
+            return;
+        avisadas.current = resultado;
+        alCambiarFilasVistas(resultado);
+    }, [resultado, alCambiarFilasVistas]);
     const columnaGrupo = vista.grupo ? columnas.find((c) => c.id === vista.grupo && esAgrupable(c)) : undefined;
     const grupoOrdenado = columnaGrupo ? vista.orden.some((o) => o.id === columnaGrupo.id) : false;
     const grupos = useMemo(() => (columnaGrupo ? agruparFilas(resultado, columnaGrupo, grupoOrdenado) : null), [resultado, columnaGrupo, grupoOrdenado]);
@@ -275,7 +291,7 @@ export function Tabla(props) {
     const numColumnas = pintadas.length + 1;
     const idBuscar = useId();
     const cambiosVista = hayCambiosVista(vista, fabricaVista);
-    const cambiosColumnas = hayCambiosColumnas(estadoCol, ids, ocultasFabrica);
+    const cambiosColumnas = hayCambiosColumnas(estadoCol, ids, ocultasFabrica, fijasFabrica);
     const primeraTotal = pintadas.findIndex((p) => p.columna.total);
     // ---- Celdas ----
     const estiloCelda = (c, fija) => (fija ? { left: izquierdas[c.id] } : undefined);
@@ -330,23 +346,26 @@ export function Tabla(props) {
     // Fila hija (TA6, TA7, TA11): mismas columnas que el padre, sangrada un nivel, y vacía donde la columna no la pinta.
     const filaHija = (padre, hija, clavePadre) => {
         const idH = hijas.idHija(hija);
-        return (_jsxs("tr", { "data-hija": idH, "data-de": clavePadre, "aria-level": 2, tabIndex: hijas.alPulsar ? -1 : undefined, onClick: hijas.alPulsar ? () => hijas.alPulsar(hija, padre) : undefined, onKeyDown: (e) => teclaHija(e, padre, hija), className: `group/fila text-sm hover:bg-muted ${hijas.alPulsar ? "cursor-pointer" : ""} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`, children: [pintadas.map((p, i) => {
+        const marcada = hijas.seleccionada === idH;
+        return (_jsxs("tr", { "data-hija": idH, "data-de": clavePadre, "aria-level": 2, "aria-selected": hijas.seleccionada === undefined ? undefined : marcada, tabIndex: hijas.alPulsar ? -1 : undefined, onClick: hijas.alPulsar ? () => hijas.alPulsar(hija, padre) : undefined, onKeyDown: (e) => teclaHija(e, padre, hija), className: `group/fila text-sm hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground ${hijas.alPulsar ? "cursor-pointer" : ""} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`, children: [pintadas.map((p, i) => {
                     const c = p.columna;
                     const ultimaFija = p.fija && pintadas[i + 1] && !pintadas[i + 1].fija;
                     const contenido = c.celdaHija ? c.celdaHija(hija, padre) : null;
-                    return (_jsx("td", { className: `h-8 truncate px-2 align-middle whitespace-nowrap ${alineaDerecha(c.tipo) ? "text-right tabular-nums" : ""} ${p.fija ? "sticky z-10 bg-background group-hover/fila:bg-muted" : ""} ${ultimaFija ? "border-r border-border" : ""}`, style: estiloCelda(c, p.fija), children: i === 0 ? _jsx("span", { className: "block min-w-0 truncate", style: { paddingLeft: PASO_NIVEL }, children: contenido }) : contenido }, c.id));
+                    return (_jsxs("td", { className: `h-8 truncate px-2 align-middle whitespace-nowrap ${alineaDerecha(c.tipo) ? "text-right tabular-nums" : ""} ${p.fija ? "sticky z-10 bg-background group-hover/fila:bg-muted group-aria-selected/fila:bg-accent" : "relative"} ${ultimaFija ? "border-r border-border" : ""}`, style: estiloCelda(c, p.fija), children: [i === 0 && marcada ? _jsx("span", { "aria-hidden": "true", className: "absolute inset-y-0 left-0 w-0.5 bg-ring" }) : null, i === 0 ? _jsx("span", { className: "block min-w-0 truncate", style: { paddingLeft: PASO_NIVEL }, children: contenido }) : contenido] }, c.id));
                 }), _jsx("td", { "aria-hidden": "true" })] }, `h:${clavePadre}:${idH}`));
     };
     const filaDatos = (fila, indice) => {
         const clave = idFila(fila);
-        const marcada = seleccionada === clave;
+        const elegida = seleccionada === clave;
         // Sin detalle propio, pulsar una fila que se despliega la abre o la cierra.
         const conHijas = tieneHijas(fila);
         const alPulsar = alPulsarFila ? () => alPulsarFila(fila) : conHijas ? () => abrirHijas(fila, estrecha || !desplegadas.has(clave)) : undefined;
         const enfocable = Boolean(alPulsarFila || hijas);
         const abierta = conHijas && !estrecha && desplegadas.has(clave);
+        const hijaAbierta = hijas?.seleccionada;
+        const marcada = elegida || (hijas !== undefined && hijaAbierta != null && !abierta && hijas.de(fila).some((h) => hijas.idHija(h) === hijaAbierta));
         // Siempre dentro del mismo Fragment: así la fila no se monta de nuevo al desplegarse y no pierde el foco.
-        const filaPadre = (_jsxs("tr", { "data-fila": clave, "aria-selected": alPulsarFila ? marcada : undefined, "aria-level": hijas ? 1 : undefined, "aria-expanded": conHijas && !estrecha ? abierta : undefined, tabIndex: enfocable ? (marcada || (!seleccionada && indice === 0) ? 0 : -1) : undefined, onClick: alPulsar, onKeyDown: (e) => teclaFila(e, fila), className: `group/fila text-sm ${alPulsar ? "cursor-pointer" : ""} hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`, children: [pintadas.map((p, i) => celdaDato(p.columna, p.fija, fila, i, marcada)), _jsx("td", { "aria-hidden": "true" })] }));
+        const filaPadre = (_jsxs("tr", { "data-fila": clave, "aria-selected": alPulsarFila || hijaAbierta !== undefined ? marcada : undefined, "aria-level": hijas ? 1 : undefined, "aria-expanded": conHijas && !estrecha ? abierta : undefined, tabIndex: enfocable ? (elegida || (!seleccionada && indice === 0) ? 0 : -1) : undefined, onClick: alPulsar, onKeyDown: (e) => teclaFila(e, fila), className: `group/fila text-sm ${alPulsar ? "cursor-pointer" : ""} hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`, children: [pintadas.map((p, i) => celdaDato(p.columna, p.fija, fila, i, marcada)), _jsx("td", { "aria-hidden": "true" })] }));
         return (_jsxs(Fragment, { children: [filaPadre, abierta && hijas ? hijas.de(fila).map((h) => filaHija(fila, h, clave)) : null] }, clave));
     };
     const textoTotal = (c, v) => (v === null ? "" : c.formatoTotal ? c.formatoTotal(v) : formatoCelda(c.tipo, v));
@@ -421,7 +440,7 @@ export function Tabla(props) {
                         .map((c) => {
                         const f = vista.filtros[c.id];
                         return (_jsx("li", { children: _jsxs("button", { type: "button", className: "flex h-8 w-full items-center gap-2 rounded-sm px-2 text-left text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring max-sm:h-11", onClick: () => setFiltroAbierto(c.id), children: [_jsx("span", { className: "min-w-0 flex-1 truncate", children: c.titulo }), filtroActivo(f) ? _jsx("span", { className: "max-w-40 truncate text-xs text-muted-foreground", children: textoFiltro(f) }) : null] }) }, c.id));
-                    }) })) }), _jsx(Desplegable, { abierto: menuOrden.abierto, ancla: menuOrden.boton, alCerrar: menuOrden.cerrar, titulo: "Ordenar", children: _jsx(MenuOrden, { columnas: columnas.filter((c) => !c.sinOrden), orden: vista.orden, alCambiar: (orden) => cambiarVista((v) => ({ ...v, orden })) }) }), _jsx(Desplegable, { abierto: menuGrupo.abierto, ancla: menuGrupo.boton, alCerrar: menuGrupo.cerrar, titulo: "Agrupar por", ancho: 260, children: _jsx("div", { role: "radiogroup", "aria-label": "Agrupar por", className: "flex flex-col", children: [{ id: null, titulo: "Sin agrupar" }, ...columnas.filter(esAgrupable).map((c) => ({ id: c.id, titulo: c.titulo }))].map((op) => (_jsxs("label", { className: "flex h-8 cursor-pointer items-center gap-2 rounded-sm px-2 text-sm hover:bg-muted max-sm:h-11", children: [_jsx("input", { type: "radio", name: `${id}-grupo`, checked: vista.grupo === op.id, onChange: () => cambiarVista((v) => ({ ...v, grupo: op.id, plegados: [] })), className: "accent-primary" }), op.titulo] }, op.id ?? "-"))) }) }), _jsx(Desplegable, { abierto: menuExportar.abierto, ancla: menuExportar.boton, alCerrar: menuExportar.cerrar, titulo: "Exportar lo que se ve", ancho: 280, children: _jsxs("div", { className: "flex flex-col pb-1", "data-menu-exportar": true, children: [_jsx("p", { className: "px-2 pb-1 text-xs text-muted-foreground", children: "Las columnas que se ven, en su orden, con los filtros, la b\u00FAsqueda, el orden y los grupos." }), _jsx("button", { type: "button", className: `${claseBotonPlano} h-8 justify-start px-2 text-sm max-sm:h-11`, onClick: () => exportar("csv"), children: "Exportar CSV" }), _jsx("button", { type: "button", className: `${claseBotonPlano} h-8 justify-start px-2 text-sm max-sm:h-11`, onClick: () => exportar("excel"), children: "Exportar a Excel" })] }) }), _jsx(Desplegable, { abierto: menuColumnas.abierto, ancla: menuColumnas.boton, alCerrar: menuColumnas.cerrar, titulo: "Columnas", children: _jsx(MenuColumnas, { columnas: columnas, estado: estadoCol, quitadas: quitadas, alCambiar: cambiarColumnas, cambios: cambiosColumnas, alRestablecer: () => cambiarColumnas(() => ({ ...COLUMNAS_VACIAS, ocultas: [...ocultasFabrica] })) }) })] }));
+                    }) })) }), _jsx(Desplegable, { abierto: menuOrden.abierto, ancla: menuOrden.boton, alCerrar: menuOrden.cerrar, titulo: "Ordenar", children: _jsx(MenuOrden, { columnas: columnas.filter((c) => !c.sinOrden), orden: vista.orden, alCambiar: (orden) => cambiarVista((v) => ({ ...v, orden })) }) }), _jsx(Desplegable, { abierto: menuGrupo.abierto, ancla: menuGrupo.boton, alCerrar: menuGrupo.cerrar, titulo: "Agrupar por", ancho: 260, children: _jsx("div", { role: "radiogroup", "aria-label": "Agrupar por", className: "flex flex-col", children: [{ id: null, titulo: "Sin agrupar" }, ...columnas.filter(esAgrupable).map((c) => ({ id: c.id, titulo: c.titulo }))].map((op) => (_jsxs("label", { className: "flex h-8 cursor-pointer items-center gap-2 rounded-sm px-2 text-sm hover:bg-muted max-sm:h-11", children: [_jsx("input", { type: "radio", name: `${id}-grupo`, checked: vista.grupo === op.id, onChange: () => cambiarVista((v) => ({ ...v, grupo: op.id, plegados: [] })), className: "accent-primary" }), op.titulo] }, op.id ?? "-"))) }) }), _jsx(Desplegable, { abierto: menuExportar.abierto, ancla: menuExportar.boton, alCerrar: menuExportar.cerrar, titulo: "Exportar lo que se ve", ancho: 280, children: _jsxs("div", { className: "flex flex-col pb-1", "data-menu-exportar": true, children: [_jsx("p", { className: "px-2 pb-1 text-xs text-muted-foreground", children: "Las columnas que se ven, en su orden, con los filtros, la b\u00FAsqueda, el orden y los grupos." }), _jsx("button", { type: "button", className: `${claseBotonPlano} h-8 justify-start px-2 text-sm max-sm:h-11`, onClick: () => exportar("csv"), children: "Exportar CSV" }), _jsx("button", { type: "button", className: `${claseBotonPlano} h-8 justify-start px-2 text-sm max-sm:h-11`, onClick: () => exportar("excel"), children: "Exportar a Excel" })] }) }), _jsx(Desplegable, { abierto: menuColumnas.abierto, ancla: menuColumnas.boton, alCerrar: menuColumnas.cerrar, titulo: "Columnas", children: _jsx(MenuColumnas, { columnas: columnas, estado: estadoCol, quitadas: quitadas, alCambiar: cambiarColumnas, cambios: cambiosColumnas, alRestablecer: () => cambiarColumnas(() => ({ ...COLUMNAS_VACIAS, ocultas: [...ocultasFabrica], fijas: [...fijasFabrica] })) }) })] }));
 }
 const anclaFiltroEsCabecera = (ancla, botonBarra) => !!ancla && ancla !== botonBarra;
 function anchoTotalFijas(pintadas, anchoDe) {

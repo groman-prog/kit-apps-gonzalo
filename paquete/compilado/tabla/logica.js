@@ -3,6 +3,9 @@
 // Compras de Core Arrebola (GRL-452, GRL-566) y de las reglas TA13 a TA31 de docs/guia.md.
 export const MAX_ORDEN = 3;
 export const MAX_FIJAS = 3;
+/** Lo que queda libre a la derecha de las columnas pegadas para ver el resto al desplazar (TA13): 120 px o un cuarto de la caja. */
+export const HUECO_LIBRE = 120;
+export const PARTE_LIBRE = 0.25;
 export const ANCHO_MIN = 48;
 export const ANCHO_MAX = 480;
 export const OPCION_VACIA = "Sin dato";
@@ -251,6 +254,23 @@ export function fijasEnVigor(idsFabrica, fijas) {
     return [primera, ...resto].slice(0, MAX_FIJAS);
 }
 /**
+ * Cuántas columnas fijas se quedan pegadas a la izquierda (GRL-1000). La primera, siempre; las demás, mientras dejen
+ * sitio para el resto. Las que no caben pegadas no se quitan: van a continuación y se llega a ellas desplazando la
+ * tabla de lado. Con el ancho de la caja aún sin medir (0), todas.
+ */
+export function cuantasPegadas(anchosFijas, anchoCaja) {
+    if (anchoCaja <= 0)
+        return anchosFijas.length;
+    const libre = Math.max(HUECO_LIBRE, anchoCaja * PARTE_LIBRE);
+    let usado = 0;
+    for (let i = 0; i < anchosFijas.length; i++) {
+        usado += anchosFijas[i];
+        if (i > 0 && usado + libre > anchoCaja)
+            return i;
+    }
+    return anchosFijas.length;
+}
+/**
  * Columnas que se pintan y en qué orden: primero las fijas (en el orden de la persona), después el resto. Una fija
  * no se puede ocultar. `quitadas` son las que salen por falta de ancho en el móvil (TA21).
  */
@@ -318,10 +338,12 @@ const huellaVista = (v) => JSON.stringify([
 export function hayCambiosVista(v, fabrica = VISTA_VACIA) {
     return huellaVista(v) !== huellaVista(fabrica);
 }
-export function hayCambiosColumnas(c, idsFabrica, ocultasFabrica = []) {
+export function hayCambiosColumnas(c, idsFabrica, ocultasFabrica = [], fijasFabrica = []) {
     const ordenDistinto = idsEnOrden(idsFabrica, c.orden).some((id, i) => id !== idsFabrica[i]);
     const ocultas = [...c.ocultas].sort().join("|") !== [...ocultasFabrica].sort().join("|");
-    return Object.keys(c.anchos).length > 0 || ocultas || c.fijas.length > 0 || ordenDistinto;
+    const comoTextoFijas = (f) => fijasEnVigor(idsFabrica, f).sort().join("|");
+    const fijas = comoTextoFijas(c.fijas) !== comoTextoFijas(fijasFabrica);
+    return Object.keys(c.anchos).length > 0 || ocultas || fijas || ordenDistinto;
 }
 // ---- Textos de los chips (TA23) ----
 const fechaCorta = (iso) => {

@@ -8,6 +8,12 @@ export type ColumnaTabla<F, H = never> = ColumnaLogica<F> & {
     ancho?: number;
     /** Oculta de fábrica: sale en el menú «Columnas», apagada. */
     oculta?: boolean;
+    /**
+     * Fija de fábrica (GRL-1000): sale junto a la primera columna y nunca se quita por falta de ancho, tampoco en el móvil.
+     * Si no cabe pegada a la izquierda, se llega a ella desplazando la tabla de lado. Como mucho, tres con la primera
+     * (TA13). La persona puede soltarla en «Columnas». Quien ya tenía columnas guardadas en esa tabla conserva las suyas.
+     */
+    fija?: boolean;
     /** Importancia en pantallas estrechas: 1 es la que más. Sin número, la que menos (TA21). */
     prioridad?: number;
     /** Texto del total al pie. Si falta, el número con el formato del tipo. */
@@ -39,6 +45,9 @@ export type FilasHijas<F, H> = {
     /** Pulsar una hija (o Intro sobre ella) abre su detalle. Los controles de dentro no propagan el clic (TA18). En el
      * panel del móvil, el nombre de cada hija es un botón que cierra el panel y abre el detalle. */
     alPulsar?: (hija: H, padre: F) => void;
+    /** La hija cuyo detalle está abierto (su `idHija`): su fila se resalta como la fila seleccionada (TA17). Si no se ve
+     * (la fila está plegada, o la tabla es estrecha y no despliega), se resalta la fila de la que cuelga. */
+    seleccionada?: string | null;
 };
 export type TablaProps<F, H = never> = {
     /** Nombre fijo de la tabla: con él se guarda lo que la persona cambia (TA31). No lo cambies sin motivo. */
@@ -80,6 +89,12 @@ export type TablaProps<F, H = never> = {
     exportable?: boolean;
     /** Texto que la búsqueda mira además de las columnas visibles (TA24), por ejemplo los formatos y lotes de las líneas. */
     textoBusqueda?: (fila: F) => string;
+    /**
+     * Avisa a la app de las filas que quedan tras la búsqueda y los filtros, en su orden (issue 597 de Core Arrebola), para
+     * usarlas fuera de la tabla, por ejemplo en una exportación propia. Son todas, también las que aún no se han pintado y
+     * las de los grupos plegados. Se llama al montar y solo cuando cambian.
+     */
+    alCambiarFilasVistas?: (filas: readonly F[]) => void;
     /** Filas que se despliegan (GRL-1054). En el ordenador, las hijas salen debajo; en el móvil, en un panel a pantalla
      * completa. Las filas abiertas no se recuerdan: al entrar, todas plegadas. Exportar baja solo las filas padre. */
     hijas?: FilasHijas<F, H>;

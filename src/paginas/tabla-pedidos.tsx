@@ -38,8 +38,10 @@ const claseControl =
   "h-7 rounded-md border border-input bg-background px-1.5 text-sm focus-visible:outline-2 focus-visible:outline-ring max-sm:h-11 max-sm:text-base"
 
 export function PaginaTablaPedidos() {
+  const [lineaAbierta, setLineaAbierta] = useState<string | null>(null)
   const [pedidos, setPedidos] = useState(() => datos(60))
 
+  const [vistas, setVistas] = useState("")
   const columnas = useMemo<ColumnaTabla<Pedido, Linea>[]>(() => {
     const cambiarLinea = (idLinea: string, cambio: Partial<Linea>) =>
       setPedidos((ps) => ps.map((p) => ({ ...p, lineas: p.lineas.map((l) => (l.id === idLinea ? { ...l, ...cambio } : l)) })))
@@ -94,16 +96,24 @@ export function PaginaTablaPedidos() {
 
   return (
     <Cascaron migas={[{ etiqueta: "Pedidos" }]}>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4" data-filas-vistas={vistas}>
         <CabeceraPantalla titulo="Pedidos de diciembre" />
         <Tabla
           id="muestra-pedidos"
           titulo="Pedidos"
           nombrePlural="pedidos"
-          columnas={columnas}
+          columnas={[...columnas]}
           filas={pedidos}
           idFila={(p) => p.id}
-          hijas={{ de: (p) => p.lineas, idHija: (l) => l.id, nombreFila: (p) => p.codigo }}
+          // Con las columnas nuevas en cada pintado, como en las apps: guardar las filas vistas no puede entrar en bucle.
+          alCambiarFilasVistas={(fs) => setVistas(fs.map((p) => p.codigo).join(" "))}
+          hijas={{
+            de: (p) => p.lineas,
+            idHija: (l) => l.id,
+            nombreFila: (p) => p.codigo,
+            alPulsar: (l) => setLineaAbierta(l.id),
+            seleccionada: lineaAbierta,
+          }}
         />
       </div>
     </Cascaron>

@@ -44,6 +44,7 @@ import {
   aplicarVista,
   calcularTotales,
   columnasAPintar,
+  cuantasPegadas,
   esNegativo,
   esAgrupable,
   fijasEnVigor,
@@ -78,6 +79,12 @@ export type ColumnaTabla<F, H = never> = ColumnaLogica<F> & {
   ancho?: number
   /** Oculta de fábrica: sale en el menú «Columnas», apagada. */
   oculta?: boolean
+  /**
+   * Fija de fábrica (GRL-1000): sale junto a la primera columna y nunca se quita por falta de ancho, tampoco en el móvil.
+   * Si no cabe pegada a la izquierda, se llega a ella desplazando la tabla de lado. Como mucho, tres con la primera
+   * (TA13). La persona puede soltarla en «Columnas». Quien ya tenía columnas guardadas en esa tabla conserva las suyas.
+   */
+  fija?: boolean
   /** Importancia en pantallas estrechas: 1 es la que más. Sin número, la que menos (TA21). */
   prioridad?: number
   /** Texto del total al pie. Si falta, el número con el formato del tipo. */
@@ -110,6 +117,9 @@ export type FilasHijas<F, H> = {
   /** Pulsar una hija (o Intro sobre ella) abre su detalle. Los controles de dentro no propagan el clic (TA18). En el
    * panel del móvil, el nombre de cada hija es un botón que cierra el panel y abre el detalle. */
   alPulsar?: (hija: H, padre: F) => void
+  /** La hija cuyo detalle está abierto (su `idHija`): su fila se resalta como la fila seleccionada (TA17). Si no se ve
+   * (la fila está plegada, o la tabla es estrecha y no despliega), se resalta la fila de la que cuelga. */
+  seleccionada?: string | null
 }
 
 export type TablaProps<F, H = never> = {
@@ -148,6 +158,12 @@ export type TablaProps<F, H = never> = {
   exportable?: boolean
   /** Texto que la búsqueda mira además de las columnas visibles (TA24), por ejemplo los formatos y lotes de las líneas. */
   textoBusqueda?: (fila: F) => string
+  /**
+   * Avisa a la app de las filas que quedan tras la búsqueda y los filtros, en su orden (issue 597 de Core Arrebola), para
+   * usarlas fuera de la tabla, por ejemplo en una exportación propia. Son todas, también las que aún no se han pintado y
+   * las de los grupos plegados. Se llama al montar y solo cuando cambian.
+   */
+  alCambiarFilasVistas?: (filas: readonly F[]) => void
   /** Filas que se despliegan (GRL-1054). En el ordenador, las hijas salen debajo; en el móvil, en un panel a pantalla
    * completa. Las filas abiertas no se recuerdan: al entrar, todas plegadas. Exportar baja solo las filas padre. */
   hijas?: FilasHijas<F, H>
@@ -184,12 +200,13 @@ function Negativo({ children }: { children: ReactNode }) {
 }
 
 export function Tabla<F, H = never>(props: TablaProps<F, H>) {
-  const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda } = props
+  const { id, titulo, columnas, filas, idFila, almacen, acciones, alPulsarFila, seleccionada, cargando, error, alReintentar, vacio, nombrePlural = "filas", hayMas, cargarMas, cargandoMas, alto = "pantalla", alFallarPreferencias, vistaInicial, exportable = true, hijas, textoBusqueda, alCambiarFilasVistas } = props
   const textoVistaInicial = JSON.stringify(vistaInicial ?? {})
   const fabricaVista = useMemo(() => vistaDeFabrica(JSON.parse(textoVistaInicial) as Partial<EstadoVista>), [textoVistaInicial])
   const ids = useMemo(() => columnas.map((c) => c.id), [columnas])
   const ocultasFabrica = useMemo(() => columnas.filter((c) => c.oculta).map((c) => c.id), [columnas])
-  const [pref, cambiarPref] = usePreferenciaTabla({ idTabla: id, ids, ocultasFabrica, vistaFabrica: fabricaVista, almacen, alFallar: alFallarPreferencias })
+  const fijasFabrica = useMemo(() => columnas.filter((c) => c.fija).map((c) => c.id), [columnas])
+  const [pref, cambiarPref] = usePreferenciaTabla({ idTabla: id, ids, ocultasFabrica, fijasFabrica, vistaFabrica: fabricaVista, almacen, alFallar: alFallarPreferencias })
   const { vista, columnas: estadoCol } = pref
   const cambiarVista = useCallback((f: (v: typeof vista) => typeof vista) => cambiarPref((p) => ({ ...p, vista: f(p.vista) })), [cambiarPref])
   const cambiarColumnas = useCallback((f: (c: typeof estadoCol) => typeof estadoCol) => cambiarPref((p) => ({ ...p, columnas: f(p.columnas) })), [cambiarPref])
@@ -233,7 +250,12 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
     return res
   }, [anchoCaja, columnas, estadoCol, anchoDe])
 
-  const pintadas = useMemo(() => columnasAPintar(columnas, estadoCol, quitadas), [columnas, estadoCol, quitadas])
+  // `fija` es aquí la que va pegada a la izquierda: las fijas que no caben pegadas se pintan a continuación (GRL-1000).
+  const pintadas = useMemo(() => {
+    const todas = columnasAPintar(columnas, estadoCol, quitadas)
+    const pegadas = cuantasPegadas(todas.filter((p) => p.fija).map((p) => anchoDe(p.columna)), anchoCaja)
+    return todas.map((p, i) => ({ ...p, fija: p.fija && i < pegadas }))
+  }, [columnas, estadoCol, quitadas, anchoDe, anchoCaja])
   const visiblesUsuario = useMemo(() => columnasAPintar(columnas, estadoCol).map((p) => p.columna), [columnas, estadoCol])
   const izquierdas = useMemo(() => {
     const res: Record<string, number> = {}
@@ -247,6 +269,15 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
   }, [pintadas, anchoDe])
 
   const resultado = useMemo(() => aplicarVista(filas, columnas, vista, visiblesUsuario, textoBusqueda), [filas, columnas, vista, visiblesUsuario, textoBusqueda])
+  // Solo si cambia alguna fila o su orden: las columnas suelen llegar nuevas en cada pintado y, sin comparar, una app que
+  // guarde las filas en su estado entraría en un bucle.
+  const avisadas = useRef<readonly F[] | null>(null)
+  useEffect(() => {
+    const antes = avisadas.current
+    if (!alCambiarFilasVistas || (antes && antes.length === resultado.length && antes.every((f, i) => f === resultado[i]))) return
+    avisadas.current = resultado
+    alCambiarFilasVistas(resultado)
+  }, [resultado, alCambiarFilasVistas])
   const columnaGrupo = vista.grupo ? columnas.find((c) => c.id === vista.grupo && esAgrupable(c)) : undefined
   const grupoOrdenado = columnaGrupo ? vista.orden.some((o) => o.id === columnaGrupo.id) : false
   const grupos = useMemo(
@@ -423,7 +454,7 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
   const numColumnas = pintadas.length + 1
   const idBuscar = useId()
   const cambiosVista = hayCambiosVista(vista, fabricaVista)
-  const cambiosColumnas = hayCambiosColumnas(estadoCol, ids, ocultasFabrica)
+  const cambiosColumnas = hayCambiosColumnas(estadoCol, ids, ocultasFabrica, fijasFabrica)
   const primeraTotal = pintadas.findIndex((p) => p.columna.total)
 
   // ---- Celdas ----
@@ -572,16 +603,18 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
   // Fila hija (TA6, TA7, TA11): mismas columnas que el padre, sangrada un nivel, y vacía donde la columna no la pinta.
   const filaHija = (padre: F, hija: H, clavePadre: string) => {
     const idH = hijas!.idHija(hija)
+    const marcada = hijas!.seleccionada === idH
     return (
       <tr
         key={`h:${clavePadre}:${idH}`}
         data-hija={idH}
         data-de={clavePadre}
         aria-level={2}
+        aria-selected={hijas!.seleccionada === undefined ? undefined : marcada}
         tabIndex={hijas!.alPulsar ? -1 : undefined}
         onClick={hijas!.alPulsar ? () => hijas!.alPulsar!(hija, padre) : undefined}
         onKeyDown={(e) => teclaHija(e, padre, hija)}
-        className={`group/fila text-sm hover:bg-muted ${hijas!.alPulsar ? "cursor-pointer" : ""} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`}
+        className={`group/fila text-sm hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground ${hijas!.alPulsar ? "cursor-pointer" : ""} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`}
       >
         {pintadas.map((p, i) => {
           const c = p.columna
@@ -590,9 +623,10 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
           return (
             <td
               key={c.id}
-              className={`h-8 truncate px-2 align-middle whitespace-nowrap ${alineaDerecha(c.tipo) ? "text-right tabular-nums" : ""} ${p.fija ? "sticky z-10 bg-background group-hover/fila:bg-muted" : ""} ${ultimaFija ? "border-r border-border" : ""}`}
+              className={`h-8 truncate px-2 align-middle whitespace-nowrap ${alineaDerecha(c.tipo) ? "text-right tabular-nums" : ""} ${p.fija ? "sticky z-10 bg-background group-hover/fila:bg-muted group-aria-selected/fila:bg-accent" : "relative"} ${ultimaFija ? "border-r border-border" : ""}`}
               style={estiloCelda(c, p.fija)}
             >
+              {i === 0 && marcada ? <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-ring" /> : null}
               {i === 0 ? <span className="block min-w-0 truncate" style={{ paddingLeft: PASO_NIVEL }}>{contenido}</span> : contenido}
             </td>
           )
@@ -604,20 +638,22 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
 
   const filaDatos = (fila: F, indice: number) => {
     const clave = idFila(fila)
-    const marcada = seleccionada === clave
+    const elegida = seleccionada === clave
     // Sin detalle propio, pulsar una fila que se despliega la abre o la cierra.
     const conHijas = tieneHijas(fila)
     const alPulsar = alPulsarFila ? () => alPulsarFila(fila) : conHijas ? () => abrirHijas(fila, estrecha || !desplegadas.has(clave)) : undefined
     const enfocable = Boolean(alPulsarFila || hijas)
     const abierta = conHijas && !estrecha && desplegadas.has(clave)
+    const hijaAbierta = hijas?.seleccionada
+    const marcada = elegida || (hijas !== undefined && hijaAbierta != null && !abierta && hijas.de(fila).some((h) => hijas.idHija(h) === hijaAbierta))
     // Siempre dentro del mismo Fragment: así la fila no se monta de nuevo al desplegarse y no pierde el foco.
     const filaPadre = (
       <tr
         data-fila={clave}
-        aria-selected={alPulsarFila ? marcada : undefined}
+        aria-selected={alPulsarFila || hijaAbierta !== undefined ? marcada : undefined}
         aria-level={hijas ? 1 : undefined}
         aria-expanded={conHijas && !estrecha ? abierta : undefined}
-        tabIndex={enfocable ? (marcada || (!seleccionada && indice === 0) ? 0 : -1) : undefined}
+        tabIndex={enfocable ? (elegida || (!seleccionada && indice === 0) ? 0 : -1) : undefined}
         onClick={alPulsar}
         onKeyDown={(e) => teclaFila(e, fila)}
         className={`group/fila text-sm ${alPulsar ? "cursor-pointer" : ""} hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`}
@@ -1001,7 +1037,7 @@ export function Tabla<F, H = never>(props: TablaProps<F, H>) {
           quitadas={quitadas}
           alCambiar={cambiarColumnas}
           cambios={cambiosColumnas}
-          alRestablecer={() => cambiarColumnas(() => ({ ...COLUMNAS_VACIAS, ocultas: [...ocultasFabrica] }))}
+          alRestablecer={() => cambiarColumnas(() => ({ ...COLUMNAS_VACIAS, ocultas: [...ocultasFabrica], fijas: [...fijasFabrica] }))}
         />
       </Desplegable>
     </section>

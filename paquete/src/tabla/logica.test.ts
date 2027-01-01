@@ -8,6 +8,7 @@ import {
   calcularTotales,
   esNegativo,
   columnasAPintar,
+  cuantasPegadas,
   cumpleBusqueda,
   hayCambiosColumnas,
   hayCambiosVista,
@@ -142,6 +143,25 @@ describe("columnas (TA13, TA25, TA26, TA30)", () => {
     expect(alternarFija(ids, e, "estado")).toEqual(["horas", "fecha"])
     expect(alternarFija(ids, e, "obra")).toEqual(["horas", "fecha"])
     expect(alternarFija(ids, e, "horas")).toEqual(["fecha"])
+  })
+  it("fijas de fábrica: no cuentan como cambio, y soltarlas sí (GRL-1000)", () => {
+    const fabrica = { ...COLUMNAS_VACIAS, fijas: ["estado"] }
+    expect(hayCambiosColumnas(fabrica, ids, [], ["estado"])).toBe(false)
+    expect(hayCambiosColumnas(COLUMNAS_VACIAS, ids, [], ["estado"])).toBe(true)
+    // La primera va siempre fija: declararla no cambia nada.
+    expect(hayCambiosColumnas(COLUMNAS_VACIAS, ids, [], ["obra"])).toBe(false)
+  })
+  it("una fija no se quita por falta de ancho (GRL-1000)", () => {
+    const quitadas = new Set(["estado", "horas", "importe"])
+    expect(columnasAPintar(col, { ...COLUMNAS_VACIAS, fijas: ["estado"] }, quitadas).map((c) => c.columna.id)).toEqual(["obra", "estado", "fecha"])
+  })
+  it("solo se pegan las fijas que dejan sitio al resto; la primera, siempre (GRL-1000)", () => {
+    expect(cuantasPegadas([180, 480, 340], 358)).toBe(1)
+    expect(cuantasPegadas([96, 128], 358)).toBe(2)
+    expect(cuantasPegadas([180, 480, 340], 1150)).toBe(2)
+    expect(cuantasPegadas([180, 480, 340], 1400)).toBe(3)
+    expect(cuantasPegadas([400], 358)).toBe(1)
+    expect(cuantasPegadas([180, 480], 0)).toBe(2)
   })
   it("subir y bajar solo entre las de su clase", () => {
     expect(moverColumna(ids, COLUMNAS_VACIAS, "importe", -1)).toEqual(["obra", "importe", "horas", "fecha", "estado"])
