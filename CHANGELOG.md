@@ -16,6 +16,11 @@ Reglas:
 
 ## 1.11.0 (31 dic 2026)
 
+- GRL-1028 (repaso de los viernes del 25 dic, tres propuestas aceptadas por Gonzalo el 31 dic 2026): solo textos de lo
+  común. La receta `capturas-de-pantalla` manda usar lo nuevo en el navegador, no solo fotografiarlo, y dice qué filtros
+  no imita la sesión de mentira; el estándar de construcción suma el punto 13 (las pruebas que fijan una regla que
+  cambia se buscan antes y se nombran en la PR, sin avisar a Gonzalo). El paquete no cambia. Se ve: no. En las apps: la
+  próxima tanda de comunes (hasta entonces, «Sigue la Base» solo avisa).
 - Issue 617 de Core Arrebola: en la tabla común, la fila hija cuyo detalle está abierto se resalta igual que la fila
   seleccionada (TA17), con la propiedad opcional `seleccionada` de `hijas` (`kit-apps-gonzalo/tabla`). Si la hija no se ve
   (fila plegada o tabla estrecha), se resalta la fila de la que cuelga. Se ve: solo en las tablas que la usen. En las apps: nada, salvo en la pantalla que la use. (La 1.10.0 es la de la PR 62.)
