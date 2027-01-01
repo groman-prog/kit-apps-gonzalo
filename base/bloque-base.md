@@ -23,7 +23,8 @@
 - Si cambia algo visible, capturas a 390 y 1440 de ancho con datos inventados. Si la página hace scroll dentro de un contenedor, usa un viewport alto.
 - Revisión automática: segunda pasada sobre git diff origin/main...HEAD contra este archivo, la guía de diseño y el encargo.
 - Si eres Claude, deja además en la PR un comentario «Autorrevisión de Claude: …» con lo que has comprobado.
-- Lo que no puedas ejecutar (tsc, e2e, pantallas con sesión) dilo en ## Prueba y no lo busques más. El primer arranque del servidor puede tardar hasta 4 minutos.
+- Las pantallas con sesión se ven y se fotografían sin cuenta, con la receta capturas-de-pantalla: no tener sesión no es motivo para dejar la PR sin capturas.
+- Lo que no puedas ejecutar (tsc, e2e, o una pantalla que la receta no cubre) dilo en ## Prueba, con lo que has intentado, y no lo busques más. El primer arranque del servidor puede tardar hasta 4 minutos.
 - Si el lint ya fallaba en main, dilo en ## Prueba y no lo arregles en esa PR.
 
 ### Código
