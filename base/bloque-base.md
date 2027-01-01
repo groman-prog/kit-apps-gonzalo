@@ -8,7 +8,7 @@
 - Las reglas están solo aquí y en lo común del kit (base/comunes.json: guía, estándar, datos comunes, recetas y workflows de los agentes). Los workflows de los agentes no llevan reglas: remiten a este archivo. Lo común se cambia en el kit, nunca en una sola app.
 
 ### Rama y PR
-- Rama con el prefijo del agente (claude/, codex/, cursor/) o la que te dé el entorno. Antes, mira si ya hay una PR para ese código GRL.
+- Rama con el prefijo del agente (claude/, codex/, cursor/) o la que te dé el entorno. Antes de empezar, y otra vez antes de pedir la revisión, mira las PR abiertas del repositorio: si una es del mismo código GRL o del mismo issue, sigue en ella o para; si otra toca la misma pantalla o la misma función de la base, deja esa parte fuera o espera a que se fusione, y dilo en la PR.
 - Parte de main al día y con el historial completo (git fetch --unshallow si el clon es superficial). Nunca push a main, ni --force, ni rebase, amend o squash de lo ya subido: main se sincroniza con Lovable. Si main avanza, tráelo con un merge. (Lovi puede subir a main solo documentación.)
 - Trabajo en tandas por pantalla: lo que toca la misma pantalla va en una sola PR.
 - PR en borrador, con el código GRL en el título y sin mencionar a nadie.
