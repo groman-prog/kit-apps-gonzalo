@@ -8,7 +8,7 @@
 - Las reglas están solo aquí y en lo común del kit (base/comunes.json: guía, estándar, datos comunes, recetas y workflows de los agentes). Los workflows de los agentes no llevan reglas: remiten a este archivo. Lo común se cambia en el kit, nunca en una sola app.
 
 ### Rama y PR
-- Rama con el prefijo del agente (claude/, codex/, cursor/) o la que te dé el entorno. Antes, mira si ya hay una PR para ese código GRL.
+- Rama con el prefijo del agente (claude/, codex/, cursor/) o la que te dé el entorno. Antes de empezar, y otra vez antes de pedir la revisión, mira las PR abiertas del repositorio: si una es del mismo código GRL o del mismo issue, sigue en ella o para; si otra toca la misma pantalla o la misma función de la base, deja esa parte fuera o espera a que se fusione, y dilo en la PR.
 - Parte de main al día y con el historial completo (git fetch --unshallow si el clon es superficial). Nunca push a main, ni --force, ni rebase, amend o squash de lo ya subido: main se sincroniza con Lovable. Si main avanza, tráelo con un merge. (Lovi puede subir a main solo documentación.)
 - Trabajo en tandas por pantalla: lo que toca la misma pantalla va en una sola PR.
 - PR en borrador, con el código GRL en el título y sin mencionar a nadie.
@@ -23,7 +23,8 @@
 - Si cambia algo visible, capturas a 390 y 1440 de ancho con datos inventados. Si la página hace scroll dentro de un contenedor, usa un viewport alto.
 - Revisión automática: segunda pasada sobre git diff origin/main...HEAD contra este archivo, la guía de diseño y el encargo.
 - Si eres Claude, deja además en la PR un comentario «Autorrevisión de Claude: …» con lo que has comprobado.
-- Lo que no puedas ejecutar (tsc, e2e, pantallas con sesión) dilo en ## Prueba y no lo busques más. El primer arranque del servidor puede tardar hasta 4 minutos.
+- Las pantallas con sesión se ven y se fotografían sin cuenta, con la receta capturas-de-pantalla: no tener sesión no es motivo para dejar la PR sin capturas.
+- Lo que no puedas ejecutar (tsc, e2e, o una pantalla que la receta no cubre) dilo en ## Prueba, con lo que has intentado, y no lo busques más. El primer arranque del servidor puede tardar hasta 4 minutos.
 - Si el lint ya fallaba en main, dilo en ## Prueba y no lo arregles en esa PR.
 
 ### Código
