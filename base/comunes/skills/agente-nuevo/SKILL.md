@@ -26,6 +26,7 @@ Cada agente nuevo necesita el sí de Gonzalo. También lo necesitan un tipo nuev
    - `exito`: qué es un acierto y qué campos se pueden corregir (de la ficha de alta);
    - `autonomias` y `porDefecto`.
    Con sus pruebas, sin llamar a la IA de verdad.
+   - **La prueba con la IA de verdad no se puede hacer desde el entorno de Claude:** no llega a la pasarela de Lovable. No lo intentes por otro camino. Prepara los casos con datos inventados y, con el sí de Gonzalo (gasta créditos), pide al asistente de Lovable con `send_message` que los pase sin cambiar archivos, secretos ni la base. Al acabar, mira que `main` no haya cambiado y apunta los aciertos en la tarea (así se hizo en terrats PR 217). Sin ese sí, apúntalo en «Pendiente de ti» y pon «Falta: la prueba con la IA de verdad».
 3. **Siembra su fila** en `agente_config` con una migración aditiva:
    - `que_es_acierto`, el mismo texto que `exito.queEsUnAcierto`;
    - un modelo permitido en Control Center (`modelos_ia`);
